@@ -33,12 +33,12 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Ukulele s jiným laděním než G C E A.
 
 ## Hotovo znamená
-- [ ] Všech 84 lekcí jde dohrát dotykem a skončí hvězdami (`node test/lekce.mjs`).
-- [ ] Hra pozná melodii, akordy i obě ruce z nahrávky v mikrofonu a v tichu nic nehlásí (`node test/mikrofon.mjs`).
-- [ ] Ladička rozliší nízko, správně a vysoko, tóny aplikace ladí na 3 centy (`test/mikrofon.mjs`, `test/obsah.test.mjs`).
-- [ ] Písně sedí do taktů, jdou zahrát na daný nástroj a všechny pokyny jsou namluvené (`test/obsah.test.mjs`).
-- [ ] Aplikace na Androidu naběhne, hraje zvuk a slyší mikrofon (`test/emulator.sh`).
-- [ ] Starší verze se sama aktualizuje na novější a postup hráče zůstane (`test/emulator.sh`).
+- [x] Všech 84 lekcí jde dohrát dotykem a skončí hvězdami (`node test/lekce.mjs`).
+- [x] Hra pozná melodii, akordy i obě ruce z nahrávky v mikrofonu a v tichu nic nehlásí (`node test/mikrofon.mjs`).
+- [x] Ladička rozliší nízko, správně a vysoko, tóny aplikace ladí na 3 centy (`test/mikrofon.mjs`, `test/obsah.test.mjs`).
+- [x] Písně sedí do taktů, jdou zahrát na daný nástroj a všechny pokyny jsou namluvené (`test/obsah.test.mjs`).
+- [x] Aplikace na Androidu naběhne, hraje zvuk a slyší mikrofon (`test/emulator.sh`).
+- [x] Starší verze se sama aktualizuje na novější a postup hráče zůstane (`test/emulator.sh`).
 
 ## Okrajové případy
 - Mikrofon odmítnutý nebo chybí: hraje se dotykem, nastavení ukáže důvod.
@@ -56,6 +56,8 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 27. 12. 2026: Krajiny, loutky, předměty a kresby k výkladu jsou papírové 3D scény vyrenderované v Blenderu (skripty v `tools/grafika`), protože ploché kresby kódem nevypadaly dost dobře. Hlas je Piper „jirka“ (CC0), klavír Salamander Grand Piano (CC BY 3.0).
 - 27. 12. 2026: Verzi určuje pořadové číslo sestavení, takže se nemusí zvyšovat ručně. APK je podepsané stejným klíčem jako Poslech.
 - 27. 12. 2026: Tichá instalace proběhne až po odchodu z aplikace, aby nepřerušila hraní.
+- 2026-12-27: vydané APK se nezmenšuje, aby mělo stejný kód jako verze zkoušená na emulátoru.
+- 2026-12-27: tichá instalace se zkouší 4 s po odchodu ze hry. Když ji systém odmítne, zůstane tlačítko ve hře.
 
 ## Později
 - Import vlastních skladeb, MIDI, režim pro leváky, ladění s nízkým G.
