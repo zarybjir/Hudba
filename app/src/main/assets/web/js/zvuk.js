@@ -1,0 +1,163 @@
+// Zvuk: skutečné vzorky klavíru, spočítané ukulele a nástroje kapely.
+import { kmitocet, akordTridy, UKE_AKORDY, KLAVIR_AKORDY, STRUNY, midi } from './nauka.js';
+
+const VZORKY = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6'].map(n => ({ n, m: midi(n.replace('s', '#')) }));
+let ctx, hlavni, dozvuk, sbUke, sbKapela, analyza;
+const pamet = new Map(), klavir = new Map(), bezi = new Set();
+
+export const zvuk = { hrajeDo: 0, hlasitost: 0.9 };
+export const cas = () => ctx ? ctx.currentTime : 0;
+export const kontext = () => ctx;
+/** Dokdy zní aplikace sama. Mikrofon po tu dobu neposlouchá, aby neslyšel ji místo hráče. */
+const hlidej = t => { zvuk.hrajeDo = Math.max(zvuk.hrajeDo, t); };
+
+export async function spustZvuk() {
+  if (ctx) { if (ctx.state !== 'running') await ctx.resume(); return; }
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  hlavni = ctx.createGain(); hlavni.gain.value = zvuk.hlasitost;
+  const kom = ctx.createDynamicsCompressor(); kom.threshold.value = -14; kom.ratio.value = 4;
+  analyza = ctx.createAnalyser(); analyza.fftSize = 512;
+  hlavni.connect(kom); kom.connect(analyza); kom.connect(ctx.destination);
+  dozvuk = ctx.createConvolver(); dozvuk.buffer = ozvenaMistnosti();
+  const dg = ctx.createGain(); dg.gain.value = 0.16; dozvuk.connect(dg); dg.connect(hlavni);
+  sbUke = ctx.createGain(); let z = sbUke;
+  // Rezonance dřevěného těla ukulele.
+  for (const [f, q, g] of [[390, 2.4, 5], [720, 2.8, 3.5], [3400, 0.8, -7]]) { const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = q; b.gain.value = g; z.connect(b); z = b; }
+  z.connect(hlavni); z.connect(dozvuk);
+  sbKapela = ctx.createGain(); sbKapela.gain.value = 0.5; sbKapela.connect(hlavni); sbKapela.connect(dozvuk);
+  if (ctx.state !== 'running') await ctx.resume();
+  Promise.all(VZORKY.map(async v => { try { const r = await fetch(`klavir/${v.n}.ogg`); klavir.set(v.m, await ctx.decodeAudioData(await r.arrayBuffer())); } catch { /* náhradní zvuk je v tonu() */ } }));
+}
+export const nastavHlasitost = h => { zvuk.hlasitost = h; if (hlavni) hlavni.gain.value = h; };
+
+function ozvenaMistnosti() {
+  const n = ctx.sampleRate * 1.3 | 0, b = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { y += ((Math.random() * 2 - 1) - y) * 0.45; d[i] = y * Math.exp(-5.2 * i / n) * 0.5; } }
+  return b;
+}
+function buf(klic, sek, fn) {
+  if (!pamet.has(klic)) { const sr = ctx.sampleRate, b = ctx.createBuffer(1, sr * sek | 0, sr); fn(b.getChannelData(0), sr); pamet.set(klic, b); }
+  return pamet.get(klic);
+}
+/** Struna podle Karpluse a Stronga: šumové drnknutí obíhá ve zpožďovací smyčce. */
+export function struna(d, sr, f, { jas = 0.5, utlum = 0.996, misto = 0.22, sila = 0.8 } = {}) {
+  const N = sr / f - 0.5, n = Math.ceil(N), fr = n - N, lin = new Float32Array(n + 2);
+  let y = 0;
+  for (let i = 0; i < n; i++) { y += ((Math.random() * 2 - 1) - y) * jas; lin[i] = y; }
+  const vyb = lin.slice(), kus = Math.max(1, n * misto | 0);
+  for (let i = 0; i < n; i++) lin[i] = vyb[i] - 0.85 * vyb[(i + n - kus) % n];
+  let st = 0; for (let i = 0; i < n; i++) st += lin[i]; st /= n;
+  let p = 0, pred = 0, max = 0;
+  for (let i = 0; i < n; i++) lin[i] -= st;
+  for (let i = 0; i < d.length; i++) {
+    const a = lin[p], b = lin[(p + 1) % n], v = a * (1 - fr) + b * fr;
+    d[i] = v; const nov = (v + pred) * 0.5 * utlum; pred = v; lin[p] = nov; p = (p + 1) % n;
+    if (Math.abs(v) > max) max = Math.abs(v);
+  }
+  const k = sila / (max || 1), konec = d.length * 0.25;
+  for (let i = 0; i < d.length; i++) d[i] *= k * Math.min(1, i / 40) * Math.min(1, (d.length - i) / konec);
+}
+const aditiv = (f, harm, { vib = 0, nabeh = 0.05, sum = 0, roz = 0 }) => (d, sr) => {
+  let faz = 0, y = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i / sr; faz += 2 * Math.PI * f * (1 + vib * Math.min(1, t * 2) * Math.sin(2 * Math.PI * 5.4 * t)) / sr;
+    let v = 0; for (let h = 0; h < harm.length; h++) if (harm[h]) v += harm[h] * (Math.sin(faz * (h + 1)) + (roz ? Math.sin(faz * (h + 1) * (1 + roz)) : 0));
+    if (sum) { y += ((Math.random() * 2 - 1) - y) * 0.3; v += y * sum; }
+    d[i] = v * Math.min(1, t / nabeh) * 0.3;
+  }
+};
+const palicka = (f, casti) => (d, sr) => { for (let i = 0; i < d.length; i++) { const t = i / sr; let v = 0; for (const [p, a, u] of casti) v += a * Math.sin(2 * Math.PI * f * p * t) * Math.exp(-t * u); d[i] = v * Math.min(1, i / 30) * 0.6; } };
+const HLASY = {
+  racek: m => buf('ra' + m, 2.4, aditiv(kmitocet(m), [1, 0.16, 0.08], { vib: 0.004, nabeh: 0.05, sum: 0.16 })),
+  liska: m => buf('li' + m, 2.4, aditiv(kmitocet(m), [0.7, 0.45, 0.4, 0.28, 0.2, 0.16, 0.1, 0.07], { vib: 0.006, nabeh: 0.09 })),
+  sova: m => buf('so' + m, 2.4, aditiv(kmitocet(m), [0.9, 0.05, 0.45, 0.04, 0.22, 0.02, 0.1], { vib: 0.001, nabeh: 0.05 })),
+  medved: m => buf('me' + m, 2.4, aditiv(kmitocet(m), [0.4, 0.3, 0.28, 0.2, 0.16, 0.1, 0.08], { nabeh: 0.06, roz: 0.006 })),
+  tulen: m => buf('tu' + m, 2.4, aditiv(kmitocet(m), [0.9, 0.7, 0.4, 0.22, 0.1], { nabeh: 0.05 })),
+  chobotnice: m => buf('ch' + m, 1.2, palicka(kmitocet(m), [[1, 0.9, 5], [3.98, 0.22, 14], [9.1, 0.07, 40]])),
+  veverka: m => buf('ve' + m, 1.8, palicka(kmitocet(m), [[1, 0.7, 3], [2.76, 0.3, 5], [5.4, 0.16, 9]])),
+  plamenak: m => buf('pl' + m, 1.6, (d, sr) => struna(d, sr, kmitocet(m), { jas: 0.16, utlum: 0.99, misto: 0.3 })),
+  jelen: m => buf('je' + m, 2.4, (d, sr) => struna(d, sr, kmitocet(m), { jas: 0.35, utlum: 0.997, misto: 0.45, sila: 0.7 })),
+};
+const DRZENE = new Set(['racek', 'liska', 'sova', 'medved', 'tulen']);
+const BICI = {
+  krab: () => buf('b-krab', 0.12, (d, sr) => { let y = 0; for (let i = 0; i < d.length; i++) { const s = Math.random() * 2 - 1; const v = s - y; y = s; const t = i / sr; d[i] = v * 0.32 * Math.min(1, t / 0.012) * Math.exp(-t * 46); } }),
+  zelva: () => buf('b-zelva', 0.5, (d, sr) => { let f = 0; for (let i = 0; i < d.length; i++) { const t = i / sr; f += 2 * Math.PI * (92 + 90 * Math.exp(-t * 36)) / sr; d[i] = Math.sin(f) * Math.exp(-t * 9) * 0.9 + (Math.random() - 0.5) * 0.2 * Math.exp(-t * 90); } }),
+  jezek: () => buf('b-jezek', 0.22, (d, sr) => { for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = (Math.random() * 2 - 1) * 0.34 * Math.exp(-t * 26) + Math.sin(2 * Math.PI * 188 * t) * 0.4 * Math.exp(-t * 30); } }),
+  drevo: () => buf('b-drevo', 0.1, (d, sr) => { for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = (Math.sin(2 * Math.PI * 1180 * t) + 0.5 * Math.sin(2 * Math.PI * 1930 * t)) * Math.exp(-t * 70) * 0.5; } }),
+  papir: () => buf('b-papir', 0.16, (d, sr) => { let y = 0; for (let i = 0; i < d.length; i++) { y += ((Math.random() * 2 - 1) - y) * 0.5; const t = i / sr; d[i] = y * 0.3 * Math.exp(-t * 30) * (0.5 + 0.5 * Math.sin(t * 420)); } }),
+};
+function pust(b, kam, t, { sila = 1, delka = 0, rychlost = 1, dozniva = 0.08, pan = 0 } = {}) {
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = b; s.playbackRate.value = rychlost; g.gain.setValueAtTime(sila, t);
+  if (delka) { g.gain.setValueAtTime(sila, t + delka); g.gain.exponentialRampToValueAtTime(0.0008, t + delka + dozniva); }
+  s.connect(g);
+  if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(kam); } else g.connect(kam);
+  s.start(t); if (delka) s.stop(t + delka + dozniva + 0.02); bezi.add(s); s.onended = () => bezi.delete(s);
+  return { stop: (k = 0.06) => { try { const n = ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, k); s.stop(n + k * 6); } catch { /* už dozněl */ } } };
+}
+/** Jeden tón hraného nástroje. ticho: tón spustil hráč na obrazovce, mikrofon se kvůli němu nehlídá. */
+export function ton(nastroj, m, t = cas(), delka = 1.4, sila = 0.8, hrac = false) {
+  if (!ctx) return null;
+  t = Math.max(t, ctx.currentTime);
+  if (!hrac) hlidej(t + Math.min(delka, 2.2) + 0.15);
+  if (nastroj === 'uke') return pust(buf('uk' + m, 2.2, (d, sr) => struna(d, sr, kmitocet(m), { jas: 0.42, utlum: 0.9945, misto: 0.2 })), sbUke, t, { sila: sila * 0.75, delka: Math.min(delka + 0.25, 2), dozniva: 0.16 });
+  let nej = null; for (const k of klavir.keys()) if (nej === null || Math.abs(k - m) < Math.abs(nej - m)) nej = k;
+  if (nej === null) return pust(buf('kn' + m, 2, palicka(kmitocet(m), [[1, 0.8, 2.4], [2, 0.4, 3.4], [3, 0.2, 5]])), hlavni, t, { sila, delka });
+  return pust(klavir.get(nej), hlavni, t, { sila: sila * 1.25, delka: Math.min(delka, 4), rychlost: 2 ** ((m - nej) / 12), dozniva: 0.22 });
+}
+export const hmatAkordu = (nastroj, a) => nastroj === 'uke' ? (UKE_AKORDY[a]?.hmat.map((p, i) => STRUNY[i] + p) || akordTridy(a).map(x => 60 + x)) : (KLAVIR_AKORDY[a]?.tony || akordTridy(a).map(x => 60 + x));
+export function akord(nastroj, a, t = cas(), delka = 1.6, { nahoru = false, sila = 0.6, hrac = false } = {}) {
+  const ts = hmatAkordu(nastroj, a), r = nahoru ? [...ts].reverse() : ts;
+  r.forEach((m, i) => ton(nastroj, m, t + (nastroj === 'uke' ? i * 0.018 : 0), delka, sila * (nahoru ? 0.8 : 1), hrac));
+}
+export const bici = (k, t = cas(), sila = 0.8) => { if (ctx) pust(BICI[k](), sbKapela, Math.max(t, ctx.currentTime), { sila }); };
+/** Klepnutí metronomu: bez výšky v rozsahu nástrojů, takže neplete rozpoznávání. */
+export const tik = (t, prizvuk = false) => bici('drevo', t, prizvuk ? 0.9 : 0.5);
+export const papir = () => { if (ctx) bici('papir', ctx.currentTime, 0.8); };
+export function cink(n = 1) { if (!ctx) return; const t = ctx.currentTime; for (let i = 0; i < n; i++) pust(HLASY.veverka([84, 88, 91, 96][i % 4]), sbKapela, t + i * 0.13, { sila: 0.5 }); hlidej(t + n * 0.13 + 0.7); }
+export function fanfara() { if (!ctx) return; const t = ctx.currentTime; [[60, 0], [64, 0.14], [67, 0.28], [72, 0.42]].forEach(([m, d]) => { pust(HLASY.tulen(m), sbKapela, t + d, { sila: 0.5, delka: d === 0.42 ? 0.7 : 0.13 }); pust(HLASY.veverka(m + 24), sbKapela, t + d, { sila: 0.35 }); }); bici('zelva', t + 0.42, 1); hlidej(t + 1.8); }
+export function ticho() { for (const s of bezi) { try { s.stop(); } catch { /* nehrál */ } } bezi.clear(); if (ctx) zvuk.hrajeDo = ctx.currentTime; }
+
+function hlas(id, m, t, d, sila, pan) { pust(HLASY[id](m), sbKapela, t, DRZENE.has(id) ? { sila, delka: Math.max(0.08, d - 0.05), dozniva: 0.09, pan } : { sila, pan }); }
+const PAN = { krab: 0.5, racek: -0.35, zelva: 0.1, chobotnice: 0.4, tulen: -0.2, plamenak: 0.15, jezek: -0.1, liska: -0.45, medved: 0.35, sova: 0.25, veverka: -0.5, jelen: -0.3 };
+
+/** Co který hudebník hraje: vrací události [doba, tón nebo null, délka, síla]. */
+export function part(id, p) {
+  const out = [], tri = p.vTaktu === 3 && p.takt[1] === 4, sest = p.takt[1] === 8, krok = sest ? 0.5 : 1, tk = p.vTaktu;
+  const nizko = (a, okt) => { const z = akordTridy(a)[0]; return okt * 12 + z; };
+  for (let t0 = 0; t0 < p.delka - 1e-6; t0 += tk) {
+    const ak = p.akordy.filter(a => a.t < t0 + tk - 1e-6 && a.t + a.d > t0 + 1e-6);
+    const na = t => (ak.find(a => t >= a.t - 1e-6 && t < a.t + a.d - 1e-6) || ak[0])?.a;
+    if (id === 'krab') for (let t = 0; t < tk - 1e-6; t += 0.5) out.push([t0 + t, null, 0, t % 1 ? 0.45 : 0.75]);
+    if (id === 'zelva') { out.push([t0, null, 0, 1]); if (!tri && !sest && tk > 2) out.push([t0 + 2, null, 0, 0.8], [t0 + 3.5, null, 0, 0.45]); if (sest) out.push([t0 + 1.5, null, 0, 0.7]); }
+    if (id === 'jezek') { if (tri) out.push([t0 + 1, null, 0, 0.5], [t0 + 2, null, 0, 0.5]); else if (sest) out.push([t0 + 1.5, null, 0, 0.7]); else for (let t = 1; t < tk; t += 2) out.push([t0 + t, null, 0, 0.8]); }
+    if (!ak.length) continue;
+    if (id === 'plamenak') for (const a of ak) { out.push([Math.max(t0, a.t), nizko(a.a, 3), 1, 0.95]); if (a.d >= 2) out.push([a.t + (tri ? 2 : sest ? 1.5 : 2), nizko(a.a, 3) + (tri || sest || a.d > 3 ? 7 : 0), 1, 0.7]); }
+    if (id === 'tulen') for (const a of ak) out.push([Math.max(t0, a.t), nizko(a.a, 3), Math.min(1, a.d), 0.55]);
+    if (id === 'medved') for (let t = krok; t < tk - 1e-6; t += (tri || sest ? krok : 2)) { if (sest && t === 1.5) continue; const a = na(t0 + t); akordTridy(a).slice(0, 3).forEach(x => out.push([t0 + t, 60 + x, 0.4, 0.2])); }
+    if (id === 'chobotnice') { let i = 0; for (let t = 0; t < tk - 1e-6; t += 0.5) { const s = akordTridy(na(t0 + t)); out.push([t0 + t, 60 + s[[0, 1, 2, 1][i++ % 4]], 0.4, 0.42]); } }
+    if (id === 'jelen') { let i = 0; const v = [0, 1, 2, 3, 4, 3, 2, 1]; for (let t = 0; t < tk - 1e-6; t += 0.5) { const s = akordTridy(na(t0 + t)); const k = v[i++ % 8]; out.push([t0 + t, 48 + s[k % 3] + (k > 2 ? 12 : 0), 1, 0.4]); } }
+    if (id === 'sova') for (const a of ak) out.push([Math.max(t0, a.t), 60 + akordTridy(a.a)[1], a.d, 0.26]);
+  }
+  if (id === 'racek') p.noty.forEach(n => out.push([n.t, n.m + 12 > 88 ? n.m : n.m + 12, n.d, 0.34]));
+  if (id === 'liska') p.noty.forEach(n => { const a = p.akordy.find(x => n.t >= x.t - 1e-6 && n.t < x.t + x.d); let m = n.m - 3; if (a) { const s = akordTridy(a.a); while (!s.includes(((m % 12) + 12) % 12)) m--; } out.push([n.t, m, n.d, 0.24]); });
+  if (id === 'veverka') p.noty.forEach(n => { if (Math.abs(n.t % 1) < 1e-6) out.push([n.t, (n.m > 71 ? n.m : n.m + 12) + 12, 0.6, 0.26]); });
+  return out;
+}
+
+/** Zahraje píseň s kapelou. Vrací řízení se začátkem v čase Web Audio. */
+export function hrajPisen(p, { clenove = [], bpm = p.bpm, nastroj = null, melodie = true, doprovod = false, odpocet = 0, bas = false, hlidat = true, naKonec } = {}) {
+  const doba = 60 / bpm, uk = p.takt[1] === 8 ? 1.5 : 1, z = ctx.currentTime + 0.12 + odpocet * uk * doba, ud = []; // v osminových taktech se odpočítává po čtvrťové s tečkou
+  for (let i = 0; i < odpocet; i++) ud.push([-(odpocet - i) * uk, () => tik(z - (odpocet - i) * uk * doba, i === 0)]);
+  if (nastroj && melodie) p.noty.forEach(n => ud.push([n.t, () => ton(nastroj, n.m, z + n.t * doba, n.d * doba, 0.85, !hlidat)]));
+  if (nastroj && bas) p.akordy.forEach(a => ud.push([a.t, () => ton(nastroj, 48 + akordTridy(a.a)[0], z + a.t * doba, a.d * doba, 0.6, !hlidat)]));
+  if (nastroj && doprovod) p.akordy.forEach(a => { for (let t = 0; t < a.d - 1e-6; t += p.takt[1] === 8 ? 1.5 : 1) ud.push([a.t + t, () => akord(nastroj, a.a, z + (a.t + t) * doba, doba * 0.95, { sila: 0.42, hrac: !hlidat })]); });
+  for (const c of clenove) for (const [t, m, d, s] of part(c, p)) ud.push([t, m === null ? () => bici(c, z + t * doba, s) : () => hlas(c, m, z + t * doba, d * doba, s, PAN[c])]);
+  ud.sort((a, b) => a[0] - b[0]);
+  if (hlidat && (clenove.length || nastroj)) hlidej(z + p.delka * doba + 0.3);
+  let i = 0, hotovo = false;
+  const krok = () => { const h = ctx.currentTime + 0.45; while (i < ud.length && z + ud[i][0] * doba < h) ud[i++][1](); if (!hotovo && ctx.currentTime > z + p.delka * doba + 0.25) { hotovo = true; clearInterval(iv); naKonec?.(); } };
+  const iv = setInterval(krok, 90); krok();
+  return { zacatek: z, doba, pozice: () => (ctx.currentTime - z) / doba, stop: () => { hotovo = true; clearInterval(iv); ticho(); } };
+}
+export { analyza };

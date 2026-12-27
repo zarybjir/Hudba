@@ -1,0 +1,69 @@
+/* Materiály: vyrenderovaný papír, dřevo a klávesy nad rozvržením ze styl.css. Obrázky vznikají v tools/grafika. */
+:root {
+  --papir: #fff7e6; --papir2: #f3e8d0; --sed: #6a5f52; --ink: #2a2440;
+  --hrana: inset 0 .08rem 0 rgba(255,255,255,.9), inset 0 -.1rem 0 rgba(120,90,50,.16);
+  --stin: var(--hrana), 0 .1rem 0 #e2d2ae, 0 .2rem 0 #cdb98f, 0 .5rem .6rem rgba(15,14,44,.34), 0 1.1rem 1.8rem rgba(15,14,44,.3);
+  --list: url(grafika/veci/papir.webp); --zrno: url(grafika/veci/zrno.webp);
+}
+.karta, .kulate:not(.velke), .stitek, .spodni button, .listek, .hracBtn, .pocitadloH, .hracK, .pisnicka, .dlazdice button, .plakat, .rada p, .zavreno, .oznam, .prazdno, .cilP, .artik, .tonL, .akordkarta, .akordkarta.velka, .osnovy, .notova, .zastavka > b, .zastavka .hv, .vyklad, .skupina, .uder:not(.pomlka):not(.ma):not(.nema) span, select, .mrizka button:not(.je), .prepinac .je, .dalsi { background: var(--papir) var(--list) center / cover; }
+.tl, .velka, .kulate.velke, .volba, .kamen, .bubnuj, .struny4 button, .upravy button, .vyb, .tvar, .aktual button, .balon, .kapitoly button, .mrizka .je, .odznaky div, .odznak { background-image: var(--zrno); background-size: 14rem; background-blend-mode: soft-light; }
+
+/* tlačítka: silný karton se světlou hranou */
+.tl, .velka, .volba, .struny4 button, .upravy button, .vyb, .bubnuj, .kamen { border: .13rem solid #fff3da; }
+.tl { background-color: #ecd6a6; color: var(--ink); box-shadow: 0 .1rem 0 #d9c69c, 0 .24rem 0 #bfa878, 0 .5rem .6rem rgba(15,14,44,.32); }
+.tl.hlavni { background-color: #ec4630; color: #fff; text-shadow: 0 .1rem .1rem rgba(110,15,5,.55); box-shadow: 0 .1rem 0 #e6d3ab, 0 .26rem 0 #a82a18, 0 .7rem .9rem rgba(15,14,44,.4); }
+.velka { box-shadow: 0 .1rem 0 #e6d3ab, 0 .32rem 0 rgba(20,16,50,.55), 0 .8rem 1rem rgba(15,14,44,.32) !important; text-shadow: 0 .1rem .1rem rgba(10,10,40,.45); }
+.velka.zelena { background-color: #10979a; } .velka.cervena { background-color: #e0432b; } .velka.modra { background-color: #3570cf; }
+.kulate.velke { border: .16rem solid #fff3da; background-color: #12a19b; } .volba, .kamen, .struny4 button { box-shadow: 0 .12rem 0 #e6d3ab, 0 .34rem 0 rgba(20,16,50,.5), 0 .8rem 1rem rgba(15,14,44,.4); }
+.kulate { color: #33406e; border-radius: 50%; } .volba { min-width: 9.4rem; }
+.lista h1, .slova, .faze { text-shadow: 0 .05rem 0 #e4d3ab, 0 .11rem 0 #b79f6c, 0 .3rem .4rem rgba(10,10,36,.75), 0 0 1.4rem rgba(10,10,36,.5); }
+.svet ~ .lista { background: linear-gradient(rgba(16,18,52,.62), rgba(16,18,52,.3) 60%, transparent); }
+
+/* hvězdy, lampiony, rozety */
+.hv i .ik, .hvezdy span .ik, .pocitadloH .ik *, .odznak .ik *, .odznaky .ik *, .hracK small .ik * { visibility: hidden; }
+.hv i, .hvezdy span, .odznaky .ik { background: url(grafika/veci/hvezda0.webp) center / contain no-repeat; filter: none !important; }
+.hv i.ma, .hvezdy .ma, .pocitadloH .ik, .odznak .ik, .odznaky .ma .ik, .hracK small .ik { background: url(grafika/veci/hvezda.webp) center / contain no-repeat; }
+.hv { gap: 0; } .hvezdy { gap: .2rem; } .hvezdy span { filter: drop-shadow(0 .3rem .3rem rgba(40,20,0,.35)) !important; } .hvezdy .ma { animation: hvezda .5s calc(var(--i) * .16s) backwards cubic-bezier(.2,1.7,.4,1); } .hvezdy span:nth-child(2) { translate: 0 -.4rem; transform: none; } .pocitadloH .ik { width: 1.9rem; height: 1.9rem; }
+.lampion, .lampion.sviti { width: 2.9rem; height: 3.6rem; border-radius: 0; background: url(grafika/veci/lampion0.webp) center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 .3rem .3rem rgba(10,10,36,.5)); text-shadow: 0 .06rem .15rem rgba(10,10,36,.7); color: #fff; }
+.lampion.sviti { background-image: url(grafika/veci/lampion.webp); filter: drop-shadow(0 0 1rem rgba(255,190,70,.9)); color: #5c2304; text-shadow: 0 0 .3rem #ffe9a8; } .lampion::before, .lampion::after { display: none; } .lampion.dnes:not(.sviti) { box-shadow: none; filter: drop-shadow(0 0 .5rem #ffd45e); } .valanc { gap: .25rem; top: -.5rem; }
+.zastavka span:first-child, .zastavka.koncert span:first-child, .zastavka.hotova span:first-child, .zastavka.ted span:first-child, .zastavka:disabled span:first-child { width: 6rem; height: 6rem; margin: -.6rem 0; border-radius: 50%; background: url(grafika/veci/rozeta-hotova.webp) center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 .4rem .4rem rgba(15,14,44,.45)); color: #fff; font-size: 1.55rem; }
+.zastavka:not(.hotova):not(.ted):not(:disabled) span:first-child, .zastavka:disabled span:first-child { background-image: url(grafika/veci/rozeta-zamek.webp); color: #5b668c; } .zastavka.ted span:first-child { background-image: url(grafika/veci/rozeta-ted.webp); filter: drop-shadow(0 0 .9rem rgba(255,226,130,.95)); } .zastavka.koncert.hotova span:first-child { background-image: url(grafika/veci/rozeta-koncert.webp); color: #6b3c02; }
+.zastavka .hv { margin-top: -.15rem; box-shadow: 0 .12rem 0 #cdb98f, 0 .3rem .4rem rgba(15,14,44,.4); } .zastavka > b { box-shadow: 0 .12rem 0 #cdb98f, 0 .3rem .4rem rgba(15,14,44,.36); } .zastavka > b:not(.hv + b) { margin-top: 0; }
+.stezka path { stroke: #fff3da; stroke-width: .55rem; stroke-dasharray: .1rem 1.1rem; filter: drop-shadow(0 .2rem .1rem rgba(15,14,44,.45)); }
+
+/* úvod, opona, domov */
+.opona { background: url(grafika/veci/opona.webp) center bottom / 100% 100%; box-shadow: 0 0 2.4rem rgba(10,8,30,.7); } .opona::after { display: none; } .opona.P { scale: -1 1; } .opona.P.pryc { transform: translateX(-92%) skewX(4deg); }
+.logo { text-shadow: none; line-height: 0; } .logo img { width: min(33rem, 62vw); filter: drop-shadow(0 .7rem .8rem rgba(20,5,20,.55)); } .uvod { gap: .5rem; } .uvodnici { height: 9.4rem; } .uvodnici .loutka { width: 8.4rem; }
+.listek { padding: .55rem .55rem .5rem; border-radius: .5rem; } .listek canvas { border-radius: .25rem; box-shadow: inset 0 0 1rem #000, 0 0 0 .08rem rgba(80,55,20,.35); } .prouzek { background: #dccba4; box-shadow: inset 0 .1rem .15rem rgba(60,40,10,.35); height: .65rem; } .dnes:not(.lampion) { background: rgba(20,18,58,.82); border: .1rem solid rgba(255,243,218,.5); }
+.spodni button { border-radius: .7rem; } .spodni .ik { color: #0f8a86; }
+
+/* klávesy */
+.klavir:not(.obr):not(.listek) { background: #17131f; box-shadow: 0 -.35rem 0 #a3241c, 0 -.45rem 0 #d9564a, 0 -.9rem 1.2rem rgba(10,8,30,.5); }
+.bila, .bila.dole, .bila.svit { border-radius: 0; background: url(grafika/veci/bila.webp) center bottom / 100% 115%; box-shadow: none; padding-bottom: 1.1rem; } .bila.dole { background-image: url(grafika/veci/bila-dole.webp); padding-bottom: .8rem; }
+.bila.svit { background-image: linear-gradient(transparent 4%, color-mix(in srgb, var(--b) 75%, transparent) 55%, var(--b) 92%, transparent 97%), url(grafika/veci/bila.webp); background-size: 100% 100%, 100% 115%; background-blend-mode: multiply, normal; }
+.cerna:not(.skupina), .cerna.svit { border-radius: 0; background: url(grafika/veci/cerna.webp) center bottom / 100% 112%; box-shadow: none; filter: drop-shadow(.25rem .35rem .25rem rgba(15,12,30,.5)); padding-bottom: 1rem; } .cerna.dole { height: 60%; background-image: url(grafika/veci/cerna-dole.webp); } .cerna.svit { background-image: linear-gradient(transparent, var(--b) 85%), url(grafika/veci/cerna.webp); background-size: 100% 100%, 100% 112%; background-blend-mode: screen, normal; }
+.skupina { border-radius: .4rem; } .skupina i { background: url(grafika/veci/cerna.webp) center bottom / 100% 112%; border-radius: 0; }
+
+/* hmatník */
+.krk { background: url(grafika/veci/hmatnik.webp) center / cover; border-radius: .5rem .15rem .15rem .5rem; box-shadow: inset 0 .12rem 0 rgba(255,220,170,.35), 0 .25rem 0 #2e160d, 0 .8rem 1.2rem rgba(10,8,30,.5); } .pole { border-right: .34rem solid; border-image: url(grafika/veci/prazec.webp) 0 24 0 0 fill stretch; border-image-width: 0 .34rem 0 0; background: none; } .pole.prazdna { background: rgba(20,8,4,.45); border-right: .5rem solid #f6ead0; border-image: none; } .struna u { background: linear-gradient(#fffdf5, #d8cbb0 60%, #8f8068); box-shadow: 0 .28rem .18rem rgba(10,4,2,.55); }
+.brnkadlo { background: url(grafika/veci/hmatnik.webp) center / 40rem; border: .13rem solid #fff3da; }
+
+/* činnosti a odměna */
+.akt { background: #1b2a66 url(grafika/veci/kulisy.webp) center / cover; } .odmena { background: #e5532f url(grafika/veci/odmena.webp) center / cover; } .paprsky { display: none; }
+.obrazek { background-color: #dcebf0; background-image: var(--zrno); background-blend-mode: soft-light; box-shadow: inset 0 .15rem .5rem rgba(40,30,70,.3); border-radius: .4rem; } .karta, .vyklad, .artik, .notova { border-radius: .55rem; }
+.pas { background: rgba(12,14,48,.55); box-shadow: inset 0 .2rem .5rem rgba(0,0,20,.5); } .hrani.uke .draha { background: rgba(12,12,44,.5); box-shadow: inset 0 .2rem .8rem rgba(0,0,20,.45); } .zatmeni { background: linear-gradient(rgba(14,16,48,.34), rgba(14,16,48,.6)); }
+.tvar, .vyb, .upravy button, .odznaky div { background-color: #f1e3c4; } .tvar.je, .vyb.je { background-color: #ffd560; } .upravy button { box-shadow: 0 .16rem 0 #c9b588; } .odznaky .ma, .odznak { background-color: #ffe08a; }
+.kyv { background: url(grafika/veci/drevo.webp) center / 30rem; } .bubnuj { background-color: #12a19b; } .pisnicka { border-radius: .5rem; } .dlazdice button { border-radius: .6rem; }
+.dlazdice .ik { width: 7.4rem; height: 7.4rem; padding: 2.1rem; color: #fff !important; background: url(grafika/veci/rozeta-hotova.webp) center / contain no-repeat; filter: drop-shadow(0 .3rem .3rem rgba(40,25,10,.35)); margin-bottom: .1rem; } .dlazdice button:nth-child(2) .ik { background-image: url(grafika/veci/rozeta-ted.webp); } .dlazdice button:nth-child(3) .ik { background-image: url(grafika/veci/rozeta-koncert.webp); } .dlazdice button:nth-child(4) .ik { background-image: url(grafika/veci/rozeta-modra.webp); }
+.velkaIk .ik { width: 7rem; height: 7rem; padding: 1.9rem; color: #fff; background: url(grafika/veci/rozeta-hotova.webp) center / contain no-repeat; } .znak { width: 12rem; height: 12rem; color: #fff; background: url(grafika/veci/rozeta-ted.webp) center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 .5rem .6rem rgba(10,8,30,.5)); font-size: 3.4rem; }
+.svety { margin-top: .4rem; } .listek { width: 14.6rem; } .domstred { gap: .6rem; } .domhlavni .tl.obri { min-height: 3.9rem; } .valanc::before { border-color: rgba(255,243,218,.85); }
+.k-karty, .k-prsty { background-image: url(grafika/veci/kulisy-tyrkys.webp); } .k-rytmus, .k-dynamika { background-image: url(grafika/veci/kulisy-vinova.webp); } .k-sluch, .k-artikulace { background-image: url(grafika/veci/kulisy-fialova.webp); } .k-akord, .k-najdi { background-image: url(grafika/veci/kulisy-zelena.webp); }
+.opona.P { transform-origin: 50% 0; } .logo img { width: auto; max-width: 62vw; height: min(20rem, 45vh); } .uvodnici { height: min(12rem, 30vh); } .uvodnici .loutka { width: auto; height: 100%; } .uvodnici .loutka svg { height: 100%; }
+.lampion:not(.sviti) { filter: brightness(1.6) saturate(.75) drop-shadow(0 .3rem .3rem rgba(10,10,36,.5)); } .lampion.dnes:not(.sviti) { filter: brightness(1.6) saturate(.75) drop-shadow(0 0 .5rem #ffd45e); }
+.zastavka.koncert.hotova span:first-child { background: url(grafika/veci/rozeta-koncert.webp) center / contain no-repeat; box-shadow: none; }
+.obrazek { background-color: #cfe6ea; background-image: var(--zrno), radial-gradient(circle at 50% 42%, #f6fbf4 0, #d5ebee 45%, #a9d2df 100%); }
+.lampion b { display: grid; place-items: center; min-width: 1.75rem; height: 1.35rem; padding: 0 .2rem .1rem; border-radius: .7rem; background: #fff6e2; color: #2a2440; text-shadow: none; font-size: .92rem; box-shadow: 0 .1rem .15rem rgba(10,10,36,.45); } .lampion.sviti b { background: #fff1b8; color: #7a2c04; }
+.struny4 button { opacity: 1; text-shadow: 0 .1rem .12rem rgba(10,10,40,.5); } .struny4 button.ted { outline: .28rem solid #ffd45e; outline-offset: .12rem; transform: translateY(-.35rem); }
+@media (min-height: 620px) and (min-width: 1100px) { .listek { width: 19.5rem; } .domstred .svety { margin-top: 0; } }
+.vys { filter: drop-shadow(0 6px 5px rgba(8,8,40,.45)); } .ladicka svg path:not(.vys) { filter: drop-shadow(0 1.5px 1px rgba(8,8,40,.3)); }
+.vyklad { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) !important; } .vyklad .obrazek { width: auto; }

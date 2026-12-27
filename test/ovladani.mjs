@@ -1,0 +1,26 @@
+// Chování mimo samotné hraní: dvojklep, pauza v ukázce, odchod z písně, malý displej. node test/ovladani.mjs
+import { server, prohlizec, hrac } from './pomoc.mjs';
+const s = await server(); let chyb = 0; const ok = (co, v, d = '') => { if (!v) chyb++; console.log(v ? 'ok   ' : 'CHYBA', co, d); };
+const pocitejZvuky = p => p.evaluate(() => { window.__z = 0; for (const T of [AudioBufferSourceNode, OscillatorNode]) { const f = T.prototype.start; T.prototype.start = function (...a) { window.__z++; return f.apply(this, a); }; } });
+const pisen = async (p, id) => { await p.evaluate(async i => { const { VSECHNY_LEKCE } = await import('/js/obsah.js'); (await import('/js/obrazovky.js')).spustLekci({ ...VSECHNY_LEKCE[i] }); }, id); for (let i = 0; i < 20 && !await p.$('[data-r=poslech]'); i++) { await p.click('.skartami [data-a=dal]', { timeout: 400 }).catch(() => {}); await p.waitForTimeout(200); } };
+
+const dvojklep = async () => {
+  const { b, p } = await prohlizec(s.url); await hrac(p); await p.evaluate(async () => (await import('/js/obrazovky.js')).mapa('uke', 0)); await p.waitForTimeout(500);
+  await p.evaluate(() => { const z = document.querySelector('.zastavka.ted'); z.click(); z.click(); }); await p.waitForTimeout(1200);
+  ok('dvojklep spustí lekci jednou', await p.evaluate(() => document.querySelectorAll('.akt, .hrani').length) === 1 && !p.chyby.length, (p.chyby[0] || '').slice(0, 300)); await b.close();
+};
+const pauza = async () => {
+  const { b, p } = await prohlizec(s.url); await hrac(p, { nastroj: 'klavir' }); await pocitejZvuky(p); await pisen(p, 'k1-7'); await p.click('[data-r=poslech]'); await p.waitForTimeout(3500);
+  const z0 = await p.evaluate(() => window.__z); await p.click('.pauza'); await p.waitForTimeout(600); const z1 = await p.evaluate(() => window.__z); await p.waitForTimeout(3000); const z2 = await p.evaluate(() => window.__z);
+  ok('ukázka hraje', z0 > 3, `${z0} zvuků`); ok('po pauze je ticho', z2 === z1, `${z2 - z1} zvuků navíc`);
+  await p.click('[data-r=ceka]'); await p.waitForTimeout(700); await p.click('.zpet'); await p.waitForTimeout(700); const z3 = await p.evaluate(() => window.__z); await p.waitForTimeout(2500);
+  ok('po odchodu z písně je ticho', await p.evaluate(() => window.__z) === z3); ok('odchod vede na mapu', !!await p.$('.mapa') && !p.chyby.length, (p.chyby[0] || '').slice(0, 300)); await b.close();
+};
+const displej = async (w, h) => {
+  const { b, p } = await prohlizec(s.url, { sirka: w, vyska: h }); await hrac(p); const ven = [];
+  const mer = async kde => { await p.waitForTimeout(500); const v = await p.evaluate(() => [...document.querySelectorAll('#app button, #app h1')].filter(e => { const r = e.getBoundingClientRect(); if (!r.width || e.closest('.seznam, .posuv, .nastaveni, .pokrok')) return false; let q = e.parentElement; while (q && q.id !== 'app') { if (/auto|scroll/.test(getComputedStyle(q).overflowY)) return false; q = q.parentElement; } return r.left < -2 || r.top < -2 || r.right > innerWidth + 2 || r.bottom > innerHeight + 2; }).map(e => e.className + ':' + e.textContent.trim().slice(0, 14))); if (v.length) ven.push(kde + ' ' + v.join(', ')); };
+  await p.evaluate(async () => (await import('/js/obrazovky.js')).domov()); await mer('domov'); await p.click('[data-a=dilna]'); await mer('dílna'); await p.click('[data-a=ladicka]'); await mer('ladička');
+  await p.evaluate(async () => (await import('/js/obrazovky.js')).mapa('uke', 0)); await mer('mapa'); await pisen(p, 'u1-7'); await mer('píseň'); await p.click('[data-r=ceka]'); await mer('hraní'); await p.click('.zpet'); await p.waitForTimeout(400); await p.evaluate(async () => (await import('/js/obrazovky.js')).kapela()); await mer('kapela');
+  ok(`displej ${w}×${h}: nic nepřetéká`, !ven.length, ven.join(' | ')); ok(`displej ${w}×${h}: bez chyb`, !p.chyby.length, (p.chyby[0] || '').slice(0, 300)); await b.close();
+};
+await Promise.all([dvojklep(), pauza(), displej(640, 360), displej(915, 412), displej(1280, 800)]); s.konec(); console.log(chyb ? `Chyb: ${chyb}` : 'Ovládání v pořádku'); process.exit(chyb ? 1 : 0);

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Papírová kapela</string>
+    <color name="noc">#1F2A44</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/noc</item>
+        <item name="android:statusBarColor">@color/noc</item>
+        <item name="android:navigationBarColor">@color/noc</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="p">shortEdges</item>
+    </style>
+</resources>

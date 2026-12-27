@@ -1,0 +1,20 @@
+// Mluvený doprovod: předem namluvené věty, náhradně hlas systému Android.
+import { kontext, zvuk } from './zvuk.js';
+import { stav } from './stav.js';
+/** Stejný otisk počítá i skript, který věty namlouvá. */
+export function otisk(t) { let a = 0x811c9dc5; for (const c of t) { a ^= c.codePointAt(0); a = Math.imul(a, 0x01000193) >>> 0; } return a.toString(36); }
+let seznam = null, hraje = null, poradi = 0;
+export async function pripravHlas() { try { seznam = new Set(await (await fetch('hlas/seznam.json')).json()); } catch { seznam = new Set(); } }
+export function mlc() { poradi++; if (hraje) { try { hraje.stop(); } catch { /* dohrál */ } hraje = null; zvuk.hrajeDo = Math.min(zvuk.hrajeDo, kontext()?.currentTime ?? 0); } window.Android?.mlc?.(); }
+export async function rekni(t, vzdy = false) {
+  mlc(); if (!t || (!stav().hlas && !vzdy)) return;
+  const me = ++poradi, c = kontext(), o = otisk(t); if (!c) return;
+  if (!seznam?.has(o)) { window.Android?.rekni?.(t); return; }
+  try {
+    const b = await c.decodeAudioData(await (await fetch(`hlas/${o}.ogg`)).arrayBuffer());
+    if (me !== poradi) return;
+    const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); g.gain.value = 1.15 * zvuk.hlasitost; s.connect(g); g.connect(c.destination); s.start(); hraje = s;
+    zvuk.hrajeDo = Math.max(zvuk.hrajeDo, c.currentTime + b.duration + 0.1);
+    await new Promise(r => { s.onended = r; }); if (hraje === s) hraje = null;
+  } catch { /* bez hlasu, text je na obrazovce */ }
+}

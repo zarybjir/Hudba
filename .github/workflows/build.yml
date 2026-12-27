@@ -1,0 +1,173 @@
+# Testy, sestavení a vydání.
+#
+# Každé podepsané sestavení z main vyjde jako GitHub Release s APK a souborem verze.json.
+# Podle něj se aplikace v telefonu aktualizuje sama (Updater.kt).
+#
+# Podpis potřebuje dva secrets (Settings > Secrets and variables > Actions):
+#   PMT_KEYSTORE_B64       klíč release.p12 zakódovaný v base64
+#   PMT_KEYSTORE_PASSWORD  heslo ke klíči
+# Bez nich vznikne jen ladicí APK a nic se nevydá.
+name: Sestavení
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sestaveni-${{ github.ref }}
+
+jobs:
+  testy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prohlížeč
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.0
+          npx playwright install --with-deps --only-shell chromium
+      - name: Učivo a rozpoznávání tónů
+        run: node --test test/obsah.test.mjs
+      - name: Hraní přes mikrofon
+        run: node test/mikrofon.mjs
+      - name: Ovládání a velikosti displeje
+        run: node test/ovladani.mjs
+      - name: Průchod lekcemi
+        run: SNIMKY="$RUNNER_TEMP" SOUBEZNE=4 node test/lekce.mjs u1 k1 u3-7 u5-7 k4-1 k4-7 k6-7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: snimky-chyb
+          path: ${{ runner.temp }}/chyba-*.png
+
+  sestaveni:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      podepsano: ${{ steps.info.outputs.podepsano }}
+      otisk: ${{ steps.info.outputs.otisk }}
+    env:
+      KS_B64: ${{ secrets.PMT_KEYSTORE_B64 }}
+      KOD_VERZE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Klíč
+        if: env.KS_B64 != ''
+        run: |
+          echo "$KS_B64" | tr -d ' \n\r' | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "PMT_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+      - name: Sestavení
+        env:
+          PMT_KEYSTORE_PASSWORD: ${{ secrets.PMT_KEYSTORE_PASSWORD }}
+        run: |
+          set +e
+          ./gradlew --no-daemon --console=plain assembleRelease assembleDebug > build.log 2>&1
+          rc=$?
+          set -e
+          cat build.log
+          if [ $rc -ne 0 ]; then
+            msg=$(grep -E "^e: |error:|What went wrong|Could not|> |FAILURE|Caused by" build.log | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Sestavení selhalo::${msg}"
+            exit $rc
+          fi
+          mkdir -p vystup
+          cp app/build/outputs/apk/debug/app-debug.apk vystup/kapela-ladici.apk
+      # Dvě ladicí verze se stejným podpisem: na emulátoru se první aktualizuje na druhou.
+      - name: Dvojice pro test aktualizace
+        run: |
+          mkdir -p dvojice
+          KOD_VERZE=100 AKTUALIZACE_URL=http://10.0.2.2:8000/verze.json ./gradlew --no-daemon -q assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk dvojice/stara.apk
+          KOD_VERZE=101 AKTUALIZACE_URL=http://10.0.2.2:8000/verze.json ./gradlew --no-daemon -q assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk dvojice/nova.apk
+      - name: Podpis
+        id: info
+        run: |
+          A=app/build/outputs/apk/release/app-release.apk
+          if [ -f "$A" ]; then
+            "$ANDROID_HOME"/build-tools/35.0.0/apksigner verify --print-certs "$A"
+            cp "$A" vystup/papirova-kapela.apk
+            echo "podepsano=true" >> "$GITHUB_OUTPUT"
+            echo "otisk=$(sha256sum "$A" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          else
+            echo "podepsano=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Bez podpisu::Chybí secrets PMT_KEYSTORE_B64 a PMT_KEYSTORE_PASSWORD, vydání se přeskočí."
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: vystup/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dvojice
+          path: dvojice/*.apk
+
+  # Skutečný Android: spuštění, zvuk, mikrofon a tichá aktualizace na novější verzi.
+  emulator:
+    needs: sestaveni
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dvojice
+          path: dvojice
+      - name: Zrychlení emulátoru
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash test/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator
+          path: emulator/
+
+  # Zapisovat smí jen tahle úloha, která nespouští žádný kód z projektu.
+  vydani:
+    if: github.ref == 'refs/heads/main' && needs.sestaveni.outputs.podepsano == 'true'
+    needs: [testy, sestaveni, emulator]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Vydání
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KOD: ${{ github.run_number }}
+          OTISK: ${{ needs.sestaveni.outputs.otisk }}
+          ZPRAVA: ${{ github.event.head_commit.message }}
+        run: |
+          NAZEV="1.$KOD"
+          POPIS=$(printf '%s' "$ZPRAVA" | head -1)
+          jq -n --argjson kod "$KOD" --arg nazev "$NAZEV" --arg sha "$OTISK" --arg novinky "$POPIS" \
+            --arg apk "https://github.com/$GITHUB_REPOSITORY/releases/download/v$NAZEV/papirova-kapela.apk" \
+            '{kod: $kod, nazev: $nazev, apk: $apk, sha256: $sha, novinky: $novinky}' > verze.json
+          cat verze.json
+          gh release create "v$NAZEV" apk/papirova-kapela.apk verze.json --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Papírová kapela $NAZEV" --notes "${POPIS:-Automatické vydání z větve main.}"

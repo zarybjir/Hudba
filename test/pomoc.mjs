@@ -1,0 +1,89 @@
+// Společné: místní server, prohlížeč a robot, který hraje dotykem.
+import { createRequire } from 'node:module';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const KOREN = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/web');
+let pw;
+try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/opt/node22/lib/node_modules/')('playwright'); }
+const TYPY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.ogg': 'audio/ogg', '.json': 'application/json' };
+
+export async function server() {
+  const s = http.createServer((q, r) => {
+    let cesta = decodeURIComponent(q.url.split('?')[0]);
+    if (cesta.endsWith('/')) cesta += 'index.html';
+    const f = path.join(KOREN, cesta);
+    fs.readFile(f, (e, d) => {
+      if (e) { r.writeHead(404); r.end(); return; }
+      r.writeHead(200, { 'content-type': TYPY[path.extname(f)] || 'application/octet-stream' });
+      r.end(d);
+    });
+  });
+  await new Promise(r => s.listen(0, r));
+  return { url: `http://localhost:${s.address().port}/`, konec: () => s.close() };
+}
+
+export async function prohlizec(url, { sirka = 812, vyska = 375, wav = null, mikrofon = false } = {}) {
+  const args = ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+  if (wav) args.push(`--use-file-for-fake-audio-capture=${wav}`);
+  const b = await pw.chromium.launch({ args });
+  const p = await b.newPage({ viewport: { width: sirka, height: vyska } });
+  p.setDefaultTimeout(8000);
+  p.chyby = [];
+  p.on('pageerror', e => p.chyby.push(e.stack.slice(0, 500)));
+  p.on('console', m => { if (m.type() === 'error') p.chyby.push(`${m.text()} ${m.location().url}`); });
+  if (!mikrofon) await p.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('bez mikrofonu')); });
+  await p.goto(url);
+  return { b, p };
+}
+
+/** Nový hráč bez klikání. */
+export const hrac = (p, { rezim = 'dite', nastroj = 'uke', hlas = false } = {}) => p.evaluate(async o => {
+  const st = await import('/js/stav.js');
+  st.nacti(); st.novyProfil('Test', o.rezim, o.nastroj, 'liska'); st.stav().hlas = o.hlas; st.uloz();
+}, { rezim, nastroj, hlas });
+
+/** Robot v stránce hraje vše vyznačené a pokračuje dál, dokud se neobjeví mapa. */
+export const robot = p => p.evaluate(() => {
+  if (window.__robot) return;
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const klep = (e, dy = 0.85) => {
+    if (!e) return;
+    const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, clientX: r.left + r.width / 2, clientY: r.top + r.height * dy };
+    e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o));
+  };
+  const cekani = new Map();
+  const jednou = (k, ms) => { const t = performance.now(); if ((cekani.get(k) || 0) > t) return false; cekani.set(k, t + ms); return true; };
+  const krok = () => {
+    if ($('.mapa')) return;
+    const dal = $('.vrstva.je [data-r=ceka]') || $('.vrstva.je [data-a=dal]:not([hidden])') || $('.odmena .tl') || $('.podium .preskoc') || $('.ladeniO .preskoc');
+    if (dal) { if (jednou('dal', 350)) dal.click(); return; }
+    if ($('.skartami')) {
+      if (!jednou('karta', 160)) return;
+      const brnk = $('.hratelny'), svit = $$('.nastrojPole .svit');
+      if (brnk) klep(brnk, 0.5); else if (svit.length) svit.forEach(x => klep(x)); else $('.skartami [data-a=dal]')?.click();
+      return;
+    }
+    if ($('.rytmus')) {
+      if ($('.faze').textContent !== 'Teď hrát') return;
+      const j = $('.jezdec').getBoundingClientRect(), x = j.left + j.width / 2;
+      $$('.uder:not(.pomlka):not(.ma)').forEach(u => { const l = u.getBoundingClientRect().left; if (x >= l && x - l < 26 && jednou('u' + Math.round(l), 700)) klep($('.bubnuj')); });
+      return;
+    }
+    if ($('.sluch')) { if ($('.volba.ano') || !jednou('volba', 300)) return; const v = $$('.volba:not(.ne)'); v[Math.floor(Math.random() * v.length)]?.click(); return; }
+    if ($('.brnkadlo')) { if (jednou('brnk', 260)) klep($('.brnkadlo'), 0.5); return; }
+    if ($('.balon')) { if (jednou('balon', 420)) $($('.balon').classList.contains('malinky') ? '[data-s="0.15"]' : '[data-s="0.7"]')?.click(); return; }
+    if ($('.cilP')) {
+      if (!jednou('prst', 120)) return;
+      const n = $('.cilP b').textContent, r = $('.cilP small').textContent === 'levá ruka' ? 'L' : 'P';
+      klep($(`[data-r=${r}] .prst[data-prst="${n}"]`), 0.5); return;
+    }
+    if ($('.skupina')) { if (!jednou('skupina', 200)) return; const c = $$('.cerna'), dve = $$('.skupina i').length === 2; (dve ? [1, 3] : [6, 8, 10]).forEach(q => klep(c.find(x => +x.dataset.m % 12 === q), 0.5)); return; }
+    if ($('.hrani.uke.sakordy')) { if (jednou('draha', 180)) klep($('.draha'), 0.5); return; }
+    const s = $$('.svit');
+    if (s.length && jednou('svit', 110)) s.forEach(x => klep(x));
+  };
+  window.__robot = setInterval(krok, 25);
+});
