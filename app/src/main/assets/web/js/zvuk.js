@@ -49,6 +49,10 @@ export function struna(d, sr, f, { jas = 0.5, utlum = 0.996, misto = 0.22, sila 
   let st = 0; for (let i = 0; i < n; i++) st += lin[i]; st /= n;
   let p = 0, pred = 0, max = 0;
   for (let i = 0; i < n; i++) lin[i] -= st;
+  // Náhodný šum občas skoro nemá základní tón a struna by zněla o oktávu výš. Základní tón se proto doplní.
+  let re = 0, im = 0, en = 0; for (let i = 0; i < n; i++) { const u = 2 * Math.PI * i / n; re += lin[i] * Math.cos(u); im += lin[i] * Math.sin(u); en += lin[i] * lin[i]; }
+  const a1 = 2 * Math.hypot(re, im) / n, chybi = Math.max(0, 1.1 * Math.sqrt(en / n) - a1), faze = Math.atan2(im, re);
+  if (chybi) for (let i = 0; i < n; i++) lin[i] += chybi * Math.cos(2 * Math.PI * i / n - faze);
   for (let i = 0; i < d.length; i++) {
     const a = lin[p], b = lin[(p + 1) % n], v = a * (1 - fr) + b * fr;
     d[i] = v; const nov = (v + pred) * 0.5 * utlum; pred = v; lin[p] = nov; p = (p + 1) % n;
