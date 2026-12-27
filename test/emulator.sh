@@ -2,9 +2,17 @@
 # Běží na emulátoru v GitHub Actions: spuštění aplikace a aktualizace ze staré verze na novou.
 set -euo pipefail
 B=cz.papirovakapela.app; V=emulator; mkdir -p "$V" web
-trap 'adb logcat -d > "$V/logcat.txt" || true; adb exec-out screencap -p > "$V/konec.png" || true' EXIT
+SERVER=
+trap '[ -z "$SERVER" ] || kill "$SERVER" || true; adb logcat -d > "$V/logcat.txt" || true; adb exec-out screencap -p > "$V/konec.png" || true' EXIT
 snimek() { adb exec-out screencap -p > "$V/$1.png"; }
 verze() { adb shell dumpsys package "$B" | grep -m1 -oP 'versionCode=\K[0-9]+'; }
+zaznam() { adb logcat -d -v time | grep -E "Aktualizace|PackageInst|PackageManager|freez|$B|AndroidRuntime" | tail -70 | cut -c1-260 || true; }
+# Odchod z aplikace a čekání, až se sama nahradí novou verzí.
+sama() {
+  adb shell input keyevent KEYCODE_HOME
+  for i in $(seq 30); do sleep 2; if [ "$(verze)" = 101 ]; then echo "Aktualizováno bez dotazu po $((i * 2)) s"; return 0; fi; done
+  echo "Aplikace se do minuty neaktualizovala"; zaznam; return 1
+}
 cekej_log() { for _ in $(seq "$2"); do L=$(adb logcat -d -s Aktualizace:I); if [[ "$L" == *"$1"* ]]; then return 0; fi; sleep 2; done; echo "V logu chybí: $1"; adb logcat -d -s Aktualizace:I chromium:I AndroidRuntime:E | tail -40; return 1; }
 
 cp dvojice/nova.apk web/nova.apk
@@ -29,9 +37,7 @@ snimek 2-hra
 
 cekej_log "pripravena 1.101" 40
 snimek 3-nova-verze
-adb shell input keyevent KEYCODE_HOME
-for i in $(seq 30); do sleep 2; if [ "$(verze)" = 101 ]; then echo "Aktualizováno bez dotazu po $((i * 2)) s"; break; fi; done
-test "$(verze)" = 101
+sama
 adb shell am start -W -n "$B/.MainActivity"; sleep 8; snimek 4-po-aktualizaci
 
 # Postup hráče musí aktualizaci přežít.
@@ -39,5 +45,12 @@ PID=$(adb shell pidof "$B" | tr -d '\r')
 adb forward tcp:9222 "localabstract:webview_devtools_remote_$PID"
 node test/emulator.mjs po
 L=$(adb logcat -d -s AndroidRuntime:E); if [[ "$L" == *"$B"* ]]; then echo "Aplikace spadla"; exit 1; fi
-kill $SERVER || true
+
+# Tichá aktualizace závisí na načasování systému, proto se zkouší vícekrát.
+for k in 1 2 3 4; do
+  adb uninstall "$B" > /dev/null; adb install dvojice/stara.apk > /dev/null
+  adb shell appops set "$B" REQUEST_INSTALL_PACKAGES allow; adb logcat -c
+  adb shell am start -W -n "$B/.MainActivity" > /dev/null
+  cekej_log "pripravena 1.101" 40; sama
+done
 echo "Emulátor v pořádku"

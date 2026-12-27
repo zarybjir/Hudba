@@ -90,6 +90,7 @@ class Updater(private val akt: Activity, private val hlas: (stav: String, verze:
 
     /** Od Androidu 12 smí aplikace aktualizovat sama sebe bez dotazu. Po neúspěchu už se stejná verze sama nezkouší. */
     fun instalujTise() {
+        Log.i(ZNACKA, "odchod z aplikace, stav $stav")
         if (stav != "pripravena" || Build.VERSION.SDK_INT < 31) return
         // Dialog systému po klepnutí na tlačítko pošle hru do pozadí. Rozdělanou instalaci nesmí tichá zrušit.
         if (System.currentTimeMillis() - potvrzujeOd < 10 * 60_000L) return
