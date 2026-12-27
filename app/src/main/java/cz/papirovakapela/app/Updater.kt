@@ -116,7 +116,7 @@ class Updater(private val akt: Activity, private val hlas: (stav: String, verze:
                 val id = pi.createSession(p)
                 pi.openSession(id).use { s ->
                     s.openWrite("kapela", 0, f.length()).use { v -> f.inputStream().use { it.copyTo(v) }; s.fsync(v) }
-                    val i = Intent(akt, InstalacePrijimac::class.java).setPackage(akt.packageName)
+                    val i = Intent(akt, InstalacePrijimac::class.java).setPackage(akt.packageName).putExtra(TISE, tise)
                     val pr = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
                     s.commit(PendingIntent.getBroadcast(akt, id, i, pr or PendingIntent.FLAG_UPDATE_CURRENT).intentSender)
                 }
@@ -127,6 +127,7 @@ class Updater(private val akt: Activity, private val hlas: (stav: String, verze:
 
     companion object {
         const val ZNACKA = "Aktualizace"
+        const val TISE = "tise"
         private const val ROZESTUP = 6 * 3600_000L
         // Android umí obrazovku při startu vytvořit dvakrát. Stav i vlákno jsou proto společné,
         // jinak by se dvě stahování přetahovala o stejný soubor.
@@ -136,6 +137,8 @@ class Updater(private val akt: Activity, private val hlas: (stav: String, verze:
         @Volatile private var apk: File? = null
         @Volatile private var potvrzujeOd = 0L
         @Volatile private var posledni: Updater? = null
+        /** Systém tichou instalaci nedovolil. U téže verze už se nezkouší, nabídka zůstane. */
+        fun chcePotvrdit() { posledni?.let { it.pamet.edit().putString("nejde", verze).apply() } }
         fun ohlasVysledek(s: Int) { posledni?.vysledek(s) }
     }
 }
@@ -146,6 +149,8 @@ class InstalacePrijimac : BroadcastReceiver() {
         val s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         Log.i(Updater.ZNACKA, "stav instalace $s ${i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()}")
         if (s != PackageInstaller.STATUS_PENDING_USER_ACTION) { Updater.ohlasVysledek(s); return }
+        // Tichá instalace běží mimo hru, dialog by tam vyskočil bez vysvětlení. Zůstane tlačítko ve hře.
+        if (i.getBooleanExtra(Updater.TISE, false)) { Updater.chcePotvrdit(); return }
         @Suppress("DEPRECATION") val dialog = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
         runCatching { c.startActivity(dialog.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }

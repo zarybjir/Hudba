@@ -64,7 +64,9 @@ node test/emulator.mjs po
 L=$(adb logcat -d -s AndroidRuntime:E); if [[ "$L" == *"$B"* ]]; then echo "Aplikace spadla"; exit 1; fi
 
 # Tichá aktualizace závisí na načasování systému, proto se zkouší vícekrát.
-for k in 1 2 3 4; do
+# Android tiché aktualizace téže aplikace dovolí nejdřív po 30 s, proto pauza mezi koly.
+for k in 1 2 3; do
+  sleep 35
   adb uninstall "$B" > /dev/null; adb install dvojice/stara.apk > /dev/null
   adb shell appops set "$B" REQUEST_INSTALL_PACKAGES allow; adb logcat -c
   adb shell am start -W -n "$B/.MainActivity" > /dev/null
