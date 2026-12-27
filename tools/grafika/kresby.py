@@ -34,9 +34,11 @@ def useky(t):
 for id in ids:
     x0, y0, w, v = map(float, D[id]['vb'].split()); M = 2 if w > 300 else 4; s = nova(int(w * M), int(v * M), 18, True); d = 0
     for c in D[id]['casti']:
-        if c['o'] < .9: continue
+        if c['o'] < .5: continue
         cara = c['f'] is None; d += .035; barva = hx(c['s'] if cara else c['f'])
+        if c['o'] < .9: barva = '#%02x%02x%02x' % tuple(round(int(barva[i:i + 2], 16) * c['o'] + 245 * (1 - c['o'])) for i in (1, 3, 5)) # průsvitný pruh barré
         for t in c['t']:
+            if cara and len(t) > 8 and t[0] != t[-2] and math.dist(t[0], t[-1]) < 1.2: t = t[:-1] + t[:2] if math.dist(t[0], t[-1]) < .3 else t + t[:2]
             if cara and len(t) > 4 and t[0] == t[-2] and t[1] == t[-1]: # uzavřený obrys jako prstenec
                 u = t[:-2]; n = len(u); N = []
                 for i in range(n): a, b = u[i - 1], u[(i + 1) % n]; q = math.hypot(b[0] - a[0], b[1] - a[1]) or 1; N.append((-(b[1] - a[1]) / q * c['w'] / 2, (b[0] - a[0]) / q * c['w'] / 2))

@@ -99,7 +99,7 @@ export class Hrani {
     this.tiky = 0; this.odp = odp;
   }
   ukazka() {
-    this.zastav(); this.nove(); this.ukaz = true; this.poz = -0.2; const bpm = this.p.bpm * this.tempo; this.doba = 60 / bpm;
+    this.zastav(); this.rezim = null; this.nove(); this.ukaz = true; this.poz = -0.2; const bpm = this.p.bpm * this.tempo; this.doba = 60 / bpm;
     const beh = this.beh = hrajPisen(this.p, { bpm, nastroj: this.nastroj, melodie: true, doprovod: this.uprava === 'doprovod', bas: this.uprava === 'obe', naKonec: () => { if (this.beh === beh && this.bezi) this.panelStart(); } });
   }
   ukazCil() {

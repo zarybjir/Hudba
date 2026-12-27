@@ -42,9 +42,8 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Bez zmenšování: aplikace nemá knihovny a vydané APK má stejný kód jako to, které zkouší emulátor.
+            isMinifyEnabled = false
             if (canSign) signingConfig = signingConfigs.getByName("release")
         }
     }

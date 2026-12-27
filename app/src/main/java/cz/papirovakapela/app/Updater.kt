@@ -29,6 +29,7 @@ class Updater(private val akt: Activity, private val hlas: (stav: String, verze:
     @Volatile private var stav = "neni"
     @Volatile private var verze = ""
     @Volatile private var apk: File? = null
+    @Volatile private var potvrzujeOd = 0L
 
     init { posledni = this }
 
@@ -90,11 +91,14 @@ class Updater(private val akt: Activity, private val hlas: (stav: String, verze:
     /** Od Androidu 12 smí aplikace aktualizovat sama sebe bez dotazu. Po neúspěchu už se stejná verze sama nezkouší. */
     fun instalujTise() {
         if (stav != "pripravena" || Build.VERSION.SDK_INT < 31) return
+        // Dialog systému po klepnutí na tlačítko pošle hru do pozadí. Rozdělanou instalaci nesmí tichá zrušit.
+        if (System.currentTimeMillis() - potvrzujeOd < 10 * 60_000L) return
         if (pamet.getString("nejde", "") != verze) instaluj(true)
     }
 
     /** Výsledek od systému. Odmítnutí hráčem není chyba, nabídka zůstane. */
     private fun vysledek(s: Int) {
+        potvrzujeOd = 0
         if (s == PackageInstaller.STATUS_SUCCESS || s == PackageInstaller.STATUS_FAILURE_ABORTED) return
         pamet.edit().putString("nejde", verze).apply()
         nastav("nejde")
@@ -103,6 +107,7 @@ class Updater(private val akt: Activity, private val hlas: (stav: String, verze:
     /** Po klepnutí se ptá dialog systému, který nabídne i otevření. Tichá instalace běží jen mimo hru. */
     fun instaluj(tise: Boolean) {
         val f = apk ?: return
+        if (!tise) potvrzujeOd = System.currentTimeMillis()
         vlakno.execute {
             try {
                 val pi = akt.packageManager.packageInstaller

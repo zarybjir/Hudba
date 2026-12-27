@@ -20,11 +20,12 @@ async function otevri() {
   try {
     proud = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch (e) { mik.stav = e.name === 'NotAllowedError' ? 'zakazany' : 'chybi'; return false; }
-  if (nechci || document.hidden) { proud.getTracks().forEach(t => t.stop()); proud = null; return !nechci; }
+  if (nechci || document.hidden) { proud.getTracks().forEach(t => t.stop()); proud = null; return nechci !== 'ne'; } // povolení platí, jen je zrovna aplikace skrytá
   const c = kontext(); zdroj = c.createMediaStreamSource(proud); an = c.createAnalyser(); an.fftSize = N; an.smoothingTimeConstant = 0; zdroj.connect(an);
   b = new Float32Array(N); mik.zapnuty = true; mik.stav = 'zapnuty'; bez = true; requestAnimationFrame(smycka); return true;
 }
-export function vypniMikrofon() { nechci = true; bez = false; proud?.getTracks().forEach(t => t.stop()); zdroj?.disconnect(); mik.zapnuty = false; if (mik.stav === 'zapnuty') mik.stav = 'vypnuty'; mik.hladina = 0; mik.vyska = null; }
+/** docasne: aplikace je jen na chvíli skrytá (třeba kvůli dotazu systému), volba hráče se nemění. */
+export function vypniMikrofon(docasne = false) { nechci = docasne ? 'skryta' : 'ne'; bez = false; proud?.getTracks().forEach(t => t.stop()); zdroj?.disconnect(); mik.zapnuty = false; if (mik.stav === 'zapnuty') mik.stav = 'vypnuty'; mik.hladina = 0; mik.vyska = null; }
 
 function smycka() {
   if (!bez) return;

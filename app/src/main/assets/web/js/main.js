@@ -15,7 +15,7 @@ window.naAktualizaci = (stav, verze) => { aktualizace.stav = stav; aktualizace.v
 let poslouchalo = false;
 document.addEventListener('visibilitychange', async () => {
   const c = kontext(); if (!c) return;
-  if (document.hidden) { poslouchalo ||= mik.zapnuty || mikrofonSeZapina(); vypniMikrofon(); c.suspend(); } else { await c.resume(); if (poslouchalo && !document.hidden) { poslouchalo = false; zapniMikrofon(); } }
+  if (document.hidden) { poslouchalo ||= mik.zapnuty || mikrofonSeZapina(); vypniMikrofon(true); c.suspend(); } else { await c.resume(); if (poslouchalo && !document.hidden) { poslouchalo = false; zapniMikrofon(); } }
 });
 document.addEventListener('contextmenu', e => e.preventDefault());
 window.Android?.pripraveno?.();

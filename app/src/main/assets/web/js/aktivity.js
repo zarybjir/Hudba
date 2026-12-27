@@ -104,9 +104,10 @@ export function rytmus(kam, l, nastroj) {
       for (let pokus = 0; pokus < 3 && !ok && r.zije; pokus++) {
         U.forEach(x => x.classList.remove('ma', 'nema')); F.textContent = 'Poslouchat'; let z = cas() + 0.35;
         for (let k = 0; k < v.delka; k++) tik(z + k * doba, k === 0); v.u.forEach(u => { if (!u.p) nastroj === 'uke' ? akord('uke', 'C', z + u.t * doba, u.d * doba * 0.9, { nahoru: l.smery && u.t % 1 > 0 }) : ton('klavir', 60, z + u.t * doba, u.d * doba * 0.9); }); await jezdi(z); if (!r.zije) return;
-        F.textContent = 'Připravit'; z = cas() + 0.1; for (let k = 0; k < v.delka; k++) tik(z + k * doba, k === 0); await jezdi(z); if (!r.zije) return; ticho();
-        F.textContent = 'Teď hrát'; z += v.delka * doba; const hity = [], o = r.na('uder', e => { const p = (e.t - z - (e.zdroj === 'mik' ? stav().posun * 0.5 : 0)) / doba; hity.push(p); const okno = (dite() ? 0.3 : 0.22) / doba; let nej = -1; v.u.forEach((u, k) => { if (!u.p && !U[k].classList.contains('ma') && Math.abs(u.t - p) < okno && (nej < 0 || Math.abs(u.t - p) < Math.abs(v.u[nej].t - p))) nej = k; }); if (nej >= 0) U[nej].classList.add('ma'); });
-        await jezdi(z); await cekej(160); o(); const cil = v.u.filter(u => !u.p).length, tref = U.filter(x => x.classList.contains('ma')).length, navic = Math.max(0, hity.filter(p => p > -0.3 && p < v.delka).length - cil);
+        F.textContent = 'Připravit'; z = cas() + 0.1; for (let k = 0; k < v.delka; k++) tik(z + k * doba, k === 0);
+        // Poslouchá se už před první dobou, úder zahraný o chlup dřív platí.
+        const z0 = z, zh = z + v.delka * doba, hity = [], o = r.na('uder', e => { const p = (e.t - zh - (e.zdroj === 'mik' ? stav().posun * 0.5 : 0)) / doba, okno = (dite() ? 0.3 : 0.22) / doba; if (p < -okno) return; hity.push(p); let nej = -1; v.u.forEach((u, k) => { if (!u.p && !U[k].classList.contains('ma') && Math.abs(u.t - p) < okno && (nej < 0 || Math.abs(u.t - p) < Math.abs(v.u[nej].t - p))) nej = k; }); if (nej >= 0) U[nej].classList.add('ma'); });
+        await jezdi(z0); if (!r.zije) return; ticho(); F.textContent = 'Teď hrát'; z = zh; await jezdi(z); await cekej(160); o(); const cil = v.u.filter(u => !u.p).length, tref = U.filter(x => x.classList.contains('ma')).length, navic = Math.max(0, hity.filter(p => p > -0.3 && p < v.delka).length - cil);
         U.forEach((x, k) => { if (!v.u[k].p && !x.classList.contains('ma')) x.classList.add('nema'); }); const s = (tref - navic * 0.5) / cil; ok = s >= (dite() ? 0.6 : 0.74); soucet += ok ? (pokus === 0 ? 1 : pokus === 1 ? 0.6 : 0.3) : 0; F.textContent = ok ? 'Sedí to' : `${tref} z ${cil}, ještě jednou`; if (ok) r.tancuj(); await cekej(ok ? 800 : 1300); r.tancuj(false);
       }
       r.krok(i, ok);
