@@ -1,5 +1,5 @@
 // Činnosti v lekcích. Každá vrací počet hvězd (1–3) nebo null, když hráč odejde.
-import { h, $, $$, bus, cekej, nahodne, zamichej, mezi, sklon } from './util.js';
+import { h, $, $$, bus, cekej, nahodne, zamichej, mezi, sklon, vazba } from './util.js';
 import { midi, nazev, nazevAkordu, barva, STRUNY, JMENA_STRUN, akordTridy, trida, kmitocet, UKE_AKORDY, KLAVIR_AKORDY, cerna, naHmatnik, prstUke, zKmitoctu } from './nauka.js';
 import { kresba, diagram, rukaSvg } from './kresby.js';
 import { osnova } from './noty.js';
@@ -50,7 +50,7 @@ export async function karty(kam, l, nastroj) {
   (async () => {
     for (let i = 0; i < ks.length && r.zije; i++) {
       const k = ks[i]; r.krok(i - 1, true); papir(); r.pole.innerHTML = ''; r.el.classList.toggle('sakci', !!k.akce);
-      r.plocha.innerHTML = `<article class="karta vyklad"><div class="obrazek">${kresba(k.k)}</div><div class="text"><p class="hlavni">${k.t}</p>${k.d && !dite() ? `<p class="detail">${k.d}</p>` : ''}
+      r.plocha.innerHTML = `<article class="karta vyklad"><div class="obrazek">${kresba(k.k)}</div><div class="text"><p class="hlavni">${vazba(k.t)}</p>${k.d && !dite() ? `<p class="detail">${vazba(k.d)}</p>` : ''}
         <div class="spodek"><button class="kulate maly" data-a="hlas" aria-label="Přečíst">${ikona('hlas')}</button>${k.akce ? '<span class="ukol"></span>' : ''}<button class="tl hlavni" data-a="dal">${k.akce ? 'Přeskočit' : i === ks.length - 1 && l.typ === 'karty' ? 'Hotovo' : 'Dál'}${ikona('dal')}</button></div></div></article>`;
       if (k.akce) $('[data-a=dal]', r.plocha).classList.remove('hlavni');
       r.rada(k.t); $('.rada', r.el).hidden = true;

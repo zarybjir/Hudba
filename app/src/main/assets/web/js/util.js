@@ -14,5 +14,7 @@ export const mezi = (x, a, b) => Math.max(a, Math.min(b, x));
 export function stopky() { let s = 0, t = document.hidden ? null : performance.now(); const f = () => { if (t !== null) s += performance.now() - t; t = document.hidden ? null : performance.now(); }; document.addEventListener('visibilitychange', f); return () => { f(); document.removeEventListener('visibilitychange', f); return Math.min(1200, s / 1000 | 0); }; }
 export const zamichej = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const nahodne = a => a[Math.random() * a.length | 0];
+/** Jednopísmenná předložka nebo spojka nezůstane na konci řádku. */
+export const vazba = t => t.replace(/(^|[\s(])([ksvzouaiKSVZOUAI]) /g, '$1$2\u00a0');
 export const den = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const sklon = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;

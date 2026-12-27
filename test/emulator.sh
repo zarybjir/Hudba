@@ -6,7 +6,12 @@ SERVER=
 trap '[ -z "$SERVER" ] || kill "$SERVER" || true; adb logcat -d > "$V/logcat.txt" || true; adb exec-out screencap -p > "$V/konec.png" || true' EXIT
 snimek() { adb exec-out screencap -p > "$V/$1.png"; }
 verze() { adb shell dumpsys package "$B" | grep -m1 -oP 'versionCode=\K[0-9]+'; }
-zaznam() { adb logcat -d -v time | grep -E "Aktualizace|PackageInst|PackageManager|freez|$B|AndroidRuntime" | tail -70 | cut -c1-260 || true; }
+zaznam() {
+  echo "--- aplikace"; adb logcat -d -v time -s Aktualizace:V AndroidRuntime:E PackageInstallerSession:V | tail -30 | cut -c1-240 || true
+  echo "--- události"; adb logcat -d -v time -b events | grep "$B" | grep -v "content_query" | tail -40 | cut -c1-240 || true
+  echo "--- stav"; adb shell date "+%T"; adb shell dumpsys activity activities | grep -E "ResumedActivity|mCurrentFocus|state=|nowVisible" | head -14 || true
+  snimek neaktualizovano
+}
 # Odchod z aplikace a čekání, až se sama nahradí novou verzí.
 sama() {
   adb shell input keyevent KEYCODE_HOME
