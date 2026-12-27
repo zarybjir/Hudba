@@ -67,3 +67,5 @@
 @media (min-height: 620px) and (min-width: 1100px) { .listek { width: 19.5rem; } .domstred .svety { margin-top: 0; } }
 .vys { filter: drop-shadow(0 6px 5px rgba(8,8,40,.45)); } .ladicka svg path:not(.vys) { filter: drop-shadow(0 1.5px 1px rgba(8,8,40,.3)); }
 .vyklad { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) !important; } .vyklad .obrazek { width: auto; }
+/* Stín nadpisu se nesmí oříznout do obdélníku. */
+.lista h1 { overflow: clip; overflow-clip-margin: 1.4rem; }

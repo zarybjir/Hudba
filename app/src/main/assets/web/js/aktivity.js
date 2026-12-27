@@ -258,9 +258,12 @@ export function ladeni(kam, l) {
   const vyber = i => { akt = i; S.forEach((b, j) => b.classList.toggle('ted', j === i)); if (i !== null) { ton('uke', STRUNY[i], cas(), 1.6); Tm.textContent = `struna ${JMENA_STRUN[i]}`; Tn.textContent = JMENA_STRUN[i]; } }; $('.struny4', r.pole).onclick = e => { const b = e.target.closest('[data-s]'); if (b) vyber(+b.dataset.s); };
   const pr = $('.preskoc', r.pole); if (pr) pr.onclick = () => konecKola(r, ok.size === 4 ? 3 : 2);
   (async () => { await r.rada(l.volne ? 'Brnknout na strunu. Klepnutí na písmeno přehraje správný tón.' : POKYNY.ladeni, !l.volne); if (r.zije && akt === 0) vyber(0); if (!mik.zapnuty) Tm.textContent = 'mikrofon je vypnutý, ladit lze podle sluchu'; })();
+  // Jedno vadné čtení (výpadek zvuku, brnknutí) by na ladičce zůstalo viset, proto rozhoduje medián posledních čtení.
+  let cteni = [], posledni = null;
   const iv = setInterval(() => {
-    const v = mik.vyska; if (!v) { hl++; if (hl > 25) R.style.transform = 'rotate(-58deg)'; drz = Math.max(0, drz - 1); return; } hl = 0;
-    let s = akt; if (s === null) s = STRUNY.map((m, i) => [Math.abs(v.midi - m), i]).sort((a, b) => a[0] - b[0])[0][1]; let d = v.midi - STRUNY[s]; while (d > 7) d -= 12; while (d < -7) d += 12; const c = d * 100; R.style.transform = `rotate(${mezi(c, -58, 58)}deg)`; Tn.textContent = JMENA_STRUN[s];
+    const v = mik.vyska; if (!v) { hl++; if (hl > 25) cteni = []; if (hl > 25) R.style.transform = 'rotate(-58deg)'; drz = Math.max(0, drz - 1); return; } hl = 0;
+    if (v !== posledni) { posledni = v; cteni.push(v.midi); if (cteni.length > 7) cteni.shift(); } if (cteni.length < 3) return; const midi = [...cteni].sort((a, b) => a - b)[cteni.length >> 1];
+    let s = akt; if (s === null) s = STRUNY.map((m, i) => [Math.abs(midi - m), i]).sort((a, b) => a[0] - b[0])[0][1]; let d = midi - STRUNY[s]; while (d > 7) d -= 12; while (d < -7) d += 12; const c = d * 100; R.style.transform = `rotate(${mezi(c, -58, 58)}deg)`; Tn.textContent = JMENA_STRUN[s];
     const sedi = Math.abs(c) < 7; Tm.textContent = sedi ? 'naladěno' : c < 0 ? 'natáhnout, tón je nízko' : 'povolit, tón je vysoko'; r.plocha.classList.toggle('sedi', sedi); S.forEach((b, j) => b.classList.toggle('ted', j === s)); if (sedi) drz++; else drz = 0;
     if (drz > 14 && !ok.has(s)) { ok.add(s); S[s].classList.add('ma'); drz = 0; window.Android?.vibruj?.(30); if (!l.volne) { r.krok(ok.size - 1, true); if (ok.size === 4) { clearInterval(iv); konecKola(r, 3); return; } vyber([0, 1, 2, 3].find(i => !ok.has(i))); } }
   }, 40); r.uklid.push(() => clearInterval(iv)); R.style.transform = 'rotate(-58deg)';
