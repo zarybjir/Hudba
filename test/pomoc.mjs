@@ -36,6 +36,7 @@ export async function prohlizec(url, { sirka = 812, vyska = 375, wav = null, mik
   p.on('console', m => { if (m.type() === 'error') p.chyby.push(`${m.text()} ${m.location().url}`); });
   if (!mikrofon) await p.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('bez mikrofonu')); });
   await p.goto(url);
+  p.navigace = []; p.on('framenavigated', f => p.navigace.push(f.url())); p.on('crash', () => p.navigace.push('pád stránky'));
   return { b, p };
 }
 

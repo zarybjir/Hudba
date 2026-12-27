@@ -28,7 +28,7 @@ async function jedna(id) {
     console.log(`${id} ok ${v.h}* ${((Date.now() - t) / 1000).toFixed(0)} s`);
   } catch (e) {
     chyby.push(id);
-    console.log(`${id} CHYBA ${e.message.split('\n')[0]} ${p.chyby[0] || ''}`);
+    console.log(`${id} CHYBA ${e.message.split('\n')[0]} ${p.chyby[0] || ''} ${p.navigace.join(' ')}`);
     if (process.env.SNIMKY) await p.screenshot({ path: `${process.env.SNIMKY}/chyba-${id}.png` }).catch(() => {});
   }
   await b.close();

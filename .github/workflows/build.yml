@@ -31,7 +31,7 @@ jobs:
           node-version: "22"
       - name: Prohlížeč
         run: |
-          npm install --no-save --no-package-lock playwright@1.56.0
+          npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps --only-shell chromium
       - name: Učivo a rozpoznávání tónů
         run: node --test test/obsah.test.mjs
