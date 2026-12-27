@@ -23,23 +23,19 @@ import java.util.concurrent.Executors
  * Že APK patří ke stejné aplikaci a stejnému podpisu, kontroluje Android.
  */
 class Updater(private val akt: Activity, private val hlas: (stav: String, verze: String) -> Unit) {
-    private val vlakno = Executors.newSingleThreadExecutor()
     private val pamet = akt.getSharedPreferences("aktualizace", Context.MODE_PRIVATE)
     private val slozka = File(akt.cacheDir, "aktualizace")
-    @Volatile private var stav = "neni"
-    @Volatile private var verze = ""
-    @Volatile private var apk: File? = null
-    @Volatile private var potvrzujeOd = 0L
 
     init { posledni = this }
 
-    private fun nastav(s: String) { stav = s; Log.i(ZNACKA, "$s $verze"); ohlas() }
+    private fun nastav(s: String) { stav = s; Log.i(ZNACKA, "$s $verze"); posledni?.ohlas() }
     fun ohlas() = hlas(stav, verze.filter { it.isLetterOrDigit() || it == '.' })
 
     fun zkontroluj(hned: Boolean) {
         val ted = System.currentTimeMillis()
         if (stav == "stahuje" || stav == "hleda") return
-        if (!hned && ted - pamet.getLong("kdy", 0) in 0 until ROZESTUP && !File(slozka, "ceka").exists()) return
+        if (!hned && ted - pamet.getLong("kdy", 0) in 0 until ROZESTUP && (apk != null || !File(slozka, "ceka").exists())) return
+        stav = "hleda"
         vlakno.execute {
             try {
                 nastav("hleda")
@@ -132,6 +128,13 @@ class Updater(private val akt: Activity, private val hlas: (stav: String, verze:
     companion object {
         const val ZNACKA = "Aktualizace"
         private const val ROZESTUP = 6 * 3600_000L
+        // Android umí obrazovku při startu vytvořit dvakrát. Stav i vlákno jsou proto společné,
+        // jinak by se dvě stahování přetahovala o stejný soubor.
+        private val vlakno = Executors.newSingleThreadExecutor()
+        @Volatile private var stav = "neni"
+        @Volatile private var verze = ""
+        @Volatile private var apk: File? = null
+        @Volatile private var potvrzujeOd = 0L
         @Volatile private var posledni: Updater? = null
         fun ohlasVysledek(s: Int) { posledni?.vysledek(s) }
     }

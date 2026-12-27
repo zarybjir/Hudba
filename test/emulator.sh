@@ -14,8 +14,20 @@ zaznam() {
 }
 # Odchod z aplikace a čekání, až se sama nahradí novou verzí.
 sama() {
-  adb shell input keyevent KEYCODE_HOME
-  for i in $(seq 30); do sleep 2; if [ "$(verze)" = 101 ]; then echo "Aktualizováno bez dotazu po $((i * 2)) s"; return 0; fi; done
+  for pokus in 1 2; do
+    adb shell input keyevent KEYCODE_HOME
+    for i in $(seq 30); do
+      sleep 2
+      if [ "$(verze)" = 101 ]; then echo "Aktualizováno bez dotazu po $((i * 2)) s, odchod $pokus"; return 0; fi
+      # Systém smí aplikaci v pozadí ukončit dřív, než instalace začne. Postarat se má další odchod.
+      if [ "$pokus" = 1 ] && [ "$i" -gt 5 ] && [ -z "$(adb shell pidof "$B" | tr -d '\r')" ] && ! grep -q "předána" <<< "$(adb logcat -d -s Aktualizace:I)"; then
+        L=$(adb logcat -d -b events); grep "am_kill.*$B" <<< "$L" | tail -1 || true
+        echo "Systém aplikaci ukončil před instalací, zkouší se další odchod"
+        adb logcat -c; adb shell am start -W -n "$B/.MainActivity" > /dev/null; cekej_log "pripravena 1.101" 40; continue 2
+      fi
+    done
+    break
+  done
   echo "Aplikace se do minuty neaktualizovala"; zaznam; return 1
 }
 cekej_log() { for _ in $(seq "$2"); do L=$(adb logcat -d -s Aktualizace:I); if [[ "$L" == *"$1"* ]]; then return 0; fi; sleep 2; done; echo "V logu chybí: $1"; adb logcat -d -s Aktualizace:I chromium:I AndroidRuntime:E | tail -40; return 1; }
