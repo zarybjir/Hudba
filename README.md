@@ -7,6 +7,15 @@ Hra, která učí hrát na ukulele a na klavír. Pro děti od 6 let i pro dospě
 2. Otevřít stažený soubor a povolit instalaci.
 3. Při prvním spuštění povolit mikrofon, aby hra slyšela nástroj.
 
+## Vlastní písničky
+Ve zpěvníku tlačítko Přidat nabízí čtyři cesty:
+- **Naťukat:** zápis tónů na klávesnici nebo hmatníku.
+- **Poslechnout:** hra poslouchá mikrofonem hrající video nebo zpěv a navrhne melodii, takty a akordy. Video může hrát i v jiné aplikaci na stejném telefonu.
+- **Nahrávka:** totéž ze zvukového souboru nebo videa v zařízení.
+- **Noty:** import MusicXML, MXL, MIDI, ABC, MuseScore nebo písničky uložené touto hrou. PDF a fotografie not se nečtou.
+
+Rozpoznání je návrh k opravě. Nejlépe funguje u jasného zpěvu nebo jednoho melodického nástroje.
+
 ## Aktualizace
 Aplikace si novou verzi stáhne sama. Na Androidu 12 a novějším se nainstaluje sama po odchodu z aplikace, na starším se potvrzuje tlačítkem na úvodní obrazovce.
 
@@ -19,7 +28,7 @@ Stačí push do `main`. GitHub Actions spustí testy, sestaví APK, vyzkouší h
 Bez nich vznikne jen ladicí APK a nic se nevydá.
 
 ## Soukromí
-Zvuk z mikrofonu zůstává v zařízení a neukládá se. Aplikace nemá účty, reklamy ani měření. K internetu se připojuje jen kvůli nové verzi.
+Zvuk z mikrofonu zůstává v zařízení. Při hraní se neukládá, nahrávka písničky se po rozpoznání smaže. Vlastní písničky zůstávají v zařízení. Aplikace nemá účty, reklamy ani měření. K internetu se připojuje jen kvůli nové verzi.
 
 ## Zdroje a licence
 - Vzorky klavíru: [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html), Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), zkrácené a převedené do formátu Opus.

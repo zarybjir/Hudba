@@ -8,11 +8,12 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 ## Prostředí
 - Android 8.0 a novější, telefon i tablet, jen na šířku. Instaluje se jako APK.
 - Tenká obálka v Kotlinu s WebView a hra v čistém JavaScriptu bez sestavovacího kroku. Důvod: jedna podoba na všech displejích, obrázky WebP a Web Audio stačí, hru lze zkoušet v běžném prohlížeči.
-- Učení funguje bez internetu. Internet slouží jen ke stažení nové verze.
+- Učení i vlastní písničky fungují bez internetu. Aplikace sama se připojuje jen kvůli nové verzi.
 
 ## Data
 - Hráči, hvězdy, rekordy a nastavení jsou jen v zařízení (localStorage WebView), Android je zahrnuje do zálohy.
-- Zvuk z mikrofonu se zpracuje v paměti, neukládá se a nikam neodchází.
+- Zvuk z mikrofonu se při hraní zpracuje v paměti a neukládá se. Nahrávka písničky je dočasný soubor v zařízení a po rozpoznání se smaže. Zvuk nikam neodchází.
+- Vlastní písničky jsou jen v zařízení, společné všem hráčům. Přenést je jde souborem `.pisnicka.json`.
 - Žádné účty, reklamy ani měření.
 
 ## První verze
@@ -25,11 +26,13 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Motivace: hvězdy, vybarvování krajiny, 12 hudebníků, lampiony týdne, odznaky, osobní rekordy, minuty hraní.
 - Dílna: ladička ukulele, metronom, hmaty akordů, volné hraní. Zpěvník, Kapela s možností ztišit hudebníky, Pokrok, Nastavení.
 - Víc hráčů na jednom zařízení.
+- Vlastní písničky: ruční zápis tónů, akordů a slov, návrh not z hrajícího videa nebo zpěvu přes mikrofon, z nahrávky nebo videa v zařízení, import MusicXML, MXL, MIDI, ABC a MuseScore. Ve zpěvníku se hrají jako ostatní.
 - Automatické aktualizace z vydání na GitHubu.
 
 ## Mimo rozsah
 - iPhone, vlastní server, účty, sdílení výsledků.
-- Import vlastních skladeb, připojení přes MIDI, režim pro leváky.
+- Stahování videí nebo zvuku z YouTube a jiných služeb, čtení not z PDF a fotografií.
+- Připojení nástroje přes MIDI, režim pro leváky.
 - Ukulele s jiným laděním než G C E A.
 
 ## Hotovo znamená
@@ -37,6 +40,8 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - [x] Hra pozná melodii, akordy i obě ruce z nahrávky v mikrofonu a v tichu nic nehlásí (`node test/mikrofon.mjs`).
 - [x] Ladička rozliší nízko, správně a vysoko, tóny aplikace ladí na 3 centy (`test/mikrofon.mjs`, `test/obsah.test.mjs`).
 - [x] Písně sedí do taktů, jdou zahrát na daný nástroj a všechny pokyny jsou namluvené (`test/obsah.test.mjs`).
+- [x] Písničku jde zapsat, opravit, otextovat, doplnit akordy, importovat, rozpoznat ze zvuku, zahrát a smazat (`node test/editor.mjs`, `test/navrh.test.mjs`).
+- [ ] Nahrávání v telefonu pokračuje po přepnutí do jiné aplikace a zvuk videa jde rozpoznat (`test/emulator.sh`).
 - [x] Aplikace na Androidu naběhne, hraje zvuk a slyší mikrofon (`test/emulator.sh`).
 - [x] Starší verze se sama aktualizuje na novější a postup hráče zůstane (`test/emulator.sh`).
 
@@ -45,6 +50,9 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Odchod z aplikace: mikrofon i zvuk se zastaví, po návratu se obnoví.
 - Znějící struny a dozvuk: nový tón se pozná podle zesílení jeho složek, dvakrát stejný tón potřebuje nový úder.
 - Vlastní zvuk aplikace mikrofon nehodnotí. Bez sluchátek hraje při poslechu jen metronom, kapela se přidá se zapnutou volbou Sluchátka.
+- Cizí, poškozený nebo příliš velký soubor: hra řekne důvod a nic nezmění. Názvy a slova z cizích souborů se vkládají jako text, nikdy jako HTML.
+- Nahrávka bez melodie: hra navrhne jiný úsek. Rozpoznání jde zrušit.
+- Aplikace ukončená během nahrávání: hotová nahrávka počká na obrazovce Poslechnout. Tichá aktualizace při nahrávání a výběru souboru počká.
 - Výpadek sítě nebo poškozené stažení: aktualizace se zahodí a zkusí později.
 - Věta bez nahrávky: přečte ji hlas systému, text je vždy i na obrazovce.
 
@@ -60,5 +68,10 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 2026-12-27: tichá instalace se zkouší 4 s po odchodu ze hry. Když ji systém odmítne, zůstane tlačítko ve hře.
 - 28. 12. 2026: Obrázky k výkladu jsou skutečné 3D modely (ukulele, klaviatura, ruka s klouby, hráč) s ostrými popisky, protože ploché tvary nenaučily správné držení. Levá ruka je vždy za krkem.
 
+- 28. 12. 2026: Písničky chráněné autorským právem do repozitáře nepatří. Místo nich má hra editor, ve kterém si uživatel písničku přidá sám ve svém zařízení.
+- 28. 12. 2026: Zvuk videa hra jen poslouchá mikrofonem, z YouTube nic nestahuje, protože to jeho podmínky zakazují. Nahrávání je služba v popředí, aby video mohlo hrát na stejném telefonu.
+- 28. 12. 2026: Rozpoznání melodie je vlastní výpočet v `prepis.js`. Zkoušený model Basic Pitch nebyl na zpěvu lepší. Výsledek je vždy návrh k opravě.
+- 28. 12. 2026: Rozpoznané a importované písničky se samy posunou do polohy, kde má hra hmaty na oba nástroje.
+
 ## Později
-- Import vlastních skladeb, MIDI, režim pro leváky, ladění s nízkým G.
+- Připojení přes MIDI, režim pro leváky, ladění s nízkým G.

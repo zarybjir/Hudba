@@ -2,10 +2,11 @@
 import { den } from './util.js';
 import { OSNOVA, VSECHNY_LEKCE } from './obsah.js';
 const KLIC = 'papirova-kapela';
-const vychozi = { verze: 1, aktivni: null, profily: [], hlas: true, hlasitost: 0.9, nazvy: 'cz', sluchatka: false, posun: 0 };
+const vychozi = { verze: 1, aktivni: null, profily: [], hlas: true, hlasitost: 0.9, nazvy: 'cz', sluchatka: false, posun: 0, vlastni: [] };
 let S;
-export function nacti() { try { S = { ...vychozi, ...JSON.parse(localStorage.getItem(KLIC) || '{}') }; } catch { S = { ...vychozi }; } return S; }
-export const uloz = () => { try { localStorage.setItem(KLIC, JSON.stringify(S)); } catch { /* plné úložiště */ } };
+export function nacti() { try { S = { ...vychozi, ...JSON.parse(localStorage.getItem(KLIC) || '{}') }; } catch { S = { ...vychozi }; } if (!Array.isArray(S.vlastni)) S.vlastni = []; S.vlastni = [...S.vlastni]; return S; }
+/** Vrací false, když je úložiště plné. */
+export const uloz = () => { try { localStorage.setItem(KLIC, JSON.stringify(S)); return true; } catch { return false; } };
 export const stav = () => S || nacti();
 export const profil = () => stav().profily.find(p => p.id === S.aktivni) || null;
 export const dite = () => profil()?.rezim === 'dite';

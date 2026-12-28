@@ -1,4 +1,7 @@
 // Ovládá hru ve WebView přes DevTools protokol (bez dalších knihoven). S parametrem „po“ ověří stav po aktualizaci.
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 5e7 });
 const po = process.argv[2] === 'po';
 const [cil] = (await (await fetch('http://localhost:9222/json')).json()).filter(x => x.url.includes('appassets'));
 if (!cil) throw new Error('WebView nemá otevřenou hru');
@@ -24,6 +27,17 @@ if (po) {
   await js(`const { VSECHNY_LEKCE } = await import('/js/obsah.js'); (await import('/js/obrazovky.js')).spustLekci({ ...VSECHNY_LEKCE['u1-7'] })`); await spi(1500);
   for (let i = 0; i < 6; i++) { await js(`document.querySelector('.skartami [data-a=dal]')?.click()`); await spi(400); }
   await js(`document.querySelector('[data-r=ceka]').click()`); await spi(1500); over('hraní', await js(`return !!document.querySelector('.hrani .svit')`));
+  // Písnička z videa: zvuková stopa, rozpoznání ve vlastním vlákně.
+  await js(`(await import('/js/obrazovky.js')).domov()`); const video = fs.readFileSync(new URL('vzorky/video.mp4', import.meta.url)).toString('base64');
+  const r = await js(`const { dekoduj, rozpoznej } = await import('/js/nahravka.js'), x = await dekoduj(Uint8Array.from(atob('${video}'), c => c.charCodeAt(0)).buffer), t = performance.now(), v = await rozpoznej(x, () => {}).slib; const w = await new Promise(q => { const w = new Worker('/js/prepis-prace.js', { type: 'module' }); w.onmessage = e => { if (!('p' in e.data)) q('ok'); }; w.onerror = () => q('chyba'); w.postMessage(new Float32Array(22050)); }); return { m: v && v.noty.map(n => n.m).join(' '), bpm: v?.bpm, ms: Math.round(performance.now() - t), vlakno: w }`);
+  over('písnička z videa', r.m === '60 62 64 65 67 67 69 69 67 65 65 64 64 62 62 60', JSON.stringify(r)); over('rozpoznání ve vlastním vlákně', r.vlakno === 'ok');
+  // Nahrávání pokračuje i po odchodu z aplikace a tichá aktualizace mezitím počká.
+  over('spuštění nahrávání', await js(`(await import('/js/mikrofon.js')).vypniMikrofon(); const { zacniNahravat } = await import('/js/nahravka.js'); window.R = await zacniNahravat(); return Android.stavNahravky()`).then(x => JSON.parse(x).bezi));
+  adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); await spi(12000); over('oznámení o nahrávání', adb('shell', 'dumpsys', 'notification', '--noredact').includes('Nahrává se písnička')); adb('shell', 'am', 'start', '-W', '-n', 'cz.papirovakapela.app/.MainActivity'); await spi(1500);
+  const z2 = await js(`const s = R.stav(), b = await R.stop(), { dekoduj, smazNahravku, maNahravku } = await import('/js/nahravka.js'), n = b.byteLength, x = await dekoduj(b), mela = maNahravku(); smazNahravku(); return { ...s, bajtu: n, delka: x.length / 22050, mela, po: maNahravku() }`);
+  over('nahrávání na pozadí', z2.bezi && z2.s > 10 && Math.abs(z2.delka - z2.bajtu / 88200) < 0.1 && z2.mela && !z2.po, JSON.stringify(z2));
+  // Zavřený výběr souboru hru nerozbije.
+  await js(`const { vyberSoubor } = await import('/js/nahravka.js'); window.V = 'ceka'; vyberSoubor('noty').then(x => { window.V = x; })`); await spi(3000); const okno = adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] || ''; over('systémový výběr souboru', !okno.includes('papirovakapela'), okno); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await spi(2500); over('zrušený výběr', await js(`return window.V === null`));
   const f = await js(`let n = 0; const t = performance.now(); await new Promise(r => { const k = () => { n++; performance.now() - t < 2000 ? requestAnimationFrame(k) : r(); }; k(); }); return n / 2`); console.log('snímků za sekundu', f);
 }
 over('bez chyb v konzoli', !chyby.length, chyby[0] || ''); ws.close();

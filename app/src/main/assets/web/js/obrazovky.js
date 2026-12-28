@@ -15,6 +15,8 @@ import { diagram, klaviatura } from './kresby.js';
 import { UKE_AKORDY, KLAVIR_AKORDY, nazevAkordu, barva, nastaveniNazvu, akordTridy } from './nauka.js';
 import { vytvorNastroj } from './nastroj.js';
 import { bus } from './util.js';
+import { pridat, editor } from './editor.js';
+import { kopie } from './navrh.js';
 
 const app = () => $('#app');
 let uklid = [];
@@ -24,10 +26,12 @@ const JM = { uke: 'Ukulele', klavir: 'Klavír' };
 export const aktualizace = { stav: 'neni', verze: '' };
 
 /** Vymění obrazovku. */
-function obr(html, trida = '') { uklid.forEach(f => f()); uklid = []; mlc(); ticho(); const e = h(`<section class="obr ${trida}">${html}</section>`); app().replaceChildren(e); return e; }
-const lista = (t, x = '') => `<header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${t}</h1>${x}</header>`;
-const pozadi = async (el, id, b = true) => { const c = $('.svet', el), o = await obrazSceny(id, b); if (!c.isConnected) return; const f = () => { const w = c.width = Math.min(1600, innerWidth * 1.5), v = c.height = w * innerHeight / innerWidth, k = Math.max(w / 1600, v / 900); c.getContext('2d').drawImage(o, (w - 1600 * k) / 2, (v - 900 * k) / 2, 1600 * k, 900 * k); }; f(); addEventListener('resize', f); uklid.push(() => removeEventListener('resize', f)); };
-const klik = (el, fn) => { el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { papir(); fn(b.dataset.a, b, e); } }); };
+export function obr(html, trida = '') { uklid.forEach(f => f()); uklid = []; $('.oznam')?.remove(); mlc(); ticho(); const e = h(`<section class="obr ${trida}">${html}</section>`); app().replaceChildren(e); return e; }
+/** Co se má stát při odchodu z obrazovky. */
+export const priOdchodu = f => { uklid.push(f); };
+export const lista = (t, x = '') => `<header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${t}</h1>${x}</header>`;
+export const pozadi = async (el, id, b = true) => { const c = $('.svet', el), o = await obrazSceny(id, b); if (!c.isConnected) return; const f = () => { const w = c.width = Math.min(1600, innerWidth * 1.5), v = c.height = w * innerHeight / innerWidth, k = Math.max(w / 1600, v / 900); c.getContext('2d').drawImage(o, (w - 1600 * k) / 2, (v - 900 * k) / 2, 1600 * k, 900 * k); }; f(); addEventListener('resize', f); uklid.push(() => removeEventListener('resize', f)); };
+export const klik = (el, fn) => { el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { papir(); fn(b.dataset.a, b, e); } }); };
 const HVEZDY = (n, z = 3) => `<span class="hv">${Array.from({ length: z }, (_, i) => `<i class="${i < n ? 'ma' : ''}">${ikona('hvezda')}</i>`).join('')}</span>`;
 
 // ── Úvod a nový hráč ─────────────────────────────────────
@@ -68,7 +72,7 @@ export function domov(ztlum = true) {
   klik(e, a => { const [q, x] = a.split(':'); if (q === 'svet') { p.nastroj = x; st.uloz(); const d = st.dalsiLekce(x); mapa(x, d ? OSNOVA[x].findIndex(z => z.id === d.kapitola) : 0); } else if (q === 'dal') spustLekci(dal); else if (q === 'opak') spustLekci(dnes[0].lekce); else if (q === 'instaluj') window.Android?.instaluj?.(); else ({ zpevnik, kapela, dilna, pokrok, nastaveni, hraci })[q]?.(); });
   ukazAktualizaci();
 }
-const esc = s => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
+export const esc = s => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
 export function ukazAktualizaci() { const b = $('.aktual'); if (!b) return; if (aktualizace.stav === 'pripravena') { b.hidden = false; b.innerHTML = `<button data-a="instaluj">${ikona('stazeni')}<span>Nová verze ${esc(aktualizace.verze)} je připravená</span><b>Nainstalovat</b></button>`; } else b.hidden = true; }
 function hraci() {
   const e = obr(`<canvas class="svet"></canvas>${lista('Kdo hraje')}<div class="hraci">${st.stav().profily.map(p => `<button class="hracK ${p.id === st.profil()?.id ? 'je' : ''}" data-a="p:${p.id}">${loutka(p.tvar)}<b>${esc(p.jmeno)}</b><small>${ikona('hvezda')} ${st.hvezdCelkem(p)}</small></button>`).join('')}<button class="hracK novyH" data-a="novy">${ikona('plus')}<b>Nový hráč</b></button></div>`, 'vyberHr');
@@ -101,7 +105,7 @@ async function priprav() {
   try { await spustZvuk(); if (st.stav().mikrofon && !mik.zapnuty && !await zapniMikrofon()) oznam(duvodMikrofonu() + ' Hraje se na obrazovce.'); } finally { spousti = false; }
   return true;
 }
-function oznam(t) { const o = h(`<div class="oznam">${t}</div>`); document.body.append(o); setTimeout(() => o.remove(), 5000); }
+export function oznam(t) { $('.oznam')?.remove(); const o = h(`<div class="oznam">${t}</div>`); document.body.append(o); setTimeout(() => o.remove(), 5000); }
 const duvodMikrofonu = () => mik.stav === 'zakazany' ? 'Přístup k mikrofonu není povolený. Povolit ho lze v nastavení telefonu.' : mik.stav === 'chybi' ? 'Mikrofon nejde použít, možná ho používá jiná aplikace.' : '';
 export async function spustLekci(l) {
   if (!await priprav()) return; uklid.forEach(f => f()); uklid = []; mlc(); app().replaceChildren(); const n = l.nastroj || VSECHNY_LEKCE[l.id].nastroj; l = { ...VSECHNY_LEKCE[l.id] };
@@ -145,11 +149,11 @@ export function kapela() {
 
 // ── Zpěvník ──────────────────────────────────────────────
 export function zpevnik(nn = st.profil().nastroj) {
-  const p = st.profil(), n = nn, uprP = s => [['melodie', 'Melodie'], ...(s.hotove || s.puvod === 'cvičení' || ['houbyozvena', 'levabuchty'].includes(s.id) ? [] : s.akordy.every(a => (n === 'uke' ? UKE_AKORDY : KLAVIR_AKORDY)[a.a]) && !(n === 'uke' && s.uke) ? [['doprovod', 'Akordy']] : []), ...(n === 'klavir' && !s.hotove && s.noty.every(q => q.m >= 60) && s.puvod !== 'cvičení' ? [['obe', 'Obě ruce']] : [])];
-  const ps = Object.values(PISNE).filter(s => !s.jen || s.jen === n).sort((a, b) => a.uroven - b.uroven || a.nazev.localeCompare(b.nazev, 'cs'));
-  const e = obr(`<canvas class="svet"></canvas>${lista('Zpěvník', `<div class="prepinac">${['uke', 'klavir'].map(x => `<button data-a="n:${x}" class="${x === n ? 'je' : ''}">${ikona(x)}${JM[x]}</button>`).join('')}</div>`)}<div class="seznam">${ps.map(s => `<article class="pisnicka u${s.uroven}"><div class="hlp"><b>${s.nazev}</b><small>${s.puvod}</small><span class="obt" title="Obtížnost ${s.uroven} z 5">${'<i class="ma"></i>'.repeat(s.uroven)}${'<i></i>'.repeat(5 - s.uroven)}</span></div><div class="upravy">${uprP(s).map(([u, t]) => { const z = p.pisne[`${n}:${s.id}:${u}`]; return `<button data-a="h:${s.id}:${u}"><span>${t}</span>${HVEZDY(z?.h || 0)}</button>`; }).join('')}</div></article>`).join('')}</div>`, 'zpevnikO');
+  const p = st.profil(), n = nn, uprP = s => [['melodie', 'Melodie'], ...(s.hotove || s.puvod === 'cvičení' || ['houbyozvena', 'levabuchty'].includes(s.id) ? [] : s.akordy.length && s.akordy.every(a => (n === 'uke' ? UKE_AKORDY : KLAVIR_AKORDY)[a.a]) && !(n === 'uke' && s.uke % 12) ? [['doprovod', 'Akordy']] : []), ...(n === 'klavir' && !s.hotove && s.akordy.length && s.noty.every(q => q.m >= 60) && s.puvod !== 'cvičení' ? [['obe', 'Obě ruce']] : [])];
+  const ps = Object.values(PISNE).filter(s => !s.jen || s.jen === n).sort((a, b) => !!b.vlastni - !!a.vlastni || a.uroven - b.uroven || a.nazev.localeCompare(b.nazev, 'cs'));
+  const e = obr(`<canvas class="svet"></canvas>${lista('Zpěvník', `<div class="prepinac">${['uke', 'klavir'].map(x => `<button data-a="n:${x}" class="${x === n ? 'je' : ''}">${ikona(x)}${JM[x]}</button>`).join('')}</div><button class="tl pridatB" data-a="nova">${ikona('plus')}Přidat</button>`)}<div class="seznam">${ps.map(s => `<article class="pisnicka u${s.uroven}"><div class="hlp"><b>${s.nazev}</b><small>${s.puvod}</small><span class="obt" title="Obtížnost ${s.uroven} z 5">${'<i class="ma"></i>'.repeat(s.uroven)}${'<i></i>'.repeat(5 - s.uroven)}</span>${s.vlastni ? `<button class="tuzka" data-a="e:${s.id}" aria-label="Upravit písničku ${s.nazev}">${ikona('tuzka')}</button>` : ''}</div><div class="upravy">${uprP(s).map(([u, t]) => { const z = p.pisne[`${n}:${s.id}:${u}`]; return `<button data-a="h:${s.id}:${u}"><span>${t}</span>${HVEZDY(z?.h || 0)}</button>`; }).join('')}</div></article>`).join('')}</div>`, 'zpevnikO');
   pozadi(e, n === 'uke' ? 'nocplaz' : 'divadlo'); $('.zpet', e).onclick = () => domov();
-  klik(e, async a => { const [q, x, u] = a.split(':'); if (q === 'n') { p.nastroj = x; st.uloz(); return zpevnik(x); } const y = $('.seznam', e).scrollTop, cas0 = (await priprav()) && stopky(); if (!cas0) return; mik.dolni = DOLNI[n]; uklid.forEach(f => f()); uklid = []; app().replaceChildren(); const r = await new Hrani(app(), { pisen: x, nastroj: n, uprava: u, scena: n === 'uke' ? 'ostrov' : 'louka' }).slib; st.pridejCas(cas0()); if (r) st.zapisPisen(`${n}:${x}:${u}`, r.hvezdy, r.presnost); zpevnik(n); $('.seznam').scrollTop = y; });
+  klik(e, async a => { const [q, x, u] = a.split(':'); if (q === 'n') { p.nastroj = x; st.uloz(); return zpevnik(x); } if (q === 'nova') return pridat(); if (q === 'e') { await spustZvuk(); return editor(kopie(st.stav().vlastni.find(s => s.id === x))); } const y = $('.seznam', e).scrollTop, cas0 = (await priprav()) && stopky(); if (!cas0) return; mik.dolni = DOLNI[n]; uklid.forEach(f => f()); uklid = []; app().replaceChildren(); const r = await new Hrani(app(), { pisen: x, nastroj: n, uprava: u, scena: n === 'uke' ? 'ostrov' : 'louka' }).slib; st.pridejCas(cas0()); if (r) st.zapisPisen(`${n}:${x}:${u}`, r.hvezdy, r.presnost); zpevnik(n); $('.seznam').scrollTop = y; });
 }
 
 // ── Dílna ────────────────────────────────────────────────

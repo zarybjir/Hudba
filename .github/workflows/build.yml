@@ -34,11 +34,13 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps --only-shell chromium
       - name: Učivo a rozpoznávání tónů
-        run: node --test test/obsah.test.mjs
+        run: node --test test/obsah.test.mjs test/navrh.test.mjs
       - name: Hraní přes mikrofon
         run: node test/mikrofon.mjs
       - name: Ovládání a velikosti displeje
         run: node test/ovladani.mjs
+      - name: Editor vlastních písniček
+        run: SNIMKY="$RUNNER_TEMP" node test/editor.mjs
       - name: Průchod lekcemi
         run: SNIMKY="$RUNNER_TEMP" SOUBEZNE=4 node test/lekce.mjs u1 k1 u3-7 u5-7 k4-1 k4-7 k6-7
       - uses: actions/upload-artifact@v4

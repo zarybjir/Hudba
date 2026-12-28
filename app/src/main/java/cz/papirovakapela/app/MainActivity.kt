@@ -11,6 +11,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
@@ -26,15 +27,26 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.io.File
 import java.io.IOException
 import java.util.Locale
+import kotlin.concurrent.thread
+import org.json.JSONObject
 
 /** Jediná obrazovka: WebView s hrou z assets a most k telefonu. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var updater: Updater
     private val cekaMikrofon = mutableListOf<PermissionRequest>()
-    private val tiseInstaluj = Runnable { updater.instalujTise() }
+    /** Instalace aplikaci ukončí, proto nesmí přijít při nahrávání, před rozpoznáním čerstvé nahrávky ani při výběru souboru. */
+    private val tiseInstaluj = Runnable {
+        val cerstva = System.currentTimeMillis() - Nahravac.soubor(this).lastModified() < 30 * 60_000L
+        if (!Nahravac.bezi && !cerstva && !vybira) updater.instalujTise()
+    }
+    private var vybira = false
+    private var cekaNahravani = false
+    private var ukladanyText: String? = null
+    private val vybrany by lazy { File(cacheDir, "vybrany") }
     private var tts: TextToSpeech? = null
     private var ttsHotovo = false
 
@@ -49,7 +61,8 @@ class MainActivity : Activity() {
         web.setBackgroundColor(Color.rgb(31, 42, 68))
         web.isVerticalScrollBarEnabled = false
         web.isHapticFeedbackEnabled = false
-        web.setOnLongClickListener { true }
+        // Dlouhý stisk slouží jen k vkládání textu do polí.
+        web.setOnLongClickListener { web.hitTestResult.type != WebView.HitTestResult.EDIT_TEXT_TYPE }
         with(web.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -110,10 +123,48 @@ class MainActivity : Activity() {
         if (cekaMikrofon.size == 1) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
     }
     override fun onRequestPermissionsResult(kod: Int, prava: Array<out String>, vysledky: IntArray) {
+        if (kod == 2) { cekaNahravani = false; if (vysledky.firstOrNull() == PackageManager.PERMISSION_GRANTED) spustNahravani() else ohlas("naNahravani", "zakazano"); return }
         val zadosti = cekaMikrofon.toList()
         cekaMikrofon.clear()
         val smi = vysledky.firstOrNull() == PackageManager.PERMISSION_GRANTED
         zadosti.forEach { if (smi) it.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else it.deny() }
+    }
+
+    // ── nahrávání písničky ──
+    private fun ohlas(fce: String, vararg co: String) = runOnUiThread { web.evaluateJavascript("window.$fce&&$fce(${co.joinToString(",") { JSONObject.quote(it) }})", null) }
+    private fun spustNahravani() {
+        if (Nahravac.bezi) { ohlas("naNahravani", "ok"); return }
+        val ok = runCatching { startForegroundService(Intent(this, Nahravac::class.java)) }.isSuccess
+        if (!ok) { ohlas("naNahravani", "chyba"); return }
+        Nahravac.poStartu = { ohlas("naNahravani", if (it) "ok" else "chyba") }
+    }
+
+    // ── výběr a uložení souboru ──
+    @Deprecated("Bez knihoven AndroidX jiná cesta není")
+    override fun onActivityResult(kod: Int, vysledek: Int, data: Intent?) {
+        vybira = false
+        val uri = data?.data.takeIf { vysledek == RESULT_OK }
+        when (kod) {
+            VYBER -> if (uri == null) ohlas("naSoubor", "", "nic") else thread {
+                var jmeno = "soubor"
+                val stav = runCatching {
+                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) jmeno = it.getString(0) ?: jmeno }
+                    var celkem = 0L
+                    contentResolver.openInputStream(uri)!!.use { z -> vybrany.outputStream().use { cil ->
+                        val b = ByteArray(65536)
+                        while (true) { val n = z.read(b); if (n < 0) break; celkem += n; if (celkem > MAX_SOUBOR) return@runCatching "velky"; cil.write(b, 0, n) }
+                    } }
+                    "ok"
+                }.getOrDefault("chyba")
+                if (stav != "ok") vybrany.delete()
+                ohlas("naSoubor", jmeno, stav)
+            }
+            ULOZENI -> {
+                val text = ukladanyText.also { ukladanyText = null }
+                if (uri == null) ohlas("naUlozeni", "nic") else thread { ohlas("naUlozeni", if (text != null && runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) } }.isSuccess) "ok" else "chyba") }
+            }
+            else -> super.onActivityResult(kod, vysledek, data)
+        }
     }
 
     // ── soubory hry z assets pod adresou https, aby fungoval mikrofon ──
@@ -122,6 +173,11 @@ class MainActivity : Activity() {
             if (r.url.scheme != "https" && r.url.scheme != "http") return null
             val cesta = r.url.path.orEmpty().trimStart('/')
             if (r.url.host != HOSTITEL || cesta.contains("..")) return prazdna()
+            // Nahrávka a vybraný soubor se hře předávají stejnou cestou jako její vlastní soubory.
+            if (cesta.startsWith("most/")) {
+                val f = when (cesta) { "most/nahravka" -> Nahravac.soubor(this@MainActivity); "most/soubor" -> vybrany; else -> null }
+                return if (f != null && f.isFile) runCatching { WebResourceResponse("application/octet-stream", null, f.inputStream()) }.getOrElse { prazdna() } else prazdna()
+            }
             return try {
                 val typ = TYPY[cesta.substringAfterLast('.')] ?: "application/octet-stream"
                 WebResourceResponse(typ, if (typ.startsWith("text")) "utf-8" else null, assets.open("web/$cesta"))
@@ -148,6 +204,27 @@ class MainActivity : Activity() {
             runCatching { v.vibrate(VibrationEffect.createOneShot(ms.coerceIn(1, 200).toLong(), 60)) }
         }
         @JavascriptInterface fun mlc() { tts?.stop() }
+        @JavascriptInterface fun nahravej() = runOnUiThread {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) spustNahravani()
+            else if (!cekaNahravani) { cekaNahravani = true; requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) }
+        }
+        @JavascriptInterface fun dostNahravat() { Nahravac.dost = true }
+        @JavascriptInterface fun stavNahravky(): String = JSONObject().put("bezi", Nahravac.bezi).put("s", Nahravac.sekund.toDouble()).put("h", Nahravac.hladina.toDouble()).put("hotova", Nahravac.soubor(this@MainActivity).exists()).toString()
+        @JavascriptInterface fun smazNahravku() { if (!Nahravac.bezi) Nahravac.soubor(this@MainActivity).delete() }
+        @JavascriptInterface fun otevri(adresa: String) = runOnUiThread { if (adresa.startsWith("https://")) runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(adresa)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        @Suppress("DEPRECATION")
+        @JavascriptInterface fun vyberSoubor(druh: String) = runOnUiThread {
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            if (druh == "zvuk") i.putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "video/*"))
+            runCatching { startActivityForResult(i, VYBER); vybira = true }.onFailure { ohlas("naSoubor", "", "chyba") }
+        }
+        @JavascriptInterface fun uklidSoubor() { vybrany.delete() }
+        @Suppress("DEPRECATION")
+        @JavascriptInterface fun ulozSoubor(jmeno: String, text: String) = runOnUiThread {
+            ukladanyText = text
+            val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, jmeno)
+            runCatching { startActivityForResult(i, ULOZENI); vybira = true }.onFailure { ukladanyText = null; ohlas("naUlozeni", "chyba") }
+        }
         @JavascriptInterface fun rekni(text: String) = runOnUiThread {
             val t = tts
             if (t != null) { if (ttsHotovo) t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "v"); return@runOnUiThread }
@@ -159,6 +236,9 @@ class MainActivity : Activity() {
 
     private companion object {
         const val HOSTITEL = "appassets.androidplatform.net"
+        const val VYBER = 11
+        const val ULOZENI = 12
+        const val MAX_SOUBOR = 250_000_000L
         const val DOMOV = "https://$HOSTITEL"
         val TYPY = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "json" to "application/json", "ogg" to "audio/ogg", "woff2" to "font/woff2", "webp" to "image/webp", "txt" to "text/plain")
     }

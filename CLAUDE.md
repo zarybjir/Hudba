@@ -1,7 +1,8 @@
 # Příkazy
 - Hra v prohlížeči: `python3 -m http.server -d app/src/main/assets/web 8000` (mikrofon funguje na localhost)
-- Rychlé testy: `node --test test/obsah.test.mjs`
-- Mikrofon: `node test/mikrofon.mjs`
+- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs`
+- Mikrofon: `node test/mikrofon.mjs` (běží v reálném čase, na vytíženém stroji hlásí falešné omyly)
+- Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
 - Ovládání a displeje: `node test/ovladani.mjs`
 - Lekce dotykem: `node test/lekce.mjs u1 k3-7` (bez parametrů všech 84, asi 5 minut)
 - Namluvení nových vět: `python3 tools/namluv.py cesta/jirka.onnx`
@@ -23,5 +24,7 @@
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
 - Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.
 - Každý zvuk aplikace musí posunout `zvuk.hrajeDo`, jinak ho mikrofon vyhodnotí jako hru.
+- Vlastní písničky: `navrh.js` drží návrh v dobách `{m, t, d, s}`, `naPisen` z něj dělá stejný tvar jako `pisne.js`. Texty z cizích souborů ošetřuje právě `naPisen`, jinde ve hře se vkládají rovnou do HTML.
+- Nahrávka a vybraný soubor jdou z Kotlinu do hry přes adresy `/most/nahravka` a `/most/soubor`.
 - Písmo `bagel-cz.woff2` má háčky doplněné skriptem `tools/pismo.py`, originál je nemá.
 - Klíč ani heslo nepatří do repozitáře. Při ztrátě klíče už telefony novou verzi nepřijmou.
