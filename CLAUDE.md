@@ -27,7 +27,7 @@
 - Jen jedna loutka přerenderovaná: `loutky.py o.json L straka`, potom `vyvoz.py --loutky L`.
 - Po změně textu karty, pokynu nebo věty straky se musí znovu namluvit, jinak selže test. Soubor hlasu se jmenuje podle otisku textu (`hlas.js: otisk`).
 - V datech jsou názvy tónů mezinárodní (B, Bb), na obrazovce české (H, B). Převod dělá jen `nauka.js: nazev`.
-- Mikrofon posílá `ton` a `akord` jen pro nově zahraný zvuk (`posud` v `mikrofon.js`, `novyTon` v `dsp.js`). Na `currentTime` se tam nedá spolehnout, posun mezi snímky se hledá shodou vzorků.
+- Mikrofon posílá `ton` a `akord` jen pro nově zahraný zvuk (`posud` v `mikrofon.js`, `novyTon` v `dsp.js`). Na `currentTime` se tam nedá spolehnout, posun mezi snímky se hledá shodou vzorků. `snimek` po záseku dožene zmeškaný zvuk po krátkých krocích, bez toho hra na pomalém telefonu přeslechne až polovinu tónů.
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
 - Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.

@@ -5,7 +5,7 @@ import { kontext, zvuk, spustZvuk } from './zvuk.js';
 import { akordTridy, kmitocet } from './nauka.js';
 import { bus } from './util.js';
 
-const N = 8192, NT = 2048, NL = 4096;
+const N = 8192, NV = 32768, NT = 2048, NL = 4096;
 let an, anL, filtry, bL, zdroj, proud, krokL = 0, zvukKdy = 0, bezUprav = false, b, bez = false, posl = 0, pozadi = 0.002, uderCas = -9, uderSila = 0, stab = 0, stabM = null, vyslano = null, vyslanoCas = -9;
 export const mik = { zapnuty: false, stav: 'vypnuty', hladina: 0, vyska: null, cekane: null, prah: 1, dolni: 21, ladi: false, ladeni: null, mrtvy: false };
 
@@ -23,11 +23,11 @@ async function otevri() {
     proud = await navigator.mediaDevices.getUserMedia({ audio: bezUprav ? true : { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch (e) { mik.stav = e.name === 'NotAllowedError' ? 'zakazany' : 'chybi'; return false; }
   if (nechci || document.hidden) { proud.getTracks().forEach(t => t.stop()); proud = null; return nechci !== 'ne'; } // povolení platí, jen je zrovna aplikace skrytá
-  const c = kontext(); zdroj = c.createMediaStreamSource(proud); an = c.createAnalyser(); an.fftSize = N; an.smoothingTimeConstant = 0; zdroj.connect(an);
+  const c = kontext(); zdroj = c.createMediaStreamSource(proud); an = c.createAnalyser(); an.fftSize = NV; an.smoothingTimeConstant = 0; zdroj.connect(an);
   // Ladička má vlastní cestu: propustí jen pásmo strun, takže slyší i tiché brnknutí a hluk místnosti jí nevadí.
   const horni = c.createBiquadFilter(), dolni = c.createBiquadFilter(); horni.type = 'highpass'; horni.frequency.value = 170; dolni.type = 'lowpass'; dolni.frequency.value = 1100; anL = c.createAnalyser(); anL.fftSize = NL; anL.smoothingTimeConstant = 0; zdroj.connect(horni); horni.connect(dolni); dolni.connect(anL); filtry = [horni, dolni]; bL = new Float32Array(NL);
   const stopa = proud.getAudioTracks()[0]; stopa.onended = () => { if (proud?.getAudioTracks()[0] === stopa) znovu(); }; zvukKdy = c.currentTime; mik.mrtvy = false;
-  b = new Float32Array(N); mik.zapnuty = true; mik.stav = 'zapnuty'; bez = true; requestAnimationFrame(smycka); return true;
+  b = new Float32Array(NV); mik.zapnuty = true; mik.stav = 'zapnuty'; bez = true; requestAnimationFrame(smycka); return true;
 }
 /** docasne: aplikace je jen na chvíli skrytá (třeba kvůli dotazu systému), volba hráče se nemění. */
 export function vypniMikrofon(docasne = false) { nechci = docasne ? 'skryta' : 'ne'; bez = false; pustProud(); mik.zapnuty = false; if (mik.stav === 'zapnuty') mik.stav = 'vypnuty'; mik.hladina = 0; mik.vyska = mik.ladeni = null; }
@@ -40,9 +40,9 @@ function smycka() {
   requestAnimationFrame(smycka);
   const c = kontext(), t = c.currentTime;
   if (t - posl < 0.014) return;
-  posl = t; an.getFloatTimeDomainData(b); krokRozboru(b, c.sampleRate, t); if (mik.ladi) ladit(c.sampleRate, t);
+  posl = t; an.getFloatTimeDomainData(b); snimek(b, c.sampleRate, t); if (mik.ladi) ladit(c.sampleRate, t);
   // Skutečný mikrofon vždy trochu šumí. Úplné ticho znamená, že telefon zvuk nedodává.
-  if (rms(b, 0) > 1e-6) { zvukKdy = t; mik.mrtvy = false; } else if (t - zvukKdy > 2.5) { if (!bezUprav) { bezUprav = true; znovu(); } else mik.mrtvy = true; }
+  if (rms(b, NV - N) > 1e-6) { zvukKdy = t; mik.mrtvy = false; } else if (t - zvukKdy > 2.5) { if (!bezUprav) { bezUprav = true; znovu(); } else mik.mrtvy = true; }
 }
 /** Výška pro ladičku. Nerozhoduje hlasitost, ale jak pravidelně zvuk kmitá. */
 function ladit(sr, t) {
@@ -66,34 +66,50 @@ function nejtissi(b, D) { let n = Infinity; for (let o = 768 * 2; o <= 768 + 330
 /** Obvyklá ostrost zvuku v posledních asi 80 ms, bez právě začínajícího úderu. */
 function obvykla(b, D) { const o = [2, 3, 4, 5].map(k => ostrost(b, D - 768 * k, D - 768 * (k - 1))).sort((x, y) => x - y); return (o[1] + o[2]) / 2; }
 /** Souvislá historie zvuku. Snímky z mikrofonu se překrývají, posun mezi nimi se hledá přesnou shodou vzorků. */
-const DH = 24576, H = new Float32Array(DH); let hKon = 0, hOd = 0;
+const DH = 49152, H = new Float32Array(DH); let hKon = 0, hOd = 0;
+/** Kolik vzorků přibylo od minule. Bez shody (začátek, ticho, dlouhý výpadek) vrací -1. */
+function pribylo(b) {
+  const D = b.length, k = 24;
+  if (hKon) for (let q = 0; q <= D - k; q++) { let i = 0; while (i < k && b[D - q - 1 - i] === H[DH - 1 - i]) i++; if (i === k && b[D - q - 1] !== b[D - q - 2]) return q; }
+  return -1;
+}
 function pripis(b) {
-  const D = b.length, k = 24; let p = -1;
-  if (hKon) for (let q = 0; q <= D - k && p < 0; q++) { let i = 0; while (i < k && b[D - q - 1 - i] === H[DH - 1 - i]) i++; if (i === k && b[D - q - 1] !== b[D - q - 2]) p = q; }
-  if (p < 0) { p = D; hOd = hKon; } // na začátku nebo po výpadku se navazovat nedá
+  const D = b.length; let p = pribylo(b); if (p < 0) { p = D; hOd = hKon; } // na začátku nebo po výpadku se navazovat nedá
   if (p) { H.copyWithin(0, p); H.set(b.subarray(D - p), DH - p); hKon += p; }
+}
+/** Zpracuje zvuk od minulého snímku. Když se telefon na chvíli zasekne, dožene ho po krátkých krocích, aby neutekl začátek tónu. */
+export function snimek(b, sr, t) {
+  const D = b.length, q = pribylo(b); let z = q < 0 ? 0 : Math.min(q, D - N); const krok = Math.max(1, Math.ceil(z / 1100)), d = z / krok;
+  for (let i = krok - 1; i >= 0; i--) { const e = D - Math.round(i * d); krokRozboru(b.subarray(e - N, e), sr, t - (D - e) / sr); }
 }
 /** Začátek úderu: odtud se počítá, co zaznělo nově. */
 function novyUder(pred = 0) { vyslano = null; stab = 0; hotovo = false; vysl = []; poslK = 0; uderH = hKon - Math.round(pred) - 1200; }
 const NP = 4096; let uderH = 0, hotovo = true, poslK = 0, sily = [], slaby = null, vysl = [];
 /** Posoudí tón po úderu: opravdu nově zazněl, nebo jen doznívá? Vrací sílu nového zvuku, jinak 0. */
 function posud(m, sr, n = NP) {
-  const po = DH - n, z = DH - (hKon - uderH) - n, pred = z < 0 || uderH - n < hOd ? null : z; if (hKon - n < uderH - 400) return 0; // bez navazující historie stačí, že tón zní
+  const po = DH - n, z = DH - (hKon - uderH) - n, pred = z < 0 || uderH - n < hOd ? null : z; if (hKon - n < uderH - 400 || z < 0) return 0; // bez navazující historie stačí, že tón zní
   return nove(m, sr, pred, po, n)?.sila || 0;
 }
-function nove(m, sr, pred, po, n) { const v = novyTon(H, pred, po, n, m, sr); return v && v.podil > 0.4 && v.nove >= 0.6 && v.zaklad > 0.1 && v.zakladNovy > 0.3 ? v : null; }
+/** Obvyklá síla posledních zahraných tónů. */
+const obvykle = () => sily.length ? [...sily].sort((a, b) => a - b)[sily.length >> 1] : 0;
+function nove(m, sr, pred, po, n) {
+  const v = novyTon(H, pred, po, n, m, sr); if (!v || v.zaklad <= 0.1) return null;
+  if (v.podil > 0.4 && v.nove >= 0.6 && v.zakladNovy > 0.3) return v;
+  if (v.podil > 0.7 && v.nove >= 0.5 && v.zakladNovy > 0.7) return v; // nový tón se slabými vyššími složkami
+  const o = obvykle(); return o && v.nove > 0.65 && v.podil > 0.25 && v.sila > o * 0.2 ? v : null; // stejná struna se občas rozezní náhodou v téměř stejné fázi, prozradí ji vyšší složky
+}
 /** Je tón m vyšší složkou hlubšího tónu q? Klavír má v hloubce složky silnější než základ, proto se tam nepočítají nikdy. */
 const slozkou = (m, q, am, aq) => m > q && [2, 3, 4, 5, 6, 7, 8, 9, 10].some(h => Math.abs(m - q - 12 * Math.log2(h)) < 0.5) && (mik.dolni < 60 || am < aq * 4);
 /** Všechny tóny, které po úderu nově zazněly, i několik strun najednou. Vyšší složky hlubšího tónu se nepočítají. */
 function vsechnyNove(sr) {
-  const n = NP, po = DH - n, z = DH - (hKon - uderH) - n, pred = z < 0 || uderH - n < hOd ? null : z; if (hKon - n < uderH - 400) return [];
+  const n = NP, po = DH - n, z = DH - (hKon - uderH) - n, pred = z < 0 || uderH - n < hOd ? null : z; if (hKon - n < uderH - 400 || z < 0) return [];
   const kand = [...new Set(vrcholy(spektrum(H.slice(po), sr)).filter(v => v.a > 0.04).map(v => Math.round(v.m)))].filter(m => m >= Math.max(46, mik.dolni) && m < (mik.dolni < 60 ? 97 : 82)).sort((a, b) => a - b), ma = [];
   for (const m of kand) { const v = nove(m, sr, pred, po, n); if (v && v.zakladNovy > 0.7 && v.podil > 0.7 && !ma.some(q => slozkou(m, q.m, v.a, q.a))) ma.push({ m, sila: v.sila, a: v.a }); }
   const max = Math.max(0, ...ma.map(q => q.sila)); return ma.filter(q => q.sila > max * 0.35);
 }
 /** Mnohem slabší tón než obvykle je zavadění o strunu. Když přijde znovu, platí: hraje se potichu. */
 function zavadeni(m, sila, t) {
-  const o = sily.length ? [...sily].sort((a, b) => a - b)[sily.length >> 1] : 0;
+  const o = obvykle();
   if (sila < o * 0.28) { slaby = slaby && slaby.m === m && t - slaby.t < 4 ? { m, t, n: slaby.n + 1 } : { m, t, n: 1 }; if (slaby.n < (sila > o * 0.12 ? 2 : 4)) return true; sily = []; }
   slaby = null; sily.push(sila); if (sily.length > 5) sily.shift(); return false;
 }

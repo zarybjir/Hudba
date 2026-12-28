@@ -3,6 +3,8 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import pa
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const J = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/web/js/'), { struna, zvuk } = await import(J + 'zvuk.js'), { kmitocet } = await import(J + 'nauka.js'), { pisen } = await import(J + 'pisne.js'), { bus } = await import(J + 'util.js');
 const SR = 48000; let kolikaty = 0; zvuk.hrajeDo = 0;
+// Syntetické struny i šum začínají náhodou. S pevným začátkem dá zkouška pokaždé stejný výsledek.
+let nahodaS = 20261228; Math.random = () => (nahodaS = (nahodaS * 16807) % 2147483647) / 2147483647;
 /** Přehraje rozboru zvuk tak, jak chodí z mikrofonu. Každý běh má čistý modul bez naučené citlivosti. */
 async function poslech(x, cekane = () => null) {
   const M = await import(`${J}mikrofon.js?${kolikaty++}`), tony = [], udery = [], u = [bus.na('ton', e => tony.push(e)), bus.na('uder', e => udery.push(e))];
@@ -42,4 +44,12 @@ test('volné hraní pozná všechny struny brnknuté najednou', async () => {
 test('tón, který po dotyku hraje sama hra, se z reproduktoru nezapočítá', async () => {
   const x = struny([[1, 64], [3.4, 67]], 5); zvuk.vlastni = [{ m: 64, do: 3 }];
   try { assert.deepEqual((await poslech(x)).tony.map(e => e.m), [67]); assert.deepEqual((await poslech(x, () => ({ tony: [64] }))).tony.map(e => e.m).filter(m => m === 64), []); } finally { zvuk.vlastni = []; }
+});
+test('zaseknutý nebo pomalý telefon nepřeslechne tóny', async () => {
+  const M0 = [60, 60, 64, 67, 67, 69, 64, 62, 62, 60, 65, 65, 67, 69, 60, 64], T = M0.map((m, i) => [1 + i * 0.6, m]), x = struny(T, 11.5);
+  for (const [fps, zasek] of [[60, 0.06], [12, 0], [7, 0]]) {
+    const M = await import(`${J}mikrofon.js?${kolikaty++}`); let i = 0, sem = 9; const nah = () => (sem = (sem * 16807) % 2147483647) / 2147483647, o = bus.na('ton', e => { if (e.m === T[i]?.[1] && e.t > T[i][0] - 0.12) i++; });
+    for (let t = 0.7; t * SR < x.length; t += 1 / fps + (nah() < zasek ? 0.1 + nah() * 0.3 : 0)) { const k = Math.round(t * SR); M.mik.cekane = T[i] ? { tony: [T[i][1]] } : null; M.snimek(x.subarray(k - 32768, k), SR, t); }
+    o(); assert.equal(i, T.length, `${fps} snímků/s, záseky ${zasek}: ${i} z ${T.length}`);
+  }
 });
