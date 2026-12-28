@@ -34,12 +34,13 @@ self.onmessage = async e => {
   try {
     const { g, w, h, soustavy, nazev } = e.data; jadro ||= await pripravit(); const S = [], cti = (...a) => vyrez(jadro, g, w, h, ...a);
     soustavy.forEach((s, i) => { const o = s.osnovy[0], z = s.osnovy[s.osnovy.length - 1], pred = soustavy[i - 1]?.osnovy.at(-1).y1 ?? 0, dal = soustavy[i + 1]?.osnovy[0].y0, x0 = Math.max(0, Math.round(o.x0) - 20), nahore = Math.max(0, Math.round(Math.max(pred + (i ? 90 : 0), o.y0 - 150))), { G, cary } = kusy(g, w, x0, nahore, w, Math.round(o.y0) - 5);
-      if (!i && nazev) S.push(...cti(0, 0, w, Math.max(20, o.y0 - 60), 11).filter(q => q.j > 45 && /\p{L}/u.test(q.s)));
       const A = []; for (const c of G) { const t = obloukC(g, w, c) || cti(c.x0 - 12, c.y0 - 12, c.x1 + 13, c.y1 + 13, 8).map(q => q.s).join(''), p = { x: c.x0, x1: c.x1, y: c.y1, v: (c.y1 - c.y0) * 1.35 }, cislo = t.replace(/\D/g, ''); if (!t) continue;
         if (/^[12][.,]?$/.test(t) && cary.some(q => Math.abs(q.x0 - c.x0) < 45 && q.y0 < c.y1)) { S.push({ ...p, s: t[0] + '.' }); continue; } if (!i && /^=?\d{2,3}$/.test(t) && Number(cislo) >= 40 && Number(cislo) <= 220) { S.push({ ...p, s: '=' + cislo }); continue; }
         const a = akord(t) || (c.x1 - c.x0 < 120 ? akord(cti(c.x0 - 30, c.y0 - 20, c.x1 + 31, c.y1 + 21, c.k > 1 ? 7 : 10).map(q => q.s).join('')) : ''); if (a) A.push({ ...p, s: a, ak: 1 }); }
       // Akordy stojí na společném řádku, ostatní znaky (číslo trioly, prstoklad) ne.
-      const u = A.map(a => a.y), radek = u.map(y => u.filter(z => Math.abs(z - y) < 9).length), hl = u[radek.indexOf(Math.max(...radek))]; S.push(...A.filter(a => Math.abs(a.y - hl) < 9)); self.postMessage({ p: (i + 0.5) / soustavy.length });
+      const u = A.map(a => a.y), radek = u.map(y => u.filter(z => Math.abs(z - y) < 9).length), hl = u[radek.indexOf(Math.max(...radek))]; const AR = A.filter(a => Math.abs(a.y - hl) < 9); S.push(...AR);
+      // Název stojí nad řádkem akordů, jinak by se do něj dostaly i akordy.
+      if (!i && nazev) S.push(...cti(0, 0, w, Math.max(20, AR.length ? Math.min(...AR.map(a => a.y - a.v / 1.35)) - 8 : o.y0 - 60), 11).filter((q, _, V) => q.j > 45 && /\p{L}/u.test(q.s) && V.some(z => z.r === q.r && /\p{L}{3}/u.test(z.s))).map(q => ({ ...q, v: q.h }))); self.postMessage({ p: (i + 0.5) / soustavy.length });
       if (z !== o) return; const T = cti(x0, z.y1 + 14, w, Math.min(dal ? dal - 100 : z.y1 + 110, z.y1 + 170), 6), r0 = T.filter(q => q.j > 30 && /\p{L}/u.test(q.s)); if (r0.length < 2 && !(r0[0]?.j > 80)) return; const poc = {}; for (const q of r0) poc[q.r] = (poc[q.r] || 0) + q.s.length; const nej = Math.max(...Object.values(poc)), r = r0.filter(q => poc[q.r] >= nej * 0.5).sort((a, b) => a.y - b.y)[0].r;
       for (const q of T) { if (q.r !== r) continue; const t = q.s.replace(/[=~—–_]+/g, '-').replace(/-{2,}/g, '-').replace(/[“”„"<>*|\\[\]{}]/g, '').replace(/^([\dlI]{1,2}[.,)]|\d+)/, '').replace(/^([vkszVKSZ])[/|](?=\p{L})/u, '$1\u00a0'); if (t === '-' || (/\p{L}/u.test(t) && (q.j > 25 || t.length > 1))) S.push({ ...q, s: t }); } });
     self.postMessage({ v: S });

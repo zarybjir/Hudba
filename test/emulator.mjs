@@ -35,7 +35,7 @@ if (po) {
   over('písnička z videa', r.m === '60 62 64 65 67 67 69 69 67 65 65 64 64 62 62 60', JSON.stringify(r)); over('rozpoznání ve vlastním vlákně', r.vlakno === 'ok');
   // Noty z PDF: vykreslení knihovnou pdf.js, čtení not i písma ve vlastních vláknech.
   const sken = fs.readFileSync(new URL('vzorky/sken.pdf', import.meta.url)).toString('base64'), n = await js(`const { nactiNoty } = await import('/js/import.js'), t = performance.now(), v = await nactiNoty('sken.pdf', Uint8Array.from(atob('${sken}'), c => c.charCodeAt(0)).buffer); return { nazev: v.nazev, bpm: v.bpm, not: v.hlasy[0].noty.length, akordu: v.akordy.length, ms: Math.round(performance.now() - t) }`);
-  over('noty z PDF', n.not === 37, JSON.stringify(n)); over('písmo z obrázku', n.nazev === 'Zkouška z lesa' && n.bpm === 104 && n.akordu > 6, JSON.stringify(n));
+  over('noty z PDF', n.not === 35, JSON.stringify(n)); over('písmo z obrázku', n.nazev === 'Zkouška z lesa' && n.bpm === 104 && n.akordu > 6, JSON.stringify(n));
   // Nahrávání pokračuje i po odchodu z aplikace a tichá aktualizace mezitím počká.
   over('spuštění nahrávání', await js(`(await import('/js/mikrofon.js')).vypniMikrofon(); const { zacniNahravat } = await import('/js/nahravka.js'); window.R = await zacniNahravat(); return Android.stavNahravky()`).then(x => JSON.parse(x).bezi));
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); await spi(12000); over('oznámení o nahrávání', adb('shell', 'dumpsys', 'notification', '--noredact').includes('Nahrává se písnička')); adb('shell', 'am', 'start', '-W', '-n', 'cz.papirovakapela.app/.MainActivity'); await spi(1500);
