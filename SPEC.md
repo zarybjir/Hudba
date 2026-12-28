@@ -41,7 +41,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - [x] Ladička rozliší nízko, správně a vysoko, tóny aplikace ladí na 3 centy (`test/mikrofon.mjs`, `test/obsah.test.mjs`).
 - [x] Písně sedí do taktů, jdou zahrát na daný nástroj a všechny pokyny jsou namluvené (`test/obsah.test.mjs`).
 - [x] Písničku jde zapsat, opravit, otextovat, doplnit akordy, importovat, rozpoznat ze zvuku, zahrát a smazat (`node test/editor.mjs`, `test/navrh.test.mjs`).
-- [ ] Nahrávání v telefonu pokračuje po přepnutí do jiné aplikace a zvuk videa jde rozpoznat (`test/emulator.sh`).
+- [x] Nahrávání v telefonu pokračuje po přepnutí do jiné aplikace a zvuk videa jde rozpoznat (`test/emulator.sh`).
 - [x] Aplikace na Androidu naběhne, hraje zvuk a slyší mikrofon (`test/emulator.sh`).
 - [x] Starší verze se sama aktualizuje na novější a postup hráče zůstane (`test/emulator.sh`).
 
