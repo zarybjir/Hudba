@@ -15,7 +15,7 @@ Ve zpěvníku tlačítko Přidat nabízí čtyři cesty:
 - **Naťukat:** zápis tónů na klávesnici nebo hmatníku.
 - **Poslechnout:** hra poslouchá mikrofonem hrající video nebo zpěv a navrhne melodii, takty a akordy. Video může hrát i v jiné aplikaci na stejném telefonu.
 - **Nahrávka:** totéž ze zvukového souboru nebo videa v zařízení.
-- **Noty:** import MusicXML, MXL, MIDI, ABC, MuseScore nebo písničky uložené touto hrou. PDF a fotografie not se nečtou.
+- **Noty:** import PDF, MusicXML, MXL, MIDI, ABC, MuseScore nebo písničky uložené touto hrou. Z PDF jde číst tištěné noty, nejlépe uložené přímo z notačního programu, nejvýš 12 stran. U skenů a not vložených jako obrázek se název, akordy a slova rozpoznávají z obrazu a je potřeba počítat s opravami. Fotografie, rukopis a tabulatura se nečtou.
 
 Rozpoznání je návrh k opravě. Nejlépe funguje u jasného zpěvu nebo jednoho melodického nástroje.
 
@@ -37,6 +37,9 @@ Zvuk z mikrofonu zůstává v zařízení. Při hraní se neukládá, nahrávka 
 - Vzorky klavíru: [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html), Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), zkrácené a převedené do formátu Opus.
 - Hlas straky: Gemini TTS, Google, přednastavený hlas služby (nenapodobuje konkrétního člověka). Nahrávky jsou rozstříhané na věty. Aplikace službu za běhu nevolá.
 - Písma: Bagel Fat One (doplněné háčky a kroužky), Andika, Noto Music, SIL Open Font License 1.1, texty licencí jsou u písem.
+- Čtení PDF: [pdf.js](https://github.com/mozilla/pdf.js) 4.10.38, Mozilla, licence Apache 2.0, text je v `js/cizi`.
+- Písmo z obrázku: [Tesseract](https://github.com/tesseract-ocr/tesseract) v sestavení tesseract.js-core 6.1.2 s českými daty, licence Apache 2.0, text je v `js/cizi`.
+- Předlohy notových značek pro čtení PDF jsou vykreslené z písem Bravura, Leland, Leipzig, Sebastian a Gootville, SIL Open Font License 1.1.
 - Přepisy lidových písní: sbírky Rusalka a MelodicaTrainer, CC0, doplněné vlastními přepisy volných písní.
 - Obrázky jsou 3D scény vyrenderované pro tuto hru v Blenderu, skripty jsou v `tools/grafika`.
 - Model ruky: [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles), generic-hand, licence MIT, text je v `tools/grafika/ruce`.

@@ -30,6 +30,7 @@
 - Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.
 - Každý zvuk aplikace musí posunout `zvuk.hrajeDo`, jinak ho mikrofon vyhodnotí jako hru.
 - Vlastní písničky: `navrh.js` drží návrh v dobách `{m, t, d, s}`, `naPisen` z něj dělá stejný tvar jako `pisne.js`. Texty z cizích souborů ošetřuje právě `naPisen`, jinde ve hře se vkládají rovnou do HTML.
+- Noty z PDF: `pdf.js` vykreslí stránku a vytáhne písmena, `notac.js` čte noty z obrazu (bez DOM, jde pustit v Node), `pismo-prace.js` čte písmo z obrázků (Tesseract, jen když u not není text), `zNotace` v `import.js` skládá takty, slova a akordy. Předlohy značek `notac-predlohy.js` vyrábí `tools/notace/predlohy.py`. Vlastní vzorky jsou v `test/vzorky` (`.ly` je zdroj pro LilyPond). Knihovna v `js/cizi` má příponu `.js`, protože `.mjs` most v Kotlinu nezná.
 - Nahrávka a vybraný soubor jdou z Kotlinu do hry přes adresy `/most/nahravka` a `/most/soubor`.
 - Písmo `bagel-cz.woff2` má háčky doplněné skriptem `tools/pismo.py`, originál je nemá.
 - Klíč ani heslo nepatří do repozitáře. Při ztrátě klíče už telefony novou verzi nepřijmou.

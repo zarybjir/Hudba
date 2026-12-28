@@ -29,12 +29,12 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Motivace: hvězdy, rozkvétající větve, odměny za trénink, vybarvování krajiny, 12 hudebníků, lampiony týdne, odznaky, osobní rekordy, minuty hraní.
 - Dílna: ladička ukulele, metronom, hmaty akordů, volné hraní. Zpěvník, Kapela s možností ztišit hudebníky, Pokrok, Nastavení.
 - Víc hráčů na jednom zařízení.
-- Vlastní písničky: ruční zápis tónů, akordů a slov, návrh not z hrajícího videa nebo zpěvu přes mikrofon, z nahrávky nebo videa v zařízení, import MusicXML, MXL, MIDI, ABC a MuseScore. Ve zpěvníku se hrají jako ostatní.
+- Vlastní písničky: ruční zápis tónů, akordů a slov, návrh not z hrajícího videa nebo zpěvu přes mikrofon, z nahrávky nebo videa v zařízení, import PDF s tištěnými notami, MusicXML, MXL, MIDI, ABC a MuseScore. Ve zpěvníku se hrají jako ostatní.
 - Automatické aktualizace z vydání na GitHubu.
 
 ## Mimo rozsah
 - iPhone, vlastní server, účty, sdílení výsledků.
-- Stahování videí nebo zvuku z YouTube a jiných služeb, čtení not z PDF a fotografií.
+- Stahování videí nebo zvuku z YouTube a jiných služeb, čtení not z fotografií, rukopisu a tabulatury.
 - Připojení nástroje přes MIDI, režim pro leváky.
 - Ukulele s jiným laděním než G C E A.
 
@@ -85,6 +85,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 28. 12. 2026: Odměna je nejvýš jedna denně a jen za plán dohraný až do konce. Druh určuje režim hráče.
 - 28. 12. 2026: Ladička má vlastní citlivý poslech v pásmu strun a rozhoduje podle pravidelnosti kmitů, ne podle hlasitosti. Při hraní se práh přizpůsobí tichému mikrofonu po prvním jistém tónu. Ladička vždy ukazuje, zda poslouchá, a mikrofon jde zapnout přímo z ní.
 - 28. 12. 2026: Struny se kreslí tak, jak je vidí hráč při držení: nahoře G, dole A (dřív jako v tištěné tabulatuře, A nahoře). Každé cvičení i písnička má v záhlaví štítek, zda se hraje jedna struna, nebo všechny, a u jednoho tónu se rozsvítí celá struna s popisem.
+- 28. 12. 2026: Noty z PDF čte hra sama přímo v zařízení. Stránku vykreslí pdf.js, noty se rozpoznají z obrazu, název, akordy a slova se berou z textu souboru. Když jsou noty v PDF jen jako obrázek (sken, noty vložené do Wordu), přečte písmo Tesseract s češtinou, také přímo v zařízení. Aplikace je kvůli tomu asi o 4 MB větší. Takty s nesprávným počtem dob hra ohlásí.
 
 ## Později
 - Připojení přes MIDI, režim pro leváky, ladění s nízkým G.

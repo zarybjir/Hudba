@@ -39,7 +39,7 @@ test('převod názvů tónů', () => { assert.equal(midi('C4'), 60); assert.equa
 test('texty nemají tykání ani vykání v rozkazu', () => { const t = [...Object.values(POKYNY), ...Object.values(POKYNY_UKE), ...Object.values(VSECHNY_LEKCE).flatMap(l => (l.karty || []).flatMap(k => [k.t, k.d || '']))].join(' '); assert.doesNotMatch(t, /(?<!\p{L})(zahraj|polož|zkus|stiskni|poslouchej|podívej|zahrajte|zkuste|tvůj|tvoje|vaše)(?!\p{L})/iu); });
 test('soubory zmíněné ve stylu a stránce existují', () => { for (const f of ['styl.css', 'index.html']) for (const [, u] of fs.readFileSync(path.join(W, f), 'utf8').matchAll(/(?:url\(|href="|src=")((?!data:)[\w./-]+)/g)) assert.ok(fs.existsSync(path.join(W, u)), u); });
 test('všechny obrázky z kódu a stylů existují', () => {
-  const W = new URL('../app/src/main/assets/web/', import.meta.url), texty = ['index.html', 'styl.css', 'material.css', ...fs.readdirSync(new URL('js/', W)).map(f => 'js/' + f)].map(f => fs.readFileSync(new URL(f, W), 'utf8')).join('\n');
+  const W = new URL('../app/src/main/assets/web/', import.meta.url), texty = ['index.html', 'styl.css', 'material.css', ...fs.readdirSync(new URL('js/', W)).filter(f => f.endsWith('.js')).map(f => 'js/' + f)].map(f => fs.readFileSync(new URL(f, W), 'utf8')).join('\n');
   const nalez = new Set([...texty.matchAll(/grafika\/([\w/-]+)\.webp/g)].map(m => m[1])); assert.ok(nalez.size > 20); for (const f of nalez) jeSoubor(f);
   for (const k of ['legato', 'staccato']) assert.doesNotMatch(kresba(k), /NaN|undefined/, k);
   for (const s of ['jeviste', 'dlanL', 'dlanP', 'legato', 'staccato']) jeSoubor(s === 'jeviste' ? 'sceny/jeviste' : 'kresby/' + s);

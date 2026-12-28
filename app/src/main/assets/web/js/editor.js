@@ -15,7 +15,8 @@ import { rekni, mlc } from './hlas.js';
 import { RECI } from './reci.js';
 import { vykoukniPoprve, mluvi } from './pruvodce.js';
 const E = 1e-6, CHYBY = {
-  velky: 'Soubor je příliš velký.', cteni: 'Soubor se nepodařilo přečíst.', zvuk: 'V souboru není zvuk, který by šlo přečíst.', kratky: 'Nahrávka je příliš krátká, potřebné jsou aspoň 2 sekundy.', format: 'Tento formát hra nezná. Použít lze MusicXML, MXL, MIDI, ABC nebo soubor MuseScore.',
+  velky: 'Soubor je příliš velký.', cteni: 'Soubor se nepodařilo přečíst.', zvuk: 'V souboru není zvuk, který by šlo přečíst.', kratky: 'Nahrávka je příliš krátká, potřebné jsou aspoň 2 sekundy.', format: 'Tento formát hra nezná. Použít lze PDF, MusicXML, MXL, MIDI, ABC nebo soubor MuseScore.',
+  nenoty: 'V PDF se nepodařilo najít notovou osnovu. Číst jde tištěné noty, ne rukopis ani tabulatura.', heslo: 'PDF je chráněné heslem, bez něj přečíst nejde.',
   poskozeny: 'Soubor je poškozený nebo neúplný.', prazdny: 'V souboru nejsou žádné noty.', timewise: 'Tento zápis MusicXML hra nezná. Pomůže nové uložení v notačním programu.', zakazano: 'Přístup k mikrofonu není povolený. Povolit ho lze v nastavení telefonu.', mikrofon: 'Mikrofon nejde použít, možná ho používá jiná aplikace.' };
 const rekniChybu = e => { if (!e?.kod) console.warn(e); oznam(CHYBY[e?.kod] || 'Něco se nepovedlo. Pomoci může nový pokus.'); };
 const cas = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -28,21 +29,28 @@ function pripravNavrh(n) { const o = N.hratelnyPosun(n); return { n: N.uklid(N.p
 
 // ── Odkud písnička vznikne ───────────────────────────────
 export function pridat() {
-  const e = obr(`<canvas class="svet"></canvas>${lista('Přidat písničku')}<div class="dlazdice zdroje">${[['rucne', 'nota', 'Naťukat', 'tóny z klávesnice nebo hmatníku'], ['poslech', 'mikrofon', 'Poslechnout', 'rozpoznat hrající video nebo zpěv'], ['zvuk', 'film', 'Nahrávka', 'rozpoznat soubor se zvukem nebo videem'], ['noty', 'noty', 'Noty', 'MusicXML, MIDI, ABC, MuseScore']].map(([a, i, t, m]) => `<button data-a="${a}">${ikona(i)}<b>${t}</b><small>${m}</small></button>`).join('')}</div>`, 'pridatO');
+  const e = obr(`<canvas class="svet"></canvas>${lista('Přidat písničku')}<div class="dlazdice zdroje">${[['rucne', 'nota', 'Naťukat', 'tóny z klávesnice nebo hmatníku'], ['poslech', 'mikrofon', 'Poslechnout', 'rozpoznat hrající video nebo zpěv'], ['zvuk', 'film', 'Nahrávka', 'rozpoznat soubor se zvukem nebo videem'], ['noty', 'noty', 'Noty', 'PDF, MusicXML, MIDI, MuseScore']].map(([a, i, t, m]) => `<button data-a="${a}">${ikona(i)}<b>${t}</b><small>${m}</small></button>`).join('')}</div>`, 'pridatO');
   pozadi(e, 'houby'); vykoukniPoprve('pridat'); $('.zpet', e).onclick = () => zpevnik(); let ceka = false;
   klik(e, async a => {
     if (ceka) return; await spustZvuk(); if (a === 'rucne') return editor(N.prazdny()); if (a === 'poslech') return poslech(); ceka = true; e.classList.add('nacita');
-    try { const s = await Z.vyberSoubor(a === 'zvuk' ? 'zvuk' : 'noty'); if (!s || !e.isConnected) return; if (a === 'zvuk') { const x = await Z.dekoduj(s.buf); if (e.isConnected) rozbor(x, s.jmeno.replace(/\.[^.]+$/, ''), pridat); } else { const v = await nactiNoty(s.jmeno, s.buf); if (!e.isConnected) return; if (v.navrh) { ulozPisen(v.navrh); editor(v.navrh); } else if (v.hlasy.length > 1) hlasy(v); else otevriNavrh(zHlasu(v)); } }
+    try { const s = await Z.vyberSoubor(a === 'zvuk' ? 'zvuk' : 'noty'); if (!s || !e.isConnected) return; if (a === 'zvuk') { const x = await Z.dekoduj(s.buf); if (e.isConnected) rozbor(x, s.jmeno.replace(/\.[^.]+$/, ''), pridat); } else { const v = /\.pdf$/i.test(s.jmeno) ? await ctiPdf(s) : await nactiNoty(s.jmeno, s.buf); if (!v || (!e.isConnected && !v.pdf)) return; if (v.navrh) { ulozPisen(v.navrh); editor(v.navrh); } else if (v.hlasy.length > 1) hlasy(v); else otevriNavrh(zHlasu(v), zpravaPdf(v)); } }
     catch (x) { rekniChybu(x); } finally { ceka = false; e.classList.remove('nacita'); }
   });
 }
 function otevriNavrh(n0, zprava) { const { n, o } = pripravNavrh(n0); ulozPisen(n); editor(n); if (mluvi()) rekni(RECI.editor); oznam([zprava, o ? `Písnička je posunutá o ${sklon(Math.abs(o), 'půltón', 'půltóny', 'půltónů')} ${o > 0 ? 'výš' : 'níž'}, aby šla snadno hrát.` : ''].filter(Boolean).join(' ') || 'Noty jsou načtené.'); }
 
+/** Čtení PDF trvá podle počtu stránek, proto má vlastní obrazovku s průběhem. Po odchodu vrací null. */
+async function ctiPdf(s) {
+  const e = obr(`<canvas class="svet"></canvas>${lista('Čtení not z PDF')}<div class="karta rozborK cteniK"><b class="kde">Otevírá se soubor</b><div class="prubeh"><i></i></div><small>Nejlépe se čtou noty uložené přímo z notačního programu. U naskenovaných stránek je potřeba počítat s opravami.</small></div>`, 'stred rozborO');
+  pozadi(e, 'houby'); let zije = true; priOdchodu(() => { zije = false; }); $('.zpet', e).onclick = () => pridat();
+  try { const v = await nactiNoty(s.jmeno, s.buf, (p, i, n) => { if (!e.isConnected) return; $('.prubeh i', e).style.width = Math.max(4, p * 100) + '%'; $('.kde', e).textContent = n > 1 ? `Čte se strana ${i} z ${n}` : 'Čtou se noty'; }, () => zije); return zije ? { ...v, pdf: true } : null; } catch (x) { if (!zije) return null; pridat(); throw x; }
+}
+const zpravaPdf = v => !v.pdf ? '' : v.obraz && !v.nejiste ? 'Noty, akordy i slova jsou přečtené z obrázku, mohou v nich být chyby. Vyplatí se je přehrát a porovnat s předlohou.' : v.nejiste ? `Noty jsou přečtené. ${v.nejiste < 5 ? `${sklon(v.nejiste, 'takt', 'takty', 'taktů')} ${v.nejiste === 1 ? 'nemá' : 'nemají'}` : `${v.nejiste} taktů nemá`} správný počet dob, podle předlohy je potřeba je zkontrolovat.` : 'Noty jsou přečtené. Vyplatí se je přehrát a porovnat s předlohou.';
 /** Noty s více hlasy: vybrat ten, který nese melodii. */
 function hlasy(v) {
   const e = obr(`<canvas class="svet"></canvas>${lista('Který hlas je melodie')}<div class="seznam hlasyS">${v.hlasy.map((x, i) => `<article class="pisnicka ${i === v.vyber ? 'u3' : ''}"><div class="hlp"><b>${esc(x.nazev)}</b><small>${sklon(x.noty.length, 'nota', 'noty', 'not')}${x.noty.some(q => q.s) ? ', s textem' : ''}${i === v.vyber ? ', nejspíš melodie' : ''}</small></div><div class="upravy"><button data-a="p:${i}">${ikona('ucho')}<span>Poslechnout</span></button><button data-a="v:${i}">${ikona('fajfka')}<span>Vybrat</span></button></div></article>`).join('')}</div>`, 'zpevnikO');
   pozadi(e, 'houby'); let H = null; const stop = () => { H?.stop(); H = null; }; priOdchodu(stop); $('.zpet', e).onclick = () => pridat();
-  klik(e, a => { const [q, i] = a.split(':'), n = zHlasu(v, +i); stop(); if (q === 'v') otevriNavrh(n); else { const p = N.naPisen(n); H = hrajPisen({ ...p, noty: p.noty.slice(0, 24), akordy: [], delka: Math.min(p.delka, 32) }, { nastroj: 'klavir' }); } });
+  klik(e, a => { const [q, i] = a.split(':'), n = zHlasu(v, +i); stop(); if (q === 'v') otevriNavrh(n, zpravaPdf(v)); else { const p = N.naPisen(n); H = hrajPisen({ ...p, noty: p.noty.slice(0, 24), akordy: [], delka: Math.min(p.delka, 32) }, { nastroj: 'klavir' }); } });
 }
 
 // ── Poslech ──────────────────────────────────────────────

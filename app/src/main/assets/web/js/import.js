@@ -1,8 +1,8 @@
-// Import not ze souborů: MusicXML, MXL, MIDI, ABC, MuseScore a písnička uložená touto hrou.
+// Import not ze souborů: PDF, MusicXML, MXL, MIDI, ABC, MuseScore a písnička uložená touto hrou.
 import { akordZ, prazdny, uklid, odZacatku, doplnAkordy, zeSouboru, TAKTY, vTaktu, slouc } from './navrh.js';
 import { trida, akordTridy } from './nauka.js';
 import { tonina, zharmonizuj } from './prepis.js';
-export const PRIPONY = ['musicxml', 'xml', 'mxl', 'mid', 'midi', 'kar', 'abc', 'mscz', 'mscx', 'json', 'pisnicka'];
+export const PRIPONY = ['musicxml', 'xml', 'mxl', 'mid', 'midi', 'kar', 'abc', 'mscz', 'mscx', 'json', 'pisnicka', 'pdf'];
 const E = 1e-6, chyba = kod => { throw Object.assign(new Error(kod), { kod }); };
 const text = b => { const u = new Uint8Array(b); if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder('utf-16le').decode(b); if (u[0] === 0xFE && u[1] === 0xFF) return new TextDecoder('utf-16be').decode(b); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1250').decode(b); } };
 
@@ -184,11 +184,70 @@ function abc(t) {
 // ── Společné ─────────────────────────────────────────────
 /** Jak moc hlas vypadá jako melodie: text, jednohlas, poloha, pohyb. */
 const melodicnost = h => { const n = h.noty, p = n.reduce((s, x) => s + x.m, 0) / n.length; return (n.some(x => x.s) ? 3 : 0) + (h._souzvuk > 1.4 ? -1 : 0) - Math.max(0, 58 - p) * 0.15 - Math.max(0, p - 84) * 0.1 + Math.min(1, new Set(n.map(x => x.m)).size / 6) + Math.min(1, n.length / 40) + (/melod|voice|vocal|zp[eě]v|sopr|lead|solo|hlas/i.test(h.nazev) ? 1.2 : 0); };
+// ── PDF ──────────────────────────────────────────────────
+const AK = /^[A-H](#|b|♯|♭|is|es)?(m|mi|min|moll|maj|dur|dim|aug|sus|add|\+|°|ø|o)?[0-9]*(maj|sus|add|[#b♯♭(])?[0-9]*\)?(\/[A-H](#|b|♯|♭|is|es)?)?$/;
+/** Slova v jednom řádku textu. */
+const radky = S => { const o = []; for (const s of [...S].sort((a, b) => a.y - b.y)) { const r = o.find(q => Math.abs(q.y - s.y) < Math.max(q.v, s.v) * 0.3); if (r) r.S.push(s); else o.push({ y: s.y, v: s.v, S: [s] }); } for (const r of o) r.S.sort((a, b) => a.x - b.x); return o; };
+/** Čas událostí v taktu. Další sloupec začíná, když dozní nejkratší z právě hrajících hlasů. */
+function casy(T, v) {
+  const S = []; for (const u of T.ud) { const p = S[S.length - 1]; if (p && u.x - p.x < 13) p.U.push(u); else S.push({ x: u.x, U: [u] }); }
+  const vic = S.some(q => q.U.length > 1), cely = T.ud.length === 1 && T.ud[0].pauza === 'r1'; if (cely) T.ud[0].d = v;
+  // Trioly: trojka u tří stejných hodnot, nebo u dvojice dlouhá a krátká.
+  const D = S.map(q => Math.min(...q.U.map(u => u.d))), sou = () => D.reduce((a, b) => a + b, 0), zkrat = (i, k) => { for (let j = i; j < i + k; j++) { D[j] *= 2 / 3; S[j].U.forEach(u => { u.d *= 2 / 3; u.tri = 1; }); } };
+  if (!vic) {
+    for (const x of T.tri) { if (sou() <= v + 0.01) break; let n = null; for (let i = 0; i < S.length; i++) for (const k of [3, 2]) { if (i + k > S.length || S.slice(i, i + k).some(q => q.U[0].tri)) continue; const d = D.slice(i, i + k); if (k === 3 ? Math.max(...d) - Math.min(...d) > 0.01 : Math.abs(Math.max(...d) - 2 * Math.min(...d)) > 0.01) continue; const od = Math.abs((S[i].x + S[i + k - 1].x) / 2 - x); if (od < 45 && (!n || od < n.od)) n = { i, k, od }; } if (n) zkrat(n.i, n.k); }
+    // Trioly bez čísla: začínají na dobu a bývají sázené nejtěsněji.
+    if (sou() > v + 0.2) { let nej = null; const jdi = (i, t, c, V) => { if (t > v + 0.01) return; if (i === D.length) { if (V.length && Math.abs(t - v) < 0.02 && (!nej || c < nej.c)) nej = { c, V }; return; } if (i + 2 < D.length && D[i] === 0.5 && D[i + 1] === 0.5 && D[i + 2] === 0.5 && Math.abs(t - Math.round(t)) < 0.01 && !S.slice(i, i + 3).some(q => q.U[0].tri)) jdi(i + 3, t + 1, c + S[i + 2].x - S[i].x, [...V, i]); jdi(i + 1, t + D[i], c, V); }; jdi(0, 0, 0, []); nej?.V.forEach(i => zkrat(i, 3)); }
+  }
+  let t = 0, kon = []; const o = []; S.forEach((q, i) => { if (i) { const z = kon.filter(k => k > t + 0.01); t = z.length ? Math.min(...z) : t; } for (const u of q.U) { kon.push(t + u.d); o.push({ ...u, t }); } });
+  return { o, delka: Math.max(0, ...kon) };
+}
+/** Slabiky k notám popořadě, každá k jiné, aby byl součet vzdáleností co nejmenší. Slabika bývá pod notou na střed, protažená přes víc not začíná u první z nich. */
+function prirad(S, N) {
+  const D = 70, n = S.length, m = N.length, C = Array.from({ length: n + 1 }, () => new Float64Array(m + 1)), K = Array.from({ length: n + 1 }, () => new Uint8Array(m + 1));
+  for (let i = 1; i <= n; i++) { C[i][0] = i * D; K[i][0] = 1; for (let j = 1; j <= m; j++) { const d = Math.min(Math.abs(S[i - 1].x - N[j - 1].x), Math.abs(S[i - 1].z - N[j - 1].x) + 6), a = C[i - 1][j - 1] + (d < D ? d : 1e6), b = C[i - 1][j] + D, c = C[i][j - 1]; C[i][j] = Math.min(a, b, c); K[i][j] = C[i][j] === a ? 0 : C[i][j] === b ? 1 : 2; } }
+  for (let i = n, j = m; i > 0;) { const k = j ? K[i][j] : 1; if (k === 0) { N[--j].s = S[--i].s; } else if (k === 1) i--; else j--; }
+}
+/** Soustavy přečtené z obrazu a slova z textu PDF složí na hlasy. */
+export function zNotace(stranky) {
+  const sou = stranky.flatMap((s, i) => s.soustavy.map((q, j) => ({ ...q, slova: s.slova || [], prvni: !i && !j, dalsi: s.soustavy[j + 1] }))); if (!sou.length) chyba('nenoty');
+  let takt = sou.flatMap(q => q.osnovy).find(o => o.takt)?.takt; if (!takt) { const h = {}; for (const q of sou) for (const T of q.osnovy[0].takty) { const d = casy({ ...T, tri: [], ud: T.ud.map(u => ({ ...u })) }, 99).delka; h[d] = (h[d] || 0) + 1; } const d = Number(Object.keys(h).sort((a, b) => h[b] - h[a])[0]); takt = { 3: [3, 4], 2: [2, 4], 1.5: [3, 8] }[d] || [4, 4]; }
+  const v = takt[0] * 4 / takt[1], n = Math.max(...sou.map(q => q.osnovy.length)), hlasy = [], osnovy = []; let spolecne = [], nejiste = 0, celkem = 0, bpm = 0;
+  const horni = sou[0], y0 = horni.osnovy[0].y0, nad = radky(horni.slova.filter(s => s.y < y0 - 30 && /\p{L}/u.test(s.s))).filter(r => r.S.map(s => s.s).join('').length > 1), nazev = nad.filter(r => r.S.some(s => !AK.test(s.s) && !/^[^\p{L}]*$/u.test(s.s)) || r.S.length === 1 && r.S[0].s.length > 3).sort((a, b) => b.v - a.v)[0]?.S.map(s => s.s).join(' ') || '';
+  const te = radky(horni.slova.filter(s => s.y < y0 && s.y > y0 - 200)).map(r => /=\s*(?:ca\.?\s*)?(\d{2,3})/.exec(r.S.map(s => s.s).join(' '))).find(Boolean); if (te) bpm = Number(te[1]);
+  for (let k = 0; k < n; k++) {
+    const meta = []; for (const q of sou) { const o = q.osnovy[k]; if (!o) { for (const T of q.osnovy[0].takty) meta.push({ akordy: [], noty: [], od: T.od, zpet: T.zpet, delka: v }); continue; }
+      const dal = q.osnovy[k + 1], hran = dal ? (o.y1 + dal.y0) / 2 : o.y1 + 160, vet = q.dalsi ? Math.min(hran, (o.y1 + q.dalsi.osnovy[0].y0) / 2 + 30) : hran, zac = meta.length, B = o.takty.map((T, ti) => {
+        const c = casy(T, v), M = { x0: T.x0, x1: T.x1, od: T.od, zpet: T.zpet, akordy: [], ud: c.o, delka: c.delka }; M.sed = Math.abs(c.delka - v) < 0.02; return M; });
+      B.forEach(M => { const kraj = !meta.length || M.zpet || M.od; if (!M.ud.length) M.delka = v; else if (M.delka > v + 0.02) { M.ud.forEach(u => { u.t *= v / M.delka; u.d *= v / M.delka; }); M.delka = v; } else if (!M.sed && !kraj) M.kratky = 1; meta.push(M); });
+      // Ligatura přes konec řádku platí, jen když je vidět z obou stran.
+      { const po = [...meta].slice(0, zac).reverse().flatMap(M => [...(M.ud || [])].reverse()).find(u => u.noty.length), pv = B.flatMap(M => M.ud).find(u => u.noty.length); for (const a of pv?.noty || []) if (a.navaz && !po?.noty.some(z => z.m === a.m && z.dal)) delete a.navaz; }
+      // Slova: první řádek textu pod osnovou, každá slabika k nejbližší notě.
+      const N = B.flatMap(M => M.ud.filter(u => u.noty.length)); const ly = radky(q.slova.filter(s => s.y > o.y1 + 12 && s.y < vet && s.x > o.x0 - 20 && s.x < o.x1 + 20)).filter(r => r.S.filter(s => /\p{L}/u.test(s.s)).length >= Math.min(3, N.length)); if (ly.length) {
+        const S = []; for (const s of ly[0].S) { if (/^\d+[.)]?$/.test(s.s) || /^[_.]+$/.test(s.s)) continue; if (/^[-–‐]+$/.test(s.s)) { if (S.length && !S[S.length - 1].s.endsWith('-')) S[S.length - 1].s += '-'; continue; } const D = [{ i: 0, x: s.x }, ...(s.del || [])]; D.forEach((q, i) => { const kon = D[i + 1], sl = s.s.slice(q.i, kon?.i) + (kon ? '-' : ''), x1 = kon ? kon.x : s.x1, kus = sl.split(/(?<=[-‐])(?=\p{L})/u); let p = 0; for (const c of kus) { S.push({ s: c.replace(/[‐–]$/, '-'), x: q.x + (x1 - q.x) * (p + c.length / 2) / sl.length, z: q.x + (x1 - q.x) * p / sl.length + 10 }); p += c.length; } }); }
+        // Neslabičné předložky patří k následující slabice.
+        for (let i = S.length - 2; i >= 0; i--) if (/^[vkszVKSZ]$/.test(S[i].s)) { S[i + 1].s = S[i].s + '\u00a0' + S[i + 1].s; S.splice(i, 1); }
+        prirad(S, N.filter(u => !u.noty[0].navaz)); }
+      // Akordové značky nad první osnovou, čas podle nejbližší noty.
+      if (!k) { for (const r of radky(q.slova.filter(s => s.y < o.y0 - 4 && s.y > o.y0 - 130 && s.x > o.x0 - 25))) { const S = []; for (const s of r.S.concat(q.slova.filter(z => z.v < r.v * 0.85 && z.y < r.y && z.y > r.y - r.v * 0.8 && r.S.some(m => z.x - m.x1 > -4 && z.x - m.x1 < r.v * 0.35)).filter(z => !r.S.includes(z))).sort((a, b) => a.x - b.x)) { const p = S[S.length - 1]; if (p && s.x - p.x1 < r.v * 0.35 && !(/^[A-H]/.test(s.s) && !p.s.endsWith('/'))) { p.s += s.s; p.x1 = s.x1; } else S.push({ ...s }); } const zn = x => x.replace(/[\uE260\uED60\u266D]/g, 'b').replace(/[\uE262\uED62\u266F]/g, '#'), A = S.filter(s => AK.test(zn(s.s))); if (!A.length || A.length < S.filter(s => !/^\d+$/.test(s.s)).length * 0.6) continue;
+        for (const s of A) { const a = akordZ(zn(s.s)), M = B.find(M => s.x + 8 >= M.x0 && s.x + 8 < M.x1) || B[0]; if (!a || !M) continue; let t = 0; if (M.ud.length && s.x > M.ud[0].x + 25) { const b = M.ud.reduce((p, u) => Math.abs(u.x - s.x - 6) < Math.abs(p.x - s.x - 6) ? u : p); t = b.t; } if (!M.akordy.some(q => q.t === t)) M.akordy.push({ a, t }); } }
+        // Prima a sekunda volta, da capo a fine jsou v textu.
+        for (const s of q.slova.filter(s => s.y < o.y1 + 60 && s.y > o.y0 - 140)) { const M = B.find(M => s.x >= M.x0 - 6 && s.x < M.x1); if (!M) continue; if (/^[12]\.$/.test(s.s) && s.y < o.y0 && s.x < M.x0 + 45) { const i = B.indexOf(M), vo = Number(s.s[0]); for (let j = i; j < B.length; j++) { B[j].volta = [vo]; if (vo === 2 || B[j].zpet) break; } } else if (/^D\.?C\.?$/i.test(s.s)) M.skok = 'dc'; else if (/^fine$/i.test(s.s)) M.fine = true; } } }
+    meta.forEach((M, i) => { if (!M.ud) return; if (M.kratky && i < meta.length - 1) M.delka = v; if (M.ud.length && !M.sed && i && i < meta.length - 1 && !(M.zpet || M.od)) M.vadny = 1; if (!k) { celkem++; if (M.vadny) nejiste++; }
+      const dl = meta[i + 1]?.ud?.find(u => u.noty.length), po = [...M.ud].reverse().find(u => u.noty.length); if (dl && po && dl.noty.some(a => a.navaz)) for (const a of dl.noty) { const b = po.noty.find(z => z.m === a.m); if (a.navaz && b) b.dal = 1; }
+      M.noty = vrchni(M.ud.flatMap(u => u.noty.map((n, j) => ({ m: n.m, t: u.t, d: u.d, ...(n.dal ? { dal: true } : {}), ...(n.navaz ? { navaz: true } : {}), ...(u.s && !j ? { s: u.s } : {}) })))); });
+    osnovy.push(meta);
+  }
+  spojZnacky(osnovy); osnovy.forEach((meta, k) => { const s = slozTakty(meta, v); if (s.akordy.length) spolecne = s.akordy; hlasy.push({ nazev: n > 1 ? (n === 2 ? ['Horní osnova', 'Dolní osnova'][k] : `${k + 1}. osnova`) : 'Melodie', noty: s.noty }); });
+  return { nazev, takt, bpm, hlasy, akordy: spolecne, nejiste, taktu: celkem, obraz: stranky.some(s => s.obraz) && (spolecne.length > 0 || hlasy.some(h => h.noty.some(n => n.s))) };
+}
+
 /** Přečte soubor. Vrací { nazev, takt, bpm, hlasy, akordy, vyber }, u písničky z této hry rovnou { navrh }. */
-export async function nactiNoty(jmeno, buf) {
-  if (buf.byteLength > 2e7) chyba('velky'); const u = new Uint8Array(buf), kon = jmeno.toLowerCase().split('.').pop(); let v;
+export async function nactiNoty(jmeno, buf, prubeh, zije) {
+  if (buf.byteLength > 4e7) chyba('velky'); const u = new Uint8Array(buf), kon = jmeno.toLowerCase().split('.').pop(); let v;
   try {
-    if (u[0] === 0x50 && u[1] === 0x4B) {
+    if (kon === 'pdf' || (u[0] === 0x25 && u[1] === 0x50 && u[2] === 0x44 && u[3] === 0x46)) v = zNotace(await (await import('./pdf.js')).ctiPdf(buf, prubeh, zije));
+    else if (u[0] === 0x50 && u[1] === 0x4B) {
       let ms = false; const x = await zip(buf, async (s, cti) => { const m = s.find(q => /\.mscx$/i.test(q.jm)); if (m) { ms = true; return m; } const c = s.find(q => q.jm === 'META-INF/container.xml'); if (c) { const k = xmlDok(text(await cti(c))).querySelector('rootfile')?.getAttribute('full-path'), z = s.find(q => q.jm === k); if (z) return z; } return s.find(q => /\.(musicxml|xml)$/i.test(q.jm) && !q.jm.startsWith('META-INF')); });
       v = (ms ? musescore : musicxml)(xmlDok(text(x)));
     } else if ((u[0] === 0x4D && u[1] === 0x54 && u[2] === 0x68) || (u[0] === 0x52 && u[1] === 0x49)) v = midi(buf);
