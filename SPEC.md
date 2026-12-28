@@ -84,6 +84,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 28. 12. 2026: Další cvičení v tréninku se po třech sekundách spustí samo, aby ruce zůstaly na nástroji. Tlačítko Počkat to zastaví.
 - 28. 12. 2026: Odměna je nejvýš jedna denně a jen za plán dohraný až do konce. Druh určuje režim hráče.
 - 28. 12. 2026: Ladička má vlastní citlivý poslech v pásmu strun a rozhoduje podle pravidelnosti kmitů, ne podle hlasitosti. Při hraní se práh přizpůsobí tichému mikrofonu po prvním jistém tónu. Ladička vždy ukazuje, zda poslouchá, a mikrofon jde zapnout přímo z ní.
+- 28. 12. 2026: Struny se kreslí tak, jak je vidí hráč při držení: nahoře G, dole A (dřív jako v tištěné tabulatuře, A nahoře). Každé cvičení i písnička má v záhlaví štítek, zda se hraje jedna struna, nebo všechny, a u jednoho tónu se rozsvítí celá struna s popisem.
 
 ## Později
 - Připojení přes MIDI, režim pro leváky, ladění s nízkým G.

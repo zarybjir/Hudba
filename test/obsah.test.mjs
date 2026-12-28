@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const W = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/web'); globalThis.localStorage = { getItem: () => null, setItem() {} };
 const js = f => import(path.join(W, 'js', f));
-const { PISNE, pisen } = await js('pisne.js'), { OSNOVA, VSECHNY_LEKCE, POKYNY } = await js('obsah.js'), { UKE_AKORDY, KLAVIR_AKORDY, akordTridy, naHmatnik, STRUNY, kmitocet, midi } = await js('nauka.js'), { kresba } = await js('kresby.js'), { otisk } = await js('hlas.js'), { RECI, vsechnyReci } = await js('reci.js'), { struna, part } = await js('zvuk.js'), { vyska } = await js('dsp.js'), { LOUTKY, loutka } = await js('loutky.js'), { AKTIVITY } = await js('aktivity.js');
+const { PISNE, pisen } = await js('pisne.js'), { OSNOVA, VSECHNY_LEKCE, POKYNY, POKYNY_UKE } = await js('obsah.js'), { UKE_AKORDY, KLAVIR_AKORDY, akordTridy, naHmatnik, STRUNY, kmitocet, midi } = await js('nauka.js'), { kresba } = await js('kresby.js'), { otisk } = await js('hlas.js'), { RECI, vsechnyReci } = await js('reci.js'), { struna, part } = await js('zvuk.js'), { vyska } = await js('dsp.js'), { LOUTKY, loutka } = await js('loutky.js'), { AKTIVITY } = await js('aktivity.js');
 const jeSoubor = f => assert.ok(fs.statSync(new URL(`../app/src/main/assets/web/grafika/${f}.webp`, import.meta.url)).size > 200, f);
 
 test('každá lekce má známý typ, písničku a obrázky', () => {
@@ -33,9 +33,10 @@ test('všechny pokyny a karty jsou namluvené', () => {
   const s = new Set(JSON.parse(fs.readFileSync(path.join(W, 'hlas/seznam.json')))), t = [...Object.values(POKYNY), ...vsechnyReci()]; for (const l of Object.values(VSECHNY_LEKCE)) for (const k of l.karty || []) t.push(k.t);
   for (const x of t) { assert.ok(s.has(otisk(x)), `chybí hlas: ${x}`); assert.ok(fs.statSync(path.join(W, 'hlas', otisk(x) + '.ogg')).size > 1500, x); }
 });
+test('pokyny pro ukulele mají nahrávku nebo namluvenou náhradu', () => { const s = new Set(JSON.parse(fs.readFileSync(path.join(W, 'hlas/seznam.json')))); for (const [k, x] of Object.entries(POKYNY_UKE)) assert.ok(s.has(otisk(x)) || s.has(otisk(POKYNY[k])), k); });
 test('tóny ukulele v aplikaci ladí na 3 centy', () => { for (let m = 60; m <= 81; m++) for (let k = 0; k < 12; k++) { const d = new Float32Array(48000); struna(d, 48000, kmitocet(m), {}); const v = vyska(d.subarray(9600, 9600 + 4096), 48000); assert.ok(v && Math.abs(v.midi - m) < 0.03, `${m}: ${v?.midi}`); } });
 test('převod názvů tónů', () => { assert.equal(midi('C4'), 60); assert.equal(midi('A4'), 69); });
-test('texty nemají tykání ani vykání v rozkazu', () => { const t = [...Object.values(POKYNY), ...Object.values(VSECHNY_LEKCE).flatMap(l => (l.karty || []).flatMap(k => [k.t, k.d || '']))].join(' '); assert.doesNotMatch(t, /(?<!\p{L})(zahraj|polož|zkus|stiskni|poslouchej|podívej|zahrajte|zkuste|tvůj|tvoje|vaše)(?!\p{L})/iu); });
+test('texty nemají tykání ani vykání v rozkazu', () => { const t = [...Object.values(POKYNY), ...Object.values(POKYNY_UKE), ...Object.values(VSECHNY_LEKCE).flatMap(l => (l.karty || []).flatMap(k => [k.t, k.d || '']))].join(' '); assert.doesNotMatch(t, /(?<!\p{L})(zahraj|polož|zkus|stiskni|poslouchej|podívej|zahrajte|zkuste|tvůj|tvoje|vaše)(?!\p{L})/iu); });
 test('soubory zmíněné ve stylu a stránce existují', () => { for (const f of ['styl.css', 'index.html']) for (const [, u] of fs.readFileSync(path.join(W, f), 'utf8').matchAll(/(?:url\(|href="|src=")((?!data:)[\w./-]+)/g)) assert.ok(fs.existsSync(path.join(W, u)), u); });
 test('všechny obrázky z kódu a stylů existují', () => {
   const W = new URL('../app/src/main/assets/web/', import.meta.url), texty = ['index.html', 'styl.css', 'material.css', ...fs.readdirSync(new URL('js/', W)).map(f => 'js/' + f)].map(f => fs.readFileSync(new URL(f, W), 'utf8')).join('\n');

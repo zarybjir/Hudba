@@ -2,7 +2,7 @@
 import { h, $, bus, mezi } from './util.js';
 import { barva, tmava, nazev, nazevAkordu, stupen, naHmatnik, akordTridy, KLAVIR_AKORDY, UKE_AKORDY, trida, prstUke, zaklad } from './nauka.js';
 import { pisen as dejPisen } from './pisne.js';
-import { vytvorNastroj, plochaBrnkani } from './nastroj.js';
+import { vytvorNastroj, plochaBrnkani, stitekCo } from './nastroj.js';
 import { zvuk, cas, ton, akord, hrajPisen, tik, cink, ticho, papir } from './zvuk.js';
 import { mik } from './mikrofon.js';
 import { osnova } from './noty.js';
@@ -43,7 +43,7 @@ export class Hrani {
     this.g = skupiny(this.p, nastroj, uprava, this.deti); this.rezim = 'ceka'; this.tempo = this.deti ? 0.7 : 0.8; this.ukazNoty = !this.deti;
     this.el = h(`<section class="obr hrani ${nastroj} ${uprava}">
       <canvas class="svet"></canvas><div class="zatmeni"></div>
-      <header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${nadpis || this.p.nazev}</h1><div class="divak">${loutka('straka')}</div><span class="mikst" title="Mikrofon"></span><button class="kulate maly noty" aria-label="Noty">${ikona('noty')}</button><button class="kulate maly pauza" aria-label="Pauza">${ikona('pauza')}</button></header>
+      <header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${nadpis || this.p.nazev}</h1>${nastroj === 'uke' ? stitekCo(...(uprava === 'doprovod' ? ['vse', 'Všechny struny najednou'] : ['jedna', 'Po jedné struně']), true) : ''}<div class="divak">${loutka('straka')}</div><span class="mikst" title="Mikrofon"></span><button class="kulate maly noty" aria-label="Noty">${ikona('noty')}</button><button class="kulate maly pauza" aria-label="Pauza">${ikona('pauza')}</button></header>
       <div class="osnovy"></div><div class="slova"></div>
       <div class="hriste"><div class="levak"></div><div class="draha"><canvas></canvas><div class="hlaska"></div></div></div>
       <div class="dole-nastroj"></div>
@@ -54,7 +54,7 @@ export class Hrani {
     $('.zpet', this.el).onclick = () => this.konec(null); $('.pauza', this.el).onclick = () => this.panelStart(true);
     $('.noty', this.el).onclick = () => { this.ukazNoty = !this.ukazNoty; this.el.classList.toggle('snotami', this.ukazNoty); this.rozmer(); this._takt = -1; };
     this.el.classList.toggle('snotami', this.ukazNoty);
-    this.rozmer(); this.naRozmer = () => this.rozmer(); addEventListener('resize', this.naRozmer);
+    this.rozmer(); this.naRozmer = () => this.rozmer(); addEventListener('resize', this.naRozmer); this.hlidac = new ResizeObserver(this.naRozmer); this.hlidac.observe($('.draha', this.el));
     this.sv = $('.svet', this.el); this.barevnost = 0; this.cilBarva = 0; this.nactiSvet();
     this.poz = -2; this.i = 0; this.nove(); this.bezi = true; this.smycka = this.smycka.bind(this); requestAnimationFrame(this.smycka);
     this.panelStart();
@@ -208,6 +208,7 @@ export class Hrani {
     const c = this.x, k = this.nastroj === 'klavir'; c.clearRect(0, 0, this.w, this.v);
     const T = this.p.vTaktu, y0 = Math.ceil(this.poz / T);
     c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; for (let b = y0; b * T < this.poz + 9; b++) { const q = (b * T - this.poz) * this.pxd; c.beginPath(); if (k) { c.moveTo(0, this.v - q); c.lineTo(this.w, this.v - q); } else { c.moveTo(this.hrana + q, 6); c.lineTo(this.hrana + q, this.v - 6); } c.stroke(); }
+    if (this.uprava === 'doprovod' && this.nastroj === 'uke') for (let s = 0; s < 4; s++) { const y = this.v * (0.2 + s * 0.2); c.strokeStyle = 'rgba(251,241,218,.4)'; c.lineWidth = [2, 3.4, 2.8, 2][s]; c.beginPath(); c.moveTo(0, y); c.lineTo(this.w, y); c.stroke(); c.fillStyle = 'rgba(251,241,218,.85)'; c.font = '15px Bagel'; c.textAlign = 'center'; c.fillText('GCEA'[s], 13, y - 9); }
     if (!k) { if (this.n) for (let s = 0; s < 4; s++) { const q = this.n.kdeStruna(s, this.c); c.strokeStyle = 'rgba(251,241,218,.6)'; c.lineWidth = [2, 3.4, 2.8, 2][s]; c.beginPath(); c.moveTo(0, q.y); c.lineTo(this.w, q.y); c.stroke(); } c.fillStyle = 'rgba(249,213,107,.9)'; c.beginPath(); c.roundRect(this.hrana - 3, 4, 6, this.v - 8, 3); c.fill(); }
     for (let i = 0; i < this.g.length; i++) {
       const s = this.g[i], q = (s.t - this.poz) * this.pxd; if (s.ok === true || q > (k ? this.v : this.w) + 40 || q + s.d * this.pxd < -60) continue; const ted = i === this.i && this.hraje;
@@ -230,5 +231,5 @@ export class Hrani {
     v.classList.add('je'); vykoukni(this.rezim === 'ceka' && hv === 2 ? obmena([...RECI.hvezdy[2], RECI.tempo], 'pomalu') : RECI.hvezdy[hv], { kam: v, smer: 'nad', zustan: true });
     v.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; papir(); mlc(); v.classList.remove('je'); v.innerHTML = ''; if (b.dataset.a === 'dal') this.konec({ hvezdy: this.nej, presnost: this.nejP, rezim: this.rezim }); else this.start(b.dataset.a === 'tempo' ? 'tempo' : this.rezim); };
   }
-  konec(r) { if (!this.bezi) return; this.bezi = false; this.hraje = false; this.beh?.stop(); ticho(); mlc(); mik.cekane = null; this.odhlas.forEach(f => f()); removeEventListener('resize', this.naRozmer); this.el.remove(); this.vyres(r); }
+  konec(r) { if (!this.bezi) return; this.bezi = false; this.hraje = false; this.beh?.stop(); ticho(); mlc(); mik.cekane = null; this.odhlas.forEach(f => f()); removeEventListener('resize', this.naRozmer); this.hlidac.disconnect(); this.el.remove(); this.vyres(r); }
 }

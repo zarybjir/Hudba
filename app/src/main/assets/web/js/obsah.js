@@ -26,7 +26,7 @@ const uke = [
       K('Prst tiskne strunu těsně za kovovým pražcem, ne na něm.', 'prazec', 'Blízko pražce stačí menší tlak a tón nedrnčí. Tiskne se špičkou prstu, poslední článek je kolmo k hmatníku.'),
       K('Struna C, druhý pražec, prostředníček. Vznikne tón D.', 'hmat:D4', 'Prst zůstává na struně, dokud má tón znít. Když tón tlumeně cvakne, chybí tlak nebo je prst daleko od pražce.', { tony: ['D4'] }) ] },
     { nazev: 'C, D a E', typ: 'ozvena', tony: [['C4'], ['D4'], ['E4'], ['C4', 'D4'], ['D4', 'E4'], ['E4', 'D4', 'C4'], ['C4', 'D4', 'E4'], ['E4', 'E4', 'D4']] },
-    { nazev: 'Horké buchty', typ: 'pisen', pisen: 'buchty', karty: [ K('Papírky plují po strunách doleva. Číslo na papírku je pražec, nula je prázdná struna.', 'tab', 'Tomuto zápisu se říká tabulatura. Horní linka je struna A, spodní G.') ] },
+    { nazev: 'Horké buchty', typ: 'pisen', pisen: 'buchty', karty: [ K('Papírky plují po strunách doleva. Číslo na papírku je pražec, nula je prázdná struna.', 'tab', 'Struny leží jako při hraní: nahoře G, dole A. Podobný zápis se jmenuje tabulatura, v tištěné bývá pořadí obrácené.') ] },
     { nazev: 'F a G', typ: 'ozvena', tony: [['F4'], ['G4'], ['E4', 'F4'], ['F4', 'G4'], ['E4', 'F4', 'G4'], ['G4', 'F4', 'E4'], ['C4', 'E4', 'G4'], ['G4', 'E4', 'C4']], karty: [
       K('Na struně E je na prvním pražci F a na třetím pražci G.', 'hmat:G4', 'Každý pražec má svůj prst: první ukazováček, druhý prostředníček, třetí prsteníček. Ruka se tak nemusí posouvat.') ] },
     { nazev: 'Noty na osnově', typ: 'noty', tony: ['C4', 'D4', 'E4', 'F4', 'G4'], karty: [
@@ -154,6 +154,11 @@ export const VSECHNY_LEKCE = {};
 for (const [n, ks] of Object.entries(OSNOVA)) for (const k of ks) for (const l of k.lekce) VSECHNY_LEKCE[l.id] = { ...l, nastroj: n };
 
 /** Krátké pokyny k činnostem, také namluvené. */
+/** Přesnější znění pokynů pro ukulele. Dokud nemají vlastní nahrávku, zazní obecný pokyn stejného jména. */
+export const POKYNY_UKE = {
+  ozvena: 'Nejdřív poslouchat, potom zahrát stejné tóny, vždy jen jednu strunu.', rytmus: 'Nejdřív poslouchat, potom brnkat palcem přes všechny struny najednou.',
+  rytmusAkord: 'Držet akord a brnkat ve stejném rytmu přes všechny struny najednou.', akord: 'Položit prsty podle obrázku a brnknout přes všechny struny najednou.',
+};
 export const POKYNY = {
   ozvena: 'Nejdřív poslouchat, potom zopakovat.', najdi: 'Najít co nejvíc tónů, než dohoří svíčka.', rytmus: 'Nejdřív poslouchat, potom zahrát stejný rytmus.',
   akord: 'Položit prsty podle obrázku a zahrát všechny tóny najednou.', vymeny: 'Střídat akordy podle obrázku, než dohoří svíčka.', noty: 'Zahrát notu, která je na osnově.',

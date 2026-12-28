@@ -15,7 +15,9 @@ function hybej(zdroj, c, me) {
   }; f();
 }
 export function mlc() { poradi++; if (hraje) { try { hraje.stop(); } catch { /* dohrál */ } hraje = null; zvuk.hrajeDo = Math.min(zvuk.hrajeDo, kontext()?.currentTime ?? 0); } window.Android?.mlc?.(); }
-export async function rekni(t, vzdy = false) {
+/** nahrada: věta, která zazní, když t ještě nemá nahrávku. */
+export async function rekni(t, vzdy = false, nahrada = '') {
+  if (nahrada && !seznam?.has(otisk(t))) t = nahrada;
   mlc(); if (!t || (!stav().hlas && !vzdy)) return;
   const me = ++poradi, c = kontext(), o = otisk(t); if (!c) return;
   if (!seznam?.has(o)) { window.Android?.rekni?.(t); return; }

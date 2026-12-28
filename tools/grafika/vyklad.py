@@ -209,9 +209,9 @@ def ostrovni(): return sipky([(-2.2 + p * .88, d, '') for p, d in ((0, True), (1
 @scena
 def tab():
     pozadi(TYRKYS, -.7); osvetli(); pohled((0, 0, 0), 5.0, persp=14, zdvih=-22); v = {}; deska(obdelnik(-3.2, 3.2, -.95, .95, .06), -.4, -.12, drevo('#5B3522', '#321A10', 5, .3), .04)
-    for i in range(4): y = -.63 + i * .42; valec((-3.2, y, -.04), (3.2, y, -.04), (.026, .034, .03, .022)[i], hmota(PISMENA(Z['struny'][i]), .35, .3)); v['st%d' % i] = bod((-2.0, y, 0))
+    for i in range(4): y = .63 - i * .42; valec((-3.2, y, -.04), (3.2, y, -.04), (.026, .034, .03, .022)[i], hmota(PISMENA(Z['struny'][i]), .35, .3)); v['st%d' % i] = bod((-2.0, y, 0))
     kvadr(-1.55, -1.47, -.98, .98, -.1, .07, hmota('#FFF6DA', .4, svit=.6), .02)
-    for x, i, m, n in ((-1.51, 1, 62, 2), (-.45, 2, 64, 0), (.55, 2, 67, 3), (1.6, 3, 69, 0)): y = -.63 + i * .42; kvadr(x - .27, x + .27, y - .19, y + .19, 0, .16, hmota(PISMENA(m), .32, .5), .08, .04); v['t%d' % (['-1.51', '-0.45', '0.55', '1.6'].index(str(x)))] = [*bod((x, y, .17)), n]
+    for x, i, m, n in ((-1.51, 1, 62, 2), (-.45, 2, 64, 0), (.55, 2, 67, 3), (1.6, 3, 69, 0)): y = .63 - i * .42; kvadr(x - .27, x + .27, y - .19, y + .19, 0, .16, hmota(PISMENA(m), .32, .5), .08, .04); v['t%d' % (['-1.51', '-0.45', '0.55', '1.6'].index(str(x)))] = [*bod((x, y, .17)), n]
     return v
 @scena
 def pedal():
