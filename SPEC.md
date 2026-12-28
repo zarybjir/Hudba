@@ -62,7 +62,8 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 27. 12. 2026: Ukulele má ladění G C E A s vysokým G. Tóny se jmenují česky (H, B), mezinárodní názvy jsou v nastavení.
 - 27. 12. 2026: Písně jen volné (lidové, autor zemřel před více než 70 lety) nebo vlastní cvičení. Texty s nejasným původem nahradil vlastní text.
 - 27. 12. 2026: Krajiny, loutky, předměty a kresby k výkladu jsou papírové 3D scény vyrenderované v Blenderu (skripty v `tools/grafika`), protože ploché kresby kódem nevypadaly dost dobře. Hlas je Piper „jirka“ (CC0), klavír Salamander Grand Piano (CC BY 3.0).
-- 27. 12. 2026: Verzi určuje pořadové číslo sestavení, takže se nemusí zvyšovat ručně. APK je podepsané stejným klíčem jako Poslech.
+- 27. 12. 2026: Verzi určuje pořadové číslo sestavení, takže se nemusí zvyšovat ručně.
+- 28. 12. 2026: APK má vlastní podpisový klíč, jiný než Poslech. Po prvním vydání se už nesmí změnit.
 - 27. 12. 2026: Tichá instalace proběhne až po odchodu z aplikace, aby nepřerušila hraní.
 - 2026-12-27: vydané APK se nezmenšuje, aby mělo stejný kód jako verze zkoušená na emulátoru.
 - 2026-12-27: tichá instalace se zkouší 4 s po odchodu ze hry. Když ji systém odmítne, zůstane tlačítko ve hře.

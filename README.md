@@ -20,7 +20,7 @@ Rozpoznání je návrh k opravě. Nejlépe funguje u jasného zpěvu nebo jednoh
 Aplikace si novou verzi stáhne sama. Na Androidu 12 a novějším se nainstaluje sama po odchodu z aplikace, na starším se potvrzuje tlačítkem na úvodní obrazovce.
 
 ## Vydání nové verze
-Stačí push do `main`. GitHub Actions spustí testy, sestaví APK, vyzkouší ho na emulátoru a vydá ho. Podpis potřebuje v nastavení repozitáře (Settings > Secrets and variables > Actions) dvě hodnoty, stejné jako u aplikace Poslech:
+Stačí push do `main`. GitHub Actions spustí testy, sestaví APK, vyzkouší ho na emulátoru a vydá ho. Podpis potřebuje v nastavení repozitáře (Settings > Secrets and variables > Actions) dvě hodnoty. Klíč je vlastní, jiný než u aplikace Poslech:
 
 - `PMT_KEYSTORE_B64`: klíč release.p12 v base64
 - `PMT_KEYSTORE_PASSWORD`: heslo ke klíči
