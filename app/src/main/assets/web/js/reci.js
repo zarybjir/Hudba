@@ -25,8 +25,21 @@ export const RECI = {
     tulen: 'Tuleň fouká do tuby. Je slyšet až na pevninu!', plamenak: 'Plameňák objal kontrabas. Jsou skoro stejně vysocí.', jezek: 'Ježek dostal bubínek. Teď už dupe přesně.', liska: 'Liška vytáhla housle. Takový smyčec bych si hned odnesla do hnízda.',
     medved: 'Medvěd roztáhl harmoniku. Brumlá a hraje zároveň.', sova: 'Sova zkouší klarinet. Húkat uměla vždycky, teď i hraje.', veverka: 'Veverka cinká na zvonkohru. Oříšky nechala doma.', jelen: 'Jelen hraje na harfu. Paroží mu vůbec nepřekáží.',
   },
-  zavreno: 'Kapitola se otevře po dokončení předchozí.', kapitolaHotova: ['Celá kapitola má barvy! Tohle už není šedý papír.', 'Celá krajina svítí. Taktovka ukazuje dál.'],
+  zavreno: 'Tahle cesta se otevře, až na předchozí větvi vykvetou všechny listy.', kapitolaHotova: ['Celá kapitola má barvy! Tohle už není šedý papír.', 'Celá krajina svítí. Taktovka ukazuje dál.'],
   hotovo: ['Hotovo. Kousek světa získal barvu.', 'A barvy se vracejí! Od téhle chvíle to tu vypadá veseleji.', 'Zase o kousek barevnější svět.'],
+  // Trénink
+  trenink: {
+    prvni: 'První trénink! Začneme úplně od začátku.', dnes: 'Dnes už se hrálo. Další kolo bude kratší.', vcera: ['Včera se hrálo, prsty si to ještě pamatují.', 'Druhý den za sebou! Stačí krátké rozehřátí.'], dny: 'Pár dní bylo ticho. Nejdřív se rozehřejeme na základech.',
+    tyden: 'Víc než týden ticha! Dnes bude základů o něco víc.', dlouho: 'To byla dlouhá pauza. Půjdeme zlehka od základů, všechno se vrátí.', pokracovat: 'Trénink čeká přesně tam, kde skončil.',
+    vetev: 'Každá technika má na větvi svůj list. Když se povede třikrát, rozkvete.',
+  },
+  cast: {
+    zaklady: ['Nejdřív rozehřát prsty a uši.', 'Trocha základů, ať se ruce probudí.'], technika: ['Teď pilovat techniku. Pokaždé trochu jinak.', 'Tady se brousí technika. Pomalu a přesně.'], teorie: ['Chvilka pro hlavu. Co všechny ty značky znamenají?', 'Prsty si odpočinou a přemýšlet bude hlava.'],
+    lekce: ['A teď něco nového!', 'Tohle tu ještě nebylo.'], pisen: ['A na závěr písnička, za odměnu.', 'Všechno dohromady zní nejlíp v písničce.'],
+  },
+  list: ['Na větvi povyrostl list!', 'List je o kousek zelenější.'], kvet: ['Rozkvetlo to! Tahle technika už sedí.', 'Další květ. Větev voní až sem.'], jeste: ['Tohle zatím ne. Příště to půjde jinou cestou.', 'Nevadí. List na větvi počká.'],
+  vetevHotova: 'Celá větev kvete! Cesta do další kapitoly je volná.', treninkHotov: ['Trénink je hotový. Zítra bude zase jiný.', 'Hotovo pro dnešek! Lampion už svítí.'], odmena: { bonbon: ['Za poctivý trénink patří bonbon!', 'Sladká odměna za pilné prsty.'], pivo: ['Za poctivý trénink patří pivo!', 'Dobrá práce. Na zdraví!'] },
+  listZamek: 'Tenhle list ještě spí. Probudí ho nová lekce.',
   // Po hraní, podle počtu hvězd
   hvezdy: [['Některé tóny ulétly. Pochytáme je pomaleji.', 'Skoro! V pomalejším tempu to půjde.'], ['Zahráno až do konce, a to se počítá.', 'Dobrý začátek. Teď to samé, jen o chlup pomaleji.', 'První hvězda je doma.'], ['Pěkné! Melodie drží pohromadě.', 'Dvě hvězdy svítí. Třetí už vykukuje.', 'Hezky to zní. Ještě kousek a bude to celé.'], ['Tři hvězdy! Ty se mi do hnízda ani nevejdou.', 'Každý tón dosedl na své místo.', 'Čisté jako sklo!', 'Přesně takovou kapelu jsem hledala.']],
   tempo: 'Teď stejnou písničku v tempu. Tam čeká třetí hvězda.', odznak: 'Nový odznak! Leskne se víc než lžička.', rekord: 'Nový rekord! To si zapíšu.',

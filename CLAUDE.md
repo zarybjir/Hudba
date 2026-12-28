@@ -1,10 +1,11 @@
 # Příkazy
 - Hra v prohlížeči: `python3 -m http.server -d app/src/main/assets/web 8000` (mikrofon funguje na localhost)
-- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs`
+- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs`
 - Mikrofon: `node test/mikrofon.mjs` (běží v reálném čase, na vytíženém stroji hlásí falešné omyly)
 - Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
 - Průvodkyně straka: `node test/pruvodce.mjs [šířkaxvýška]`
 - Ovládání a displeje: `node test/ovladani.mjs`
+- Trénink: `node test/trenink.mjs` (dva tréninky a otevření další větve, asi 2 minuty), `node test/trenink.mjs cviceni u3 k5-rozklady` odehraje všechny druhy cvičení daných větví nebo technik
 - Lekce dotykem: `node test/lekce.mjs u1 k3-7` (bez parametrů všech 84, asi 5 minut)
 - Namluvení nových vět: `python3 tools/namluv.py` (Gemini TTS, bezplatná vrstva má 10 žádostí denně na model; `--plan` vypíše dávky, zbytek je v hlavičce skriptu)
 - Grafika (Blender z PyPI: `pip install bpy scipy`, Python 3.13, výstupy mimo repozitář):
@@ -20,6 +21,7 @@
 
 # Na co pozor
 - Průvodkyně straka: věty v `js/reci.js` (první osoba, k hráči neutrálně), chování v `js/pruvodce.js`. Všechny věty musí namluvit stejný model, jiný model má při stejném jménu jiný hlas.
+- Trénink: co se trénuje určuje `js/trenink.js` (bez obrazovky, jde zkoušet v Node), otázky jsou v `js/teorie.js`, obrazovky v `js/rutina.js`. Místa listů na větvi (`MISTA`) vypisuje `predmety.py`. Nový druh cvičení musí projít testem pro všechny úrovně.
 - Jen jedna loutka přerenderovaná: `loutky.py o.json L straka`, potom `vyvoz.py --loutky L`.
 - Po změně textu karty, pokynu nebo věty straky se musí znovu namluvit, jinak selže test. Soubor hlasu se jmenuje podle otisku textu (`hlas.js: otisk`).
 - V datech jsou názvy tónů mezinárodní (B, Bb), na obrazovce české (H, B). Převod dělá jen `nauka.js: nazev`.

@@ -161,5 +161,8 @@ export const POKYNY = {
   ladeni: 'Brnknout na strunu a otáčet kolíkem, dokud není ručička uprostřed.', prsty: 'Klepnout na prst s číslem, které se ukáže.', cerneDva: 'Najít dvojici černých kláves.', cerneTri: 'Najít trojici černých kláves.',
   potichu: 'Teď zahrát potichu.', nahlas: 'Teď zahrát hlasitě.', legato: 'Zahrát C, D, E vázaně, bez mezer.', staccato: 'Zahrát C, D, E krátce a odskočit.',
   znovu: 'Jde to zkusit znovu a pomaleji.', pisen: 'Hra čeká na každý tón. Není kam spěchat.', tempo: 'Teď v tempu. Kapela odpočítá čtyři doby.',
+  smer: 'Jde melodie nahoru, nebo dolů?', stejne: 'Jsou oba tóny stejné, nebo jiné?', pocet: 'Kolik tónů zaznělo?', notyRadek: 'Zahrát noty jednu po druhé zleva doprava.',
+  brnkani: 'Držet akord a brnkat struny jednu po druhé.', brnkaniPrazdne: 'Brnkat struny palcem jednu po druhé.', rozklad: 'Zahrát tóny akordu jeden po druhém.', rytmusAkord: 'Držet akord a zopakovat jeho rytmus.',
+  legato2: 'Zahrát vyznačené tóny vázaně, bez mezer.', staccato2: 'Zahrát vyznačené tóny krátce a odskočit.',
   vitej: 'Hledám hudebníky do papírové kapely. Svět nám zešedl a barvy se vracejí, když někdo hraje.',
 };

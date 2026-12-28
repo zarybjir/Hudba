@@ -94,6 +94,82 @@ def lampion3(jm, b, b2, svit):
 def lampion_ma(): lampion3('lampion', '#FF9A2E', '#FFB94A', 1)
 @predmet
 def lampion_ne(): lampion3('lampion0', '#7480A8', '#8B96BC', 0)
+# Větev tréninku: šest míst pro listy (střídavě nahoru a dolů). Místa v procentech obrázku používá js/rutina.js.
+MISTA_LISTU = [(-5.1, 1), (-3.1, -1), (-1.1, 1), (1.0, -1), (3.1, 1), (5.2, -1)]
+kmen = lambda x: -.05 + .3 * math.sin(x * .62 + .6) + .035 * x
+def pruh(body, sirky, b, y, tl=.09, obl=.035):
+    L, P = [], []
+    for i, (x, z) in enumerate(body):
+        a, c = body[max(0, i - 1)], body[min(len(body) - 1, i + 1)]; d = math.hypot(c[0] - a[0], c[1] - a[1]); nx, nz = -(c[1] - a[1]) / d, (c[0] - a[0]) / d; w = sirky[i]; L.append((x + nx * w, z + nz * w)); P.append((x - nx * w, z - nz * w))
+    arch(L + P[::-1], b, 0, y, tl=tl, obl=obl)
+@predmet
+def vetev():
+    random.seed(4); nova(1400, 460, 56, True); n = 60; X = [-7.6 + 14.2 * i / n for i in range(n + 1)]
+    for k, (b, y, m) in enumerate([('#5E3620', .1, 1.32), ('#8A5530', -.02, 1), ('#AD7343', -.14, .5)]): pruh([(x, kmen(x) + .05 * k) for x in X], [m * (.3 - .2 * i / n) * min(1, .1 + (n - i) / 7) * (1 + .12 * math.sin(i * 1.7) * (k == 0)) for i in range(n + 1)], b, y)
+    for i, (x, s) in enumerate(MISTA_LISTU):
+        for b, y, m in (('#5E3620', .06, 1.4), ('#9A6238', -.08, .85)): pruh([(x - .55 + .5 * t, kmen(x - .55) + s * (.95 * t ** .8)) for t in [j / 8 for j in range(9)]], [m * (.13 - .07 * j / 8) for j in range(9)], b, y, .06, .02)
+        print('MISTO', i, round((x - .05 + 7) / 14 * 100, 1), round((2.3 - kmen(x - .55) - s * .95) / 4.6 * 100, 1))
+    for x in (-6.3, -4.3, .1, 2.2, 4.5): arch(ob([(-.13, 0), (0, -.09), (.13, 0), (0, .09)], 5), '#C98F5C', x, -.24, kmen(x) + .08, tl=.03)
+    studio(.65); kamera((0, -12, 0), (0, 0, 0), orto=14); uloz(f'{KAM}/vetev.png')
+def list3(jm, b1, b2, zila, m=1, kvet=False, svit=0):
+    """List složený z papíru: ohyb podél žíly, obě půlky mají jiný sklon."""
+    nova(320, 380, 64, True); n = 44; sir = lambda t: m * .92 * math.sin(math.pi * t ** .82) ** .85 * (1 - .22 * t); v = []
+    for t in [i / n for i in range(n + 1)]: z = m * (-1.35 + 2.75 * t); q = .032 * math.sin(t * 30) * math.sin(math.pi * t); v += [(-sir(t) - (q if 0 < t < 1 else 0), .16, z), (0, -.3 * math.sin(math.pi * t) - .02, z), (sir(t) + (q if 0 < t < 1 else 0), .3, z)]
+    lem = [(x * 1.1, z * 1.05) for x, _, z in v[0::3]] + [(x * 1.1, z * 1.05) for x, _, z in v[2::3]][::-1]; arch(lem, '#FFF6DC', 0, .34, tl=.03)
+    sit(v, [(3 * i, 3 * i + 1, 3 * i + 4, 3 * i + 3) for i in range(n)], [b1], lesk=.6, svit=svit); sit(v, [(3 * i + 1, 3 * i + 2, 3 * i + 5, 3 * i + 4) for i in range(n)], [b2], lesk=.6, svit=svit)
+    pruh([(0, m * (-1.75 + 3 * j / 20)) for j in range(21)], [.055 - .035 * j / 20 for j in range(21)], zila, -.36, .03, .012)
+    for t in (.24, .42, .6):
+        for s in (-1, 1): z = m * (-1.35 + 2.75 * t); pruh([(0, z), (s * sir(t) * .7, z + .42 * m)], [.028, .012], zila, -.27, .02, .006)
+    if kvet:
+        for k, (r, b, y) in enumerate([(.98, '#FF7FA8', -.5), (.66, '#FFB3C9', -.66)]):
+            for u in range(5): arch(ob([(0, 0), (.42 * r, .45 * r), (.26 * r, .98 * r), (0, .86 * r), (-.26 * r, .98 * r), (-.42 * r, .45 * r)], 7), b, .12, y - .02 * u, .22, tl=.035, otoc=u * math.tau / 5 + k * .63, svisle=.1)
+        arch(kruh(.24, 40), '#FFC21F', .12, -.86, .22, tl=.09, obl=.03)
+    studio(.65); kamera((0, -10, 0), (0, 0, 0), orto=3.9); uloz(f'{KAM}/{jm}.png')
+@predmet
+def listy_treninku():
+    list3('list0', '#A9B1CC', '#8F99BA', '#D5DAEA', .8); list3('list1', '#A9DB62', '#84C043', '#E6F7B8', .8); list3('list2', '#58B94A', '#36993A', '#C9EFA6', .95); list3('list3', '#3FAE4A', '#22863B', '#C9EFA6', 1.02, True, .05)
+# Odměny za dohraný trénink: bonbony pro děti, pivo pro dospělé. Druhy se střídají.
+def tocene(obrys, seg, barva, osa='z', materialy=(), r_uhel=lambda a, i: 1, hladke=True, zkrut=0):
+    """Rotační těleso z obrysu [(poloměr, výška)]. barva(i, j) vybírá materiál plošky."""
+    v, f, c = [], [], []
+    for i, (r, h) in enumerate(obrys):
+        for j in range(seg):
+            a = (j - i * zkrut) * math.tau / seg; q = r * r_uhel(a, i); x, y = q * math.cos(a), q * math.sin(a); v.append((x, y, h) if osa == 'z' else (h, x, y))
+    for i in range(len(obrys) - 1):
+        for j in range(seg): k = (j + 1) % seg; f.append((i * seg + j, i * seg + k, (i + 1) * seg + k, (i + 1) * seg + j)); c.append(barva(i, j))
+    o = sit(v, f, ['#FFFFFF'], hladke=hladke); o.data.materials.clear(); [o.data.materials.append(m) for m in materialy]
+    for p, k in zip(o.data.polygons, c): p.material_index = k
+    return o
+def bonbon3(jm, b1, b2, b3):
+    nova(420, 320, 72, True); n = 40; seg = 72; m = [lak(b1, .22), lak(b2, .22)]
+    tocene([(.86 * math.sin(math.pi * (.04 + .92 * i / n)) ** .8, -1.02 + 2.04 * i / n) for i in range(n + 1)], seg, lambda i, j: j // 9 % 2, 'x', m, zkrut=.9)
+    for s in (-1, 1):
+        tocene([(.17 + .62 * (i / 14) ** 1.15, s * (.93 + .82 * i / 14)) for i in range(15)], 96, lambda i, j: 1 if i > 11 else 0, 'x', [lak(b3, .35), lak('#FFF6E3', .35)], lambda a, i: 1 + .16 * math.sin(a * 12) * i / 14, False)
+        tocene([(.2, s * .9), (.24, s * .95), (.2, s * 1.0)], 40, lambda i, j: 0, 'x', [lak(b2, .3)])
+    for o in list(bpy.context.collection.objects): o.rotation_euler = (0, math.radians(-20), 0)
+    studio(.75); kamera((0, -10, 1.6), (0, 0, 0), orto=4.0); uloz(f'{KAM}/{jm}.png')
+def pivo3(jm, b, b2):
+    random.seed(9); nova(360, 420, 72, True); seg = 96; sklo = lak('#E9F1F4', .12); pivo = lak(b, .14); hrana = lak(b2, .14)
+    faseta = lambda a, i: 1 - .045 * abs(math.cos(a * 5)) ** 3
+    tocene([(.02, -1.42), (.98, -1.42), (1.03, -1.36), (1.03, -1.2), (.97, -1.14)], seg, lambda i, j: 0, materialy=[sklo])
+    tocene([(.96, -1.14), (.97, -1.0), (.95, -.4), (.95, .2), (.97, .72), (.98, .8)], seg, lambda i, j: 1 if (j * 10 // seg + 0) % 2 else 0, materialy=[pivo, hrana], r_uhel=faseta)
+    tocene([(.99, .78), (1.02, .84), (1.02, 1.06), (.99, 1.1), (.93, 1.1)], seg, lambda i, j: 0, materialy=[sklo])
+    pena = mat('#FFF8E8', zrno=.35, lesk=.7)
+    def koule(x, y, z, r): bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=r, location=(x, y, z)); o = bpy.context.object; o.data.materials.append(pena); [setattr(q, 'use_smooth', True) for q in o.data.polygons]
+    for i in range(13): a = i * math.tau / 13; koule(.74 * math.cos(a), .74 * math.sin(a), 1.14 + R(-.03, .06), R(.27, .35))
+    for i in range(6): a = i * math.tau / 6 + .3; koule(.36 * math.cos(a), .36 * math.sin(a), 1.32 + R(-.03, .05), R(.32, .38))
+    koule(0, 0, 1.46, .36)
+    for x, z, r in ((-.62, .92, .17), (-.6, .7, .13), (.1, .95, .16), (.42, .93, .13)): koule(x, -math.sqrt(max(.01, 1 - x * x)) + .06, z, r)
+    for _ in range(26): a = R(-2.5, -.65); z = R(-.95, .55); bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=R(.018, .042), location=(.955 * math.cos(a), .955 * math.sin(a), z)); bpy.context.object.data.materials.append(pena)
+    c = bpy.data.curves.new('ucho', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = .135; c.bevel_resolution = 8; s = c.splines.new('BEZIER'); body = [(.9, .62), (1.55, .5), (1.62, -.35), (.9, -.82)]; s.bezier_points.add(3)
+    for q, (x, z) in zip(s.bezier_points, body): q.co = (x, -.1, z); q.handle_left_type = q.handle_right_type = 'AUTO'
+    c.materials.append(sklo); o = bpy.data.objects.new('ucho', c); bpy.context.collection.objects.link(o)
+    studio(.8); kamera((0.28, -10, 2.6), (.28, 0, .12), orto=3.75); uloz(f'{KAM}/{jm}.png')
+@predmet
+def bonbony():
+    bonbon3('bonbon1', '#E5432D', '#FFF6E3', '#E5432D'); bonbon3('bonbon2', '#2F9FD6', '#FFE28A', '#2F6FD6'); bonbon3('bonbon3', '#58B24A', '#FFF6E3', '#36993A'); bonbon3('bonbon4', '#F57FB0', '#FFC94A', '#9A5AD0')
+@predmet
+def piva(): pivo3('pivo1', '#F2A21C', '#FFBE3D'); pivo3('pivo2', '#B5561A', '#D0702A'); pivo3('pivo3', '#4A2415', '#653420')
 @predmet
 def logo():
     nova(1300, 620, 64, True); F = bpy.data.fonts.load(FONT); B = ['#E5432D', '#F4A51F', '#12A19B', '#3E79DB', '#E85B9A', '#58B24A', '#8D4FC2', '#F0872B']

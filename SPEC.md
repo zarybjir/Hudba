@@ -22,8 +22,11 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 40 skladeb: lidové a volné písně a vlastní cvičení, podle nástroje melodie, akordy nebo obě ruce.
 - Hra poslouchá skutečný nástroj mikrofonem. Bez mikrofonu se hraje na nástroj na obrazovce.
 - Písnička běží pomalu (hra čeká na každý tón, nejvýš 2 hvězdy), v tempu (až 3 hvězdy), nebo jako ukázka.
-- Režim Dítě (mluvené pokyny, kratší a pomalejší úkoly, postup po kapitolách) a Dospělý (podrobný výklad, noty, volný postup).
-- Motivace: hvězdy, vybarvování krajiny, 12 hudebníků, lampiony týdne, odznaky, osobní rekordy, minuty hraní.
+- Režim Dítě (mluvené pokyny, kratší a pomalejší úkoly) a Dospělý (podrobný výklad, noty, lekce uvnitř kapitoly v libovolném pořadí).
+- Trénink: denní rutina podle toho, kdy vybraný hráč naposledy hrál. Základy z dřívějších větví, techniky nejnovější větve, teorie, nová lekce a písnička ze známých tónů a akordů. Každá větev (kapitola) má 5 až 6 technik, každá technika 4 až 5 druhů cvičení s obměnou.
+- Další kapitola se otevře až po zvládnutí celé větve: všech 7 lekcí a každá technika třikrát v různých cvičeních aspoň na dvě hvězdy.
+- Za první celý trénink dne je odměna: dětem bonbon, v dospělém režimu pivo.
+- Motivace: hvězdy, rozkvétající větve, odměny za trénink, vybarvování krajiny, 12 hudebníků, lampiony týdne, odznaky, osobní rekordy, minuty hraní.
 - Dílna: ladička ukulele, metronom, hmaty akordů, volné hraní. Zpěvník, Kapela s možností ztišit hudebníky, Pokrok, Nastavení.
 - Víc hráčů na jednom zařízení.
 - Vlastní písničky: ruční zápis tónů, akordů a slov, návrh not z hrajícího videa nebo zpěvu přes mikrofon, z nahrávky nebo videa v zařízení, import MusicXML, MXL, MIDI, ABC a MuseScore. Ve zpěvníku se hrají jako ostatní.
@@ -41,6 +44,8 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - [x] Ladička rozliší nízko, správně a vysoko, tóny aplikace ladí na 3 centy (`test/mikrofon.mjs`, `test/obsah.test.mjs`).
 - [x] Písně sedí do taktů, jdou zahrát na daný nástroj a všechny pokyny jsou namluvené (`test/obsah.test.mjs`).
 - [x] Písničku jde zapsat, opravit, otextovat, doplnit akordy, importovat, rozpoznat ze zvuku, zahrát a smazat (`node test/editor.mjs`, `test/navrh.test.mjs`).
+- [x] Trénink sestaví plán podle délky pauzy, neopustí nezvládnutou větev, jde přerušit a dohrát a skončí odměnou (`test/trenink.test.mjs`, `node test/trenink.mjs`).
+- [x] Každý druh cvičení i každá otázka z teorie jde dohrát (`node test/trenink.mjs cviceni`).
 - [x] Průvodkyně straka vítá, radí a komentuje hraní, každá její věta má nahrávku a jde vypnout (`node test/pruvodce.mjs`, `test/obsah.test.mjs`).
 - [x] Nahrávání v telefonu pokračuje po přepnutí do jiné aplikace a zvuk videa jde rozpoznat (`test/emulator.sh`).
 - [x] Aplikace na Androidu naběhne, hraje zvuk a slyší mikrofon (`test/emulator.sh`).
@@ -74,6 +79,10 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 28. 12. 2026: Zvuk videa hra jen poslouchá mikrofonem, z YouTube nic nestahuje, protože to jeho podmínky zakazují. Nahrávání je služba v popředí, aby video mohlo hrát na stejném telefonu.
 - 28. 12. 2026: Rozpoznání melodie je vlastní výpočet v `prepis.js`. Zkoušený model Basic Pitch nebyl na zpěvu lepší. Výsledek je vždy návrh k opravě.
 - 28. 12. 2026: Rozpoznané a importované písničky se samy posunou do polohy, kde má hra hmaty na oba nástroje.
+- 28. 12. 2026: Zvládnutá větev je podmínkou i pro dospělé, protože o to uživatel požádal. Vypnout to jde volbou Volný postup. Kapitoly, které měl hráč otevřené před zavedením tréninku, zůstaly otevřené.
+- 28. 12. 2026: Technika je zvládnutá po třech různých cvičeních aspoň na dvě hvězdy, aby nestačilo opakovat jedno. Opakování zvládnutého cvičení se nepočítá.
+- 28. 12. 2026: Další cvičení v tréninku se po třech sekundách spustí samo, aby ruce zůstaly na nástroji. Tlačítko Počkat to zastaví.
+- 28. 12. 2026: Odměna je nejvýš jedna denně a jen za plán dohraný až do konce. Druh určuje režim hráče.
 
 ## Později
 - Připojení přes MIDI, režim pro leváky, ladění s nízkým G.

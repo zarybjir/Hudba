@@ -58,7 +58,7 @@ export const robot = p => p.evaluate(() => {
   const cekani = new Map();
   const jednou = (k, ms) => { const t = performance.now(); if ((cekani.get(k) || 0) > t) return false; cekani.set(k, t + ms); return true; };
   const krok = () => {
-    if ($('.mapa')) return;
+    if ($('.mapa') || $('.treninkO')) return;
     const dal = $('.vrstva.je [data-r=ceka]') || $('.vrstva.je [data-a=dal]:not([hidden])') || $('.odmena .tl') || $('.podium .preskoc') || $('.ladeniO .preskoc');
     if (dal) { if (jednou('dal', 350)) dal.click(); return; }
     if ($('.skartami')) {
@@ -73,6 +73,8 @@ export const robot = p => p.evaluate(() => {
       $$('.uder:not(.pomlka):not(.ma)').forEach(u => { const l = u.getBoundingClientRect().left; if (x >= l && x - l < 26 && jednou('u' + Math.round(l), 700)) klep($('.bubnuj')); });
       return;
     }
+    if ($('.predel')) { if (jednou('predel', 300)) ($('.predel [data-r=hrat]') || $('.predel')).click(); return; }
+    if ($('.odpovedi')) { if ($('.odpovedi .ano') || !jednou('odpoved', 260)) return; const v = $('.odpovedi .tip') ? [$('.odpovedi .tip')] : $$('.odpovedi button:not(:disabled)'); v[Math.floor(Math.random() * v.length)]?.click(); return; }
     if ($('.sluch')) { if ($('.volba.ano') || !jednou('volba', 300)) return; const v = $$('.volba:not(.ne)'); v[Math.floor(Math.random() * v.length)]?.click(); return; }
     if ($('.brnkadlo')) { if (jednou('brnk', 260)) klep($('.brnkadlo'), 0.5); return; }
     if ($('.balon')) { if (jednou('balon', 420)) $($('.balon').classList.contains('malinky') ? '[data-s="0.15"]' : '[data-s="0.7"]')?.click(); return; }

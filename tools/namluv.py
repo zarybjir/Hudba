@@ -17,6 +17,7 @@ VYPIS = """
 const o = await import(process.argv[1] + '/js/obsah.js'), h = await import(process.argv[1] + '/js/hlas.js'), r = await import(process.argv[1] + '/js/reci.js'), t = new Map();
 for (const n in o.OSNOVA) for (const k of o.OSNOVA[n]) for (const l of k.lekce) (l.karty || []).forEach(c => t.set(c.t, 'karta'));
 [...Object.values(o.POKYNY), 'Nejdřív zahrát jeden tón běžnou silou.', 'Najít skupinu černých kláves, která se ukáže.'].forEach(x => t.set(x, 'karta')); r.vsechnyReci().forEach(x => t.set(x, 'rec'));
+for (const q of (await import(process.argv[1] + '/js/teorie.js')).OTAZKY) for (const x of [q.t, q.p]) t.has(x) || t.set(x, 'karta');
 console.log(JSON.stringify([...t].map(([x, d]) => [h.otisk(x), x, d])));
 """
 JMENA = dict(C='cé', D='dé', E='é', F='ef', G='gé', A='á', H='há', B='bé'); CISLA = ['nula', 'jedna', 'dva', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm']

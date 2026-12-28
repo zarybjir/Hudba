@@ -1,12 +1,15 @@
 """Převede vyrenderované PNG do aplikace jako WebP.  python vyvoz.py <krajiny> <loutky> <věci>  (vyžaduje Pillow)
 Jen vybrané loutky: python vyvoz.py --loutky <loutky>
+Jen vybrané věci: python vyvoz.py --veci <věci> vetev list0
 Loutkám přidá pod každý díl měkký stín a zapíše rozmístění dílů do js/loutky-data.js."""
 import sys, os, json, glob
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageFilter, ImageStat
 fronta = ThreadPoolExecutor(os.cpu_count()); hotove = []
 def uloz(i, kam, q): hotove.append(fronta.submit(i.save, kam, quality=q, method=4))
-G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../app/src/main/assets/web'); K, L, V = (None, sys.argv[2], None) if sys.argv[1] == '--loutky' else sys.argv[1:4]; M = 3; P = 7
+G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../app/src/main/assets/web')
+if sys.argv[1] == '--veci': [Image.open(f'{sys.argv[2]}/{j}.png').save(f'{G}/grafika/veci/{j}.webp', quality=86, method=4) for j in sys.argv[3:]]; sys.exit()
+K, L, V = (None, sys.argv[2], None) if sys.argv[1] == '--loutky' else sys.argv[1:4]; M = 3; P = 7
 if K:
     for f in glob.glob(K + '/*.png'): uloz(Image.open(f).convert('RGB').resize((1600, 900), Image.LANCZOS), f'{G}/grafika/sceny/{os.path.basename(f)[:-4]}.webp', 82)
     for f in glob.glob(V + '/*.png'): i = Image.open(f); 'zrno' in f or uloz(i, f'{G}/grafika/veci/{os.path.basename(f)[:-4]}.webp', 86)

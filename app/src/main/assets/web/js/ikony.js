@@ -21,4 +21,4 @@ const I = {
   zamek: s('<rect x="5" y="11" width="14" height="10" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), dolu: s('<path d="M12 4v15M6 13.500 12 20l6-6.500"/>'), nahoru: s('<path d="M12 20V5M6 10.500 12 4l6 6.500"/>'), plus: s('<path d="M12 5v14M5 12h14"/>'), stazeni: s('<path d="M12 3v11M7 10l5 5 5-5M4 20h16"/>'),
 };
 export const ikona = n => I[n] || '';
-export const IKONA_TYPU = { karty: 'ruka', ladeni: 'ladicka', ozvena: 'ozvena', rytmus: 'buben', sluch: 'ucho', najdi: 'lupa', pisen: 'nota', noty: 'noty', akord: 'akord', dynamika: 'hlas', prsty: 'ruka', artikulace: 'nota' };
+export const IKONA_TYPU = { karty: 'ruka', ladeni: 'ladicka', ozvena: 'ozvena', rytmus: 'buben', sluch: 'ucho', najdi: 'lupa', pisen: 'nota', noty: 'noty', akord: 'akord', dynamika: 'hlas', prsty: 'ruka', artikulace: 'nota', brnkani: 'uke', teorie: 'kniha' };

@@ -19,12 +19,14 @@ import { vytvorNastroj } from './nastroj.js';
 import { bus } from './util.js';
 import { pridat, editor } from './editor.js';
 import { kopie } from './navrh.js';
+import { trenink, popisPauzy, oslava } from './rutina.js';
+import { VSECHNY_TECHNIKY, TECHNIKY, CIL, uroven, vetev, pauza, zvladnuta } from './trenink.js';
 
 const app = () => $('#app');
 let uklid = [];
 /** Nejnižší tón nástroje, hlubší nálezy jsou jen souzvuk strun. */
 const DOLNI = { uke: 60, klavir: 21 };
-const JM = { uke: 'Ukulele', klavir: 'Klavír' };
+export const JM = { uke: 'Ukulele', klavir: 'Klavír' };
 export const aktualizace = { stav: 'neni', verze: '' };
 
 /** Vymění obrazovku. */
@@ -34,18 +36,20 @@ export const priOdchodu = f => { uklid.push(f); };
 export const lista = (t, x = '') => `<header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${t}</h1>${x}</header>`;
 export const pozadi = async (el, id, b = true) => { const c = $('.svet', el), o = await obrazSceny(id, b); if (!c.isConnected) return; const f = () => { const w = c.width = Math.min(1600, innerWidth * 1.5), v = c.height = w * innerHeight / innerWidth, k = Math.max(w / 1600, v / 900); c.getContext('2d').drawImage(o, (w - 1600 * k) / 2, (v - 900 * k) / 2, 1600 * k, 900 * k); }; f(); addEventListener('resize', f); uklid.push(() => removeEventListener('resize', f)); };
 export const klik = (el, fn) => { el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { papir(); fn(b.dataset.a, b, e); } }); };
-const HVEZDY = (n, z = 3) => `<span class="hv">${Array.from({ length: z }, (_, i) => `<i class="${i < n ? 'ma' : ''}">${ikona('hvezda')}</i>`).join('')}</span>`;
+export const HVEZDY = (n, z = 3) => `<span class="hv">${Array.from({ length: z }, (_, i) => `<i class="${i < n ? 'ma' : ''}">${ikona('hvezda')}</i>`).join('')}</span>`;
 
 // ── Úvod a nový hráč ─────────────────────────────────────
 export function uvod() {
   const e = obr(`<canvas class="svet"></canvas><div class="opona L"></div><div class="opona P"></div><div class="uvod"><h1 class="logo"><img src="grafika/veci/logo.webp" alt="Papírová kapela"></h1><div class="uvodnici">${['jezek', 'straka', 'liska'].map(x => loutka(x, { hraje: true })).join('')}</div><button class="tl hlavni obri" data-a="zacit">Vstoupit${ikona('dal')}</button></div>`, 'uvodni');
-  pozadi(e, 'jeviste'); klik(e, async () => { await spustZvuk(); $$('.opona', e).forEach(o => o.classList.add('pryc')); $('.uvod', e).classList.add('pryc'); await cekej(750); st.profil() ? domov(true) : novyHrac(true); });
+  pozadi(e, 'jeviste'); klik(e, async () => { await spustZvuk(); $$('.opona', e).forEach(o => o.classList.add('pryc')); $('.uvod', e).classList.add('pryc'); await cekej(750); vstup(); });
 }
+/** Po otevření i po změně hráče: rozehraný nebo dnešní trénink, jinak domov. */
+function vstup() { const p = st.profil(); if (!p) return novyHrac(true); if (Object.keys(p.hvezdy).length && !st.treninkDnes()) trenink(); else domov(true); }
 export function novyHrac(prvni = false) {
   const v = { jmeno: '', rezim: 'dite', nastroj: 'uke', tvar: 'liska' };
   const e = obr(`<canvas class="svet"></canvas>${prvni ? '' : lista('Nový hráč')}<form class="karta hrac"><div class="tvare">${Object.keys(LOUTKY).filter(k => k !== 'straka').map(k => `<button type="button" class="tvar ${k === v.tvar ? 'je' : ''}" data-a="t:${k}" aria-label="${LOUTKY[k].jmeno}">${loutka(k)}</button>`).join('')}</div>
     <div class="pole2"><label>Jméno hráče<input maxlength="14" autocomplete="off" placeholder="Jméno"></label>
-    <fieldset><legend>Pro koho</legend><button type="button" class="vyb je" data-a="r:dite"><b>Dítě</b><small>mluvené pokyny, volnější tempo</small></button><button type="button" class="vyb" data-a="r:dospely"><b>Dospělý</b><small>podrobnosti, noty, volný postup</small></button></fieldset>
+    <fieldset><legend>Pro koho</legend><button type="button" class="vyb je" data-a="r:dite"><b>Dítě</b><small>mluvené pokyny, volnější tempo</small></button><button type="button" class="vyb" data-a="r:dospely"><b>Dospělý</b><small>podrobnosti, noty, delší úkoly</small></button></fieldset>
     <fieldset><legend>Začít s nástrojem</legend><button type="button" class="vyb je" data-a="n:uke">${ikona('uke')}<b>Ukulele</b></button><button type="button" class="vyb" data-a="n:klavir">${ikona('klavir')}<b>Klavír</b></button></fieldset>
     <button type="submit" class="tl hlavni">Hotovo${ikona('dal')}</button></div></form>`, 'novy');
   pozadi(e, 'jeviste'); const z = $('.zpet', e); if (z) z.onclick = () => nastaveni(); else if (innerHeight > 520) vykoukni(RECI.novy); else if (mluvi()) rekni(RECI.novy); // na telefonu by zakryla formulář
@@ -60,25 +64,25 @@ function mikrofonDotaz() {
 // ── Domov ────────────────────────────────────────────────
 /** vitat: true přivítá podle situace, text ho rovnou řekne. */
 export function domov(vitat = false) {
-  const p = st.profil(); if (!p) return novyHrac(true); const n = p.nastroj, dal = st.dalsiLekce(n), k = dal && OSNOVA[n].find(x => x.id === dal.kapitola), ty = st.tyden(p), dnes = st.dnesni(n);
+  const p = st.profil(); if (!p) return novyHrac(true); const n = p.nastroj, dal = st.dalsiLekce(n), k = dal && OSNOVA[n].find(x => x.id === dal.kapitola), ty = st.tyden(p), hotT = st.treninkDnes(), roz = p.trenink?.[n], rozehrany = roz?.den === den() && roz.i > 0 && roz.i < roz.kroky.length, ve = OSNOVA[n][vetev(p, n)];
   const html = `<canvas class="svet"></canvas><div class="valanc">${ty.map((d, i) => `<span class="lampion ${d.sviti ? 'sviti' : ''} ${d.dnes ? 'dnes' : ''}" title="${['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'][i]}"><b>${['po', 'út', 'st', 'čt', 'pá', 'so', 'ne'][i]}</b></span>`).join('')}</div>
     <header class="domlista"><button class="hracBtn" data-a="hraci"><span>${loutka(p.tvar)}</span><b>${esc(p.jmeno)}</b></button><div class="mezera"></div><span class="pocitadloH">${ikona('hvezda')}<b>${st.hvezdCelkem(p)}</b></span><button class="kulate" data-a="nastaveni" aria-label="Nastavení">${ikona('nastaveni')}</button></header>
     <div class="domstred"><div class="svety">${['uke', 'klavir'].map(x => { const hot = OSNOVA[x].reduce((a, q) => a + st.hotovoVKapitole(q), 0), vse = OSNOVA[x].reduce((a, q) => a + q.lekce.length, 0); return `<button class="listek ${x} ${x === n ? 'je' : ''}" data-a="svet:${x}"><canvas data-s="${(st.dalsiLekce(x) ? OSNOVA[x].find(q => q.id === st.dalsiLekce(x).kapitola) : OSNOVA[x][5]).scena}"></canvas><span class="popis"><b>${JM[x]}</b><small>${hot} z ${vse} lekcí</small></span><i class="prouzek"><u style="width:${hot / vse * 100}%"></u></i></button>`; }).join('')}</div>
-    <div class="domhlavni">${dal ? `<button class="tl hlavni obri" data-a="dal">${ikona('hraj')}<span><b>${p.hvezdy && Object.keys(p.hvezdy).length ? 'Pokračovat' : 'Začít'}</b><small>${JM[n]}: ${dal.nazev}</small></span></button>` : `<button class="tl hlavni obri" data-a="kapela">${ikona('kapela')}<span><b>Všechny lekce hotové</b><small>Kapela čeká na pódiu</small></span></button>`}
-    ${dnes.length > 1 ? `<button class="dnes ${dnes[0].hotovo ? 'ma' : ''}" data-a="opak">${ikona(dnes[0].hotovo ? 'fajfka' : 'znovu')}<span><small>Zopakovat</small>${dnes[0].lekce.nazev}</span></button>` : ''}</div></div>
+    <div class="domhlavni"><button class="tl hlavni obri" data-a="trenink">${ikona('hraj')}<span><b>${rozehrany ? 'Dokončit trénink' : hotT ? 'Další trénink' : 'Dnešní trénink'}</b><small>${ve.nazev}, ${popisPauzy(pauza(p, den()))}</small></span></button>
+    ${dal ? `<button class="dnes" data-a="dal">${ikona('kniha')}<span><small>${Object.keys(p.hvezdy).length ? 'Další lekce' : 'První lekce'}</small>${dal.nazev}</span></button>` : `<button class="dnes" data-a="kapela">${ikona('kapela')}<span><small>Všechny lekce hotové</small>Kapela čeká na pódiu</span></button>`}</div></div>
     <div class="aktual" hidden></div>
     <button class="domstraka" data-a="rada" aria-label="Rada od straky">${loutka('straka', { tyc: true, hraje: true })}</button>
     <nav class="spodni">${[['zpevnik', 'kniha', 'Zpěvník'], ['kapela', 'kapela', 'Kapela'], ['dilna', 'dilna', 'Dílna'], ['pokrok', 'pokrok', 'Pokrok']].map(([a, i, t]) => `<button data-a="${a}">${ikona(i)}<b>${t}</b></button>`).join('')}</nav>`;
   const e = obr(html, 'domov');
   pozadi(e, 'jeviste'); $$('.listek canvas', e).forEach(async c => { const o = await obrazSceny(c.dataset.s, true); c.width = 480; c.height = 270; c.getContext('2d').drawImage(o, 0, 0, 480, 270); });
-  klik(e, a => { const [q, x] = a.split(':'); if (q === 'svet') { p.nastroj = x; st.uloz(); const d = st.dalsiLekce(x); mapa(x, d ? OSNOVA[x].findIndex(z => z.id === d.kapitola) : 0); } else if (q === 'rada') bublina($('.domstraka', e), rada(n), 'nadp', true); else if (q === 'dal') spustLekci(dal); else if (q === 'opak') spustLekci(dnes[0].lekce); else if (q === 'instaluj') window.Android?.instaluj?.(); else ({ zpevnik, kapela, dilna, pokrok, nastaveni, hraci })[q]?.(); });
+  klik(e, a => { const [q, x] = a.split(':'); if (q === 'svet') { p.nastroj = x; st.uloz(); const d = st.dalsiLekce(x); mapa(x, d ? OSNOVA[x].findIndex(z => z.id === d.kapitola) : 0); } else if (q === 'rada') bublina($('.domstraka', e), rada(n), 'nadp', true); else if (q === 'dal') st.kapitolaOtevrena(n, OSNOVA[n].indexOf(k)) ? spustLekci(dal) : trenink(); else if (q === 'trenink') trenink(); else if (q === 'instaluj') window.Android?.instaluj?.(); else ({ zpevnik, kapela, dilna, pokrok, nastaveni, hraci })[q]?.(); });
   ukazAktualizaci(); if (vitat) bublina($('.domstraka', e), vitat === true ? uvitani(p, new Date(), !dal) : vitat, 'nadp');
 }
 export const esc = s => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
 export function ukazAktualizaci() { const b = $('.aktual'); if (!b) return; if (aktualizace.stav === 'pripravena') { b.hidden = false; b.innerHTML = `<button data-a="instaluj">${ikona('stazeni')}<span>Nová verze ${esc(aktualizace.verze)} je připravená</span><b>Nainstalovat</b></button>`; } else b.hidden = true; }
 function hraci() {
   const e = obr(`<canvas class="svet"></canvas>${lista('Kdo hraje')}<div class="hraci">${st.stav().profily.map(p => `<button class="hracK ${p.id === st.profil()?.id ? 'je' : ''}" data-a="p:${p.id}">${loutka(p.tvar)}<b>${esc(p.jmeno)}</b><small>${ikona('hvezda')} ${st.hvezdCelkem(p)}</small></button>`).join('')}<button class="hracK novyH" data-a="novy">${ikona('plus')}<b>Nový hráč</b></button></div>`, 'vyberHr');
-  pozadi(e, 'jeviste'); vykoukni(RECI.hraci); $('.zpet', e).onclick = () => domov(); klik(e, a => { if (a === 'novy') return novyHrac(); st.stav().aktivni = a.slice(2); st.uloz(); domov(true); });
+  pozadi(e, 'jeviste'); vykoukni(RECI.hraci); $('.zpet', e).onclick = () => domov(); klik(e, a => { if (a === 'novy') return novyHrac(); st.stav().aktivni = a.slice(2); st.uloz(); vstup(); });
 }
 
 // ── Mapa kapitoly ────────────────────────────────────────
@@ -91,42 +95,50 @@ export function mapa(n, i, novaZast = null) {
     ${k.lekce.map((l, j) => { const hv = st.hvezdyLekce(l.id), o = otv && st.lekceOtevrena(k, j); return `<button class="zastavka ${hv ? 'hotova' : ''} ${j === nyni && o ? 'ted' : ''} ${l.koncert ? 'koncert' : ''}" style="left:${CESTA[j][0] * 100}%;top:${CESTA[j][1] * 100}%" data-a="l:${j}" ${o ? '' : 'disabled'}><span>${ikona(o ? (l.koncert ? 'opona' : IKONA_TYPU[l.typ]) : 'zamek')}</span>${HVEZDY(hv)}<b>${l.nazev.replace('Koncert: ', '')}</b></button>`; }).join('')}
     <div class="clen ${ma ? '' : 'cekajici'}">${loutka(k.clen, { sedy: !ma, hraje: ma })}</div><button class="poutnik" data-a="straka" aria-label="Straka vypráví" style="left:${CESTA[novaZast !== null ? Math.max(0, novaZast) : kde][0] * 100}%;top:${CESTA[novaZast !== null ? Math.max(0, novaZast) : kde][1] * 100}%">${loutka('straka')}</button>
     ${i ? `<button class="kulate sipka vlevo" data-a="k:${i - 1}" aria-label="Předchozí kapitola">${ikona('zpet')}</button>` : ''}${dalK ? `<button class="kulate sipka vpravo" data-a="k:${i + 1}" aria-label="Další kapitola">${ikona('dal')}</button>` : ''}
-    ${otv ? '' : '<div class="zavreno">Kapitola se otevře po dokončení předchozí.</div>'}`, 'mapa');
-  $('.zpet', e).onclick = () => domov(); klik(e, a => { const [q, x] = a.split(':'); if (q === 'k') mapa(n, +x); if (q === 'straka') povidej(true); if (q === 'l') spustLekci({ ...VSECHNY_LEKCE[k.lekce[+x].id] }); });
+    ${otv ? '' : '<button class="zavreno" data-a="trenink">Kapitola se otevře, až bude předchozí větev zvládnutá v tréninku.</button>'}`, 'mapa');
+  $('.zpet', e).onclick = () => domov(); klik(e, a => { const [q, x] = a.split(':'); if (q === 'trenink') { st.profil().nastroj = n; trenink(); } if (q === 'k') mapa(n, +x); if (q === 'straka') povidej(true); if (q === 'l') spustLekci({ ...VSECHNY_LEKCE[k.lekce[+x].id] }); });
   // Bublina míří do volného místa: vpravo od straky, v pravé půlce mapy vlevo.
   const stoji = novaZast === null ? kde : Math.min(6, nyni < 0 ? 6 : novaZast + 1), povidej = (vzdy, t = otv ? RECI.kapitola[k.id] : RECI.zavreno) => bublina($('.poutnik', e), t, stoji < 4 ? 'vpravo' : 'vlevo', vzdy);
   if (novaZast !== null) setTimeout(() => e.isConnected && povidej(false, cela ? RECI.kapitolaHotova : RECI.hotovo), 2000); else if (otv && mluvi() && poprve('k:' + k.id)) povidej(false); else if (!otv) povidej(false);
   const body = k.lekce.map((l, j) => ({ x: CESTA[j][0], y: CESTA[j][1], ma: st.hvezdyLekce(l.id) > 0, vse: false })).filter(b => b.ma), cela = hot === k.lekce.length, C = $('.svet', e);
   const nova = novaZast !== null ? body.find(b => b.x === CESTA[novaZast][0]) : null; if (cela) { const z = { x: 0.5, y: 0.6, vse: true }; malujSvet(C, k.scena, nova ? [...body, z] : [z], nova ? z : null); } else malujSvet(C, k.scena, body, nova);
   const naR = () => malujSvet(C, k.scena, cela ? [{ x: 0.5, y: 0.6, vse: true }] : body); addEventListener('resize', naR); uklid.push(() => removeEventListener('resize', naR));
-  if (nova) { const po = $('.poutnik', e), c = Math.min(6, nyni < 0 ? 6 : novaZast + 1); setTimeout(() => { po.classList.add('jde'); po.style.left = CESTA[c][0] * 100 + '%'; po.style.top = CESTA[c][1] * 100 + '%'; }, 900); if (cela && dalK) setTimeout(() => e.isConnected && e.append(h(`<div class="zavreno ma">Celá kapitola má barvy. Další: ${dalK.nazev}</div>`)), 1600); }
+  if (nova) { const po = $('.poutnik', e), c = Math.min(6, nyni < 0 ? 6 : novaZast + 1); setTimeout(() => { po.classList.add('jde'); po.style.left = CESTA[c][0] * 100 + '%'; po.style.top = CESTA[c][1] * 100 + '%'; }, 900); }
+  // Všechny lekce hotové, ale techniky ještě ne: dál vede cesta přes trénink.
+  if (cela) { const zb = zvladnuta(st.profil(), k) ? 0 : TECHNIKY[k.id].filter(q => uroven(st.profil(), q.id) < CIL).length; setTimeout(() => e.isConnected && (zb || nova && dalK) && e.append(h(zb ? `<button class="zavreno ma" data-a="trenink">${ikona('hraj')}Zbývá dopilovat ${sklon(zb, 'techniku', 'techniky', 'technik')}</button>` : `<div class="zavreno ma">Celá kapitola má barvy. Další: ${dalK.nazev}</div>`)), nova ? 1600 : 0); }
 }
 
 // ── Průběh lekce ─────────────────────────────────────────
 let spousti = false;
 /** Připraví zvuk a mikrofon před hraním. Vrací false, když už se jiná lekce spouští. */
-async function priprav() {
+export async function priprav() {
   if (spousti) return false; spousti = true;
   try { await spustZvuk(); if (st.stav().mikrofon && !mik.zapnuty && !await zapniMikrofon()) oznam(duvodMikrofonu() + ' Hraje se na obrazovce.'); } finally { spousti = false; }
   return true;
 }
 export function oznam(t) { $('.oznam')?.remove(); const o = h(`<div class="oznam">${t}</div>`); document.body.append(o); setTimeout(() => o.remove(), 5000); }
 const duvodMikrofonu = () => mik.stav === 'zakazany' ? 'Přístup k mikrofonu není povolený. Povolit ho lze v nastavení telefonu.' : mik.stav === 'chybi' ? 'Mikrofon nejde použít, možná ho používá jiná aplikace.' : '';
+/** Uklidí předchozí obrazovku a nastaví poslech pro nástroj. */
+export const zacni = n => { uklid.forEach(f => f()); uklid = []; mlc(); app().replaceChildren(); mik.dolni = DOLNI[n]; };
 export async function spustLekci(l) {
-  if (!await priprav()) return; uklid.forEach(f => f()); uklid = []; mlc(); app().replaceChildren(); const n = l.nastroj || VSECHNY_LEKCE[l.id].nastroj; l = { ...VSECHNY_LEKCE[l.id] };
-  const i = OSNOVA[n].findIndex(k => k.id === l.kapitola), k = OSNOVA[n][i], poradi = k.lekce.findIndex(x => x.id === l.id), cas0 = stopky(); st.profil().nastroj = n; mik.dolni = DOLNI[n];
-  const zpet = () => { st.pridejCas(cas0()); mapa(n, i); };
+  if (!await priprav()) return; const n = l.nastroj || VSECHNY_LEKCE[l.id].nastroj, i = OSNOVA[n].findIndex(k => k.id === VSECHNY_LEKCE[l.id].kapitola), poradi = OSNOVA[n][i].lekce.findIndex(x => x.id === l.id), byla = st.hvezdyLekce(l.id) > 0;
+  const o = await odehraj(l); if (o?.z.vetev) return oslava(o.z.vetev, n); mapa(n, i, !o || byla ? null : poradi);
+}
+/** Odehraje lekci i s koncertem a odměnou. Vrací hvězdy a zápis, nebo null po odchodu. */
+export async function odehraj(l, { dal = 'Vybarvit krajinu' } = {}) {
+  l = { ...VSECHNY_LEKCE[l.id] }; zacni(l.nastroj); const n = l.nastroj, k = OSNOVA[n].find(x => x.id === l.kapitola), cas0 = stopky(); st.profil().nastroj = n;
+  const zpet = () => { st.pridejCas(cas0()); return null; };
   if (await karty(app(), l, n) === null) return zpet();
   let hv = 3, presnost = null;
   if (l.typ === 'pisen') { const r = await new Hrani(app(), { pisen: l.pisen, nastroj: n, uprava: l.uprava, koncert: l.koncert, scena: k.scena, nadpis: l.nazev.replace('Koncert: ', '') }).slib; if (!r) return zpet(); hv = Math.max(1, r.hvezdy); presnost = r.presnost; st.zapisPisen(`${n}:${l.pisen}:${l.uprava || 'melodie'}`, r.hvezdy, presnost); }
   else if (l.typ !== 'karty') { hv = await AKTIVITY[l.typ](app(), l, n); if (hv === null) return zpet(); }
-  st.pridejCas(cas0()); const byla = st.hvezdyLekce(l.id) > 0, z = st.zapisLekci(l.id, hv);
+  st.pridejCas(cas0()); const z = st.zapisLekci(l.id, hv);
   if (l.koncert) await podium({ pisen: l.pisen, nastroj: n, uprava: l.uprava, novy: z.clen });
-  await odmena(l, hv, z); mapa(n, i, byla ? null : poradi);
+  await odmena(l, hv, z, dal); return { hv, z };
 }
-function odmena(l, hv, z) {
+function odmena(l, hv, z, dal) {
   return new Promise(r => {
-    const e = h(`<section class="obr odmena"><div class="paprsky"></div><div class="karta"><h2>${l.nazev.replace('Koncert: ', '')}</h2><div class="hvezdy">${[1, 2, 3].map(i => `<span class="${i <= hv ? 'ma' : ''}" style="--i:${i}">${ikona('hvezda')}</span>`).join('')}</div><div class="odznakyN">${z.odznaky.slice(0, 4).map(o => `<p class="odznak">${ikona('hvezda')}<span><b>${o.nazev}</b><small>${o.popis}</small></span></p>`).join('')}</div><button class="tl hlavni">Vybarvit krajinu${ikona('dal')}</button></div><div class="strakaV">${loutka('straka', { hraje: true })}</div></section>`);
+    const e = h(`<section class="obr odmena"><div class="paprsky"></div><div class="karta"><h2>${l.nazev.replace('Koncert: ', '')}</h2><div class="hvezdy">${[1, 2, 3].map(i => `<span class="${i <= hv ? 'ma' : ''}" style="--i:${i}">${ikona('hvezda')}</span>`).join('')}</div><div class="odznakyN">${z.odznaky.slice(0, 4).map(o => `<p class="odznak">${ikona('hvezda')}<span><b>${o.nazev}</b><small>${o.popis}</small></span></p>`).join('')}</div><button class="tl hlavni">${dal}${ikona('dal')}</button></div><div class="strakaV">${loutka('straka', { hraje: true })}</div></section>`);
     app().replaceChildren(e); cink(hv + 1); const rec = z.odznaky.length ? RECI.odznak : l.typ === 'pisen' ? null : RECI.hvezdy[hv]; if (rec) setTimeout(() => e.isConnected && bublina($('.strakaV', e), rec, 'nad'), 900);
     let hot = false; const k = () => { if (hot) return; hot = true; papir(); mlc(); e.remove(); r(); }; $('button', e).onclick = k;
   });
@@ -188,11 +200,13 @@ async function volne(n = st.profil().nastroj) {
 import { nazev as nazev2 } from './nauka.js';
 
 // ── Pokrok ───────────────────────────────────────────────
+const nazevRekordu = x => { const q = VSECHNY_LEKCE[x]; if (q) return q.nazev; const i = x.lastIndexOf('-'), t = VSECHNY_TECHNIKY[x.slice(0, i)]; return t ? `${t.nazev}: ${t.cv.find(c => c.id === x.slice(i + 1))?.nazev || ''}` : x; };
 export function pokrok() {
   const p = st.profil(), dny = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return { d, m: Math.round((p.dny[den(d)]?.s || 0) / 60) }; }), max = Math.max(10, ...dny.map(d => d.m)), rek = Object.entries(p.rekordy);
   const e = obr(`<canvas class="svet"></canvas>${lista('Pokrok', `<span class="stitek">${esc(p.jmeno)}</span>`)}<div class="pokrokM"><section class="karta"><h2>Minuty hraní</h2><div class="graf">${dny.map(q => `<div title="${q.d.getDate()}. ${q.d.getMonth() + 1}.: ${q.m} min"><i style="height:${q.m / max * 100}%">${q.m ? `<b>${q.m}</b>` : ''}</i><small>${q.d.getDate()}.</small></div>`).join('')}</div></section>
-    <section class="karta cislaP"><div><b>${st.hvezdCelkem(p)}</b><small>hvězd</small></div><div><b>${Object.keys(p.hvezdy).length}</b><small>z 84 lekcí</small></div><div><b>${Object.keys(p.pisne).length}</b><small>zahraných písní</small></div><div><b>${Math.round(st.minut(p))}</b><small>minut celkem</small></div></section>
-    ${rek.length ? `<section class="karta"><h2>Osobní rekordy</h2><ul class="rekordy">${rek.map(([k, v]) => { const [t, x] = k.split(':'); return `<li><span>${t === 'vymeny' ? 'Výměny ' + x.split(',').map(nazevAkordu).join(' – ') : VSECHNY_LEKCE[x]?.nazev || x}</span><b>${v}${t === 'vymeny' ? ' za minutu' : ' nalezených'}</b></li>`; }).join('')}</ul></section>` : ''}
+    <section class="karta cislaP"><div><b>${st.hvezdCelkem(p)}</b><small>hvězd</small></div><div><b>${Object.keys(p.hvezdy).length}</b><small>z 84 lekcí</small></div><div><b>${Object.keys(p.pisne).length}</b><small>zahraných písní</small></div><div><b>${Object.keys(VSECHNY_TECHNIKY).filter(x => uroven(p, x) >= CIL).length}</b><small>zvládnutých technik</small></div><div><b>${p.treninku || 0}</b><small>tréninků</small></div><div><b>${Math.round(st.minut(p))}</b><small>minut celkem</small></div></section>
+    ${rek.length ? `<section class="karta"><h2>Osobní rekordy</h2><ul class="rekordy">${rek.map(([k, v]) => { const [t, x] = k.split(':'); return `<li><span>${t === 'vymeny' ? 'Výměny ' + x.split(',').map(nazevAkordu).join(' – ') : nazevRekordu(x)}</span><b>${v}${t === 'vymeny' ? ' za minutu' : ' nalezených'}</b></li>`; }).join('')}</ul></section>` : ''}
+    ${st.odmeny() ? `<section class="karta siroka"><h2>Odměny za trénink</h2><div class="zasoba">${[['bonbon', 4, 'bonbon', 'bonbony', 'bonbonů'], ['pivo', 3, 'pivo', 'piva', 'piv']].filter(([c]) => st.odmeny(c)).map(([c, d, ...s]) => { const n = st.odmeny(c), u = Math.min(n, 14); return `<div>${Array.from({ length: u }, (_, i) => `<img src="grafika/veci/${c}${(n - u + i) % d + 1}.webp" alt="">`).join('')}<b>${sklon(n, ...s)}</b></div>`; }).join('')}</div></section>` : ''}
     <section class="karta siroka"><h2>Odznaky</h2><div class="odznaky">${st.ODZNAKY.map(o => `<div class="${p.odznaky.includes(o.id) ? 'ma' : ''}">${ikona('hvezda')}<b>${o.nazev}</b><small>${o.popis}</small></div>`).join('')}</div></section></div>`, 'pokrokO');
   pozadi(e, 'jeviste'); vykoukniPoprve('pokrok'); $('.zpet', e).onclick = () => domov();
 }
@@ -201,7 +215,7 @@ export function pokrok() {
 export function nastaveni() {
   const S = st.stav(), p = st.profil(), pre = (id, t, m, on) => `<label class="prep"><span><b>${t}</b><small>${m}</small></span><input type="checkbox" data-n="${id}" ${on ? 'checked' : ''}></label>`, v = window.Android?.verze?.() || 'webová';
   const e = obr(`<canvas class="svet"></canvas>${lista('Nastavení')}<div class="nastav"><section class="karta"><h2>Zvuk</h2><label class="prep"><span><b>Hlasitost</b></span><input type="range" min="0" max="100" value="${S.hlasitost * 100}" data-n="hlasitost"></label>${pre('hlas', 'Mluvené pokyny', 'Pokyny se čtou nahlas.', S.hlas)}${pre('pruvodce', 'Průvodkyně straka', 'Vítá, radí a komentuje hraní. Vypnuto: zůstanou jen pokyny.', S.pruvodce !== false)}${pre('mikrofon', 'Mikrofon', (S.mikrofon && duvodMikrofonu()) || 'Hra poslouchá skutečný nástroj. Zvuk se neukládá ani neposílá.', S.mikrofon)}${pre('sluchatka', 'Sluchátka', 'Kapela hraje i při hraní s mikrofonem. Bez sluchátek by rušila poslech.', S.sluchatka)}</section>
-    <section class="karta"><h2>Hráč ${esc(p.jmeno)}</h2>${pre('dospely', 'Dospělý režim', 'Podrobnější výklad, noty nad hrou, volný výběr kapitol.', p.rezim === 'dospely')}${pre('nazvy', 'České názvy tónů', 'H a B. Vypnuto: mezinárodní B a B♭.', S.nazvy === 'cz')}<div class="volby radek"><button class="tl" data-a="hraci">Změnit hráče</button><button class="tl" data-a="smaz">Smazat hráče</button></div></section>
+    <section class="karta"><h2>Hráč ${esc(p.jmeno)}</h2>${pre('dospely', 'Dospělý režim', 'Podrobnější výklad, noty nad hrou, lekce v libovolném pořadí, za trénink pivo místo bonbonu.', p.rezim === 'dospely')}${pre('volno', 'Volný postup', 'Otevřené jsou všechny kapitoly. Vypnuto: další se otevře po zvládnutí předchozí větve.', S.volno)}${pre('nazvy', 'České názvy tónů', 'H a B. Vypnuto: mezinárodní B a B♭.', S.nazvy === 'cz')}<div class="volby radek"><button class="tl" data-a="hraci">Změnit hráče</button><button class="tl" data-a="smaz">Smazat hráče</button></div></section>
     <section class="karta siroka"><h2>Verze ${esc(String(v))}</h2><p class="stavA">${popisAktualizace()}</p>${window.Android ? `<div class="volby radek"><button class="tl" data-a="over">Zkontrolovat aktualizace</button>${aktualizace.stav === 'pripravena' ? '<button class="tl hlavni" data-a="instaluj">Nainstalovat</button>' : ''}</div>` : ''}<details><summary>Zdroje a licence</summary><p>Vzorky klavíru: Salamander Grand Piano, Alexander Holm, CC BY 3.0. Hlas straky: Gemini TTS, Google. Písma: Bagel Fat One, Andika a Noto Music, SIL OFL 1.1. Přepisy lidových písní: Rusalka a MelodicaTrainer, CC0. Ilustrace a ostatní nástroje vznikly pro tuto aplikaci.</p></details></section></div>`, 'nastavO');
   pozadi(e, 'jeviste'); $('.zpet', e).onclick = () => domov();
   e.addEventListener('change', async x => { const i = x.target, k = i.dataset.n; if (!k) return; await spustZvuk(); if (k === 'hlasitost') { S.hlasitost = i.value / 100; nastavHlasitost(S.hlasitost); ton(p.nastroj, 60, cas(), 0.6); } else if (k === 'dospely') p.rezim = i.checked ? 'dospely' : 'dite'; else if (k === 'nazvy') { S.nazvy = i.checked ? 'cz' : 'en'; nastaveniNazvu.ceske = i.checked; } else if (k === 'mikrofon') { if (i.checked) { i.checked = S.mikrofon = await zapniMikrofon(); if (!i.checked) i.closest('.prep').querySelector('small').textContent = duvodMikrofonu(); } else { vypniMikrofon(); S.mikrofon = false; } } else S[k] = i.checked; st.uloz(); });

@@ -7,6 +7,9 @@ Hra, která učí hrát na ukulele a na klavír. Pro děti od 6 let i pro dospě
 2. Otevřít stažený soubor a povolit instalaci.
 3. Při prvním spuštění povolit mikrofon, aby hra slyšela nástroj.
 
+## Trénink
+Tlačítko Dnešní trénink sestaví plán podle toho, kdy vybraný hráč naposledy hrál: základy, techniky, teorie, nová lekce a písnička. Další kapitola se otevře, až je zvládnutá celá větev té předchozí. V nastavení to jde vypnout volbou Volný postup. Za celý trénink je jednou denně odměna, pro děti bonbon, v dospělém režimu pivo.
+
 ## Vlastní písničky
 Ve zpěvníku tlačítko Přidat nabízí čtyři cesty:
 - **Naťukat:** zápis tónů na klávesnici nebo hmatníku.
