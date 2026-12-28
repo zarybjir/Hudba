@@ -19,7 +19,9 @@ if (po) {
   over('úvod', await js(`return !!document.querySelector('.uvodni')`));
   await js(`document.querySelector('[data-a=zacit]').click()`); await spi(1500);
   over('nový hráč', await js(`document.querySelector('input').value = 'Anna'; document.querySelector('form').requestSubmit(); return !!document.querySelector('.dotaz')`));
-  await js(`document.querySelector('[data-a=ano]').click()`); await spi(3000);
+  await js(`document.querySelector('[data-a=ano]').click()`); const t0 = Date.now();
+  // Emulátor bez grafické karty otevírá mikrofon i několik sekund, čas se vypíše.
+  while (Date.now() - t0 < 15000 && !await js(`return !!document.querySelector('.domov')`)) await spi(250); console.log(`mikrofon a domov za ${Date.now() - t0} ms`); await spi(500);
   const z = await js(`const { mik } = await import('/js/mikrofon.js'), { kontext } = await import('/js/zvuk.js'); return { mik: mik.stav, zvuk: kontext().state, domov: !!document.querySelector('.domov'), px: innerWidth + 'x' + innerHeight, barvy: CSS.supports('color', 'color-mix(in srgb, red, blue)'), has: CSS.supports('selector(:has(a))') }`);
   over('mikrofon', z.mik === 'zapnuty', JSON.stringify(z)); over('zvuk běží', z.zvuk === 'running'); over('domov', z.domov); over('na šířku', +z.px.split('x')[0] > +z.px.split('x')[1], z.px);
   const o = await js(`const c = (await import('/js/zvuk.js')).kontext(), b = await c.decodeAudioData(await (await fetch('klavir/C4.ogg')).arrayBuffer()); return b.duration`); over('zvukové soubory', o > 1, o);

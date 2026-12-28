@@ -1,4 +1,5 @@
 // Mikrofon: z nahrávaného zvuku dělá události tónů, úderů a akordů. Zvuk neopouští zařízení.
+import { mlc } from './hlas.js';
 import { vyska, spektrum, vrcholy, zni, jeAkord, rms } from './dsp.js';
 import { kontext, zvuk, spustZvuk } from './zvuk.js';
 import { akordTridy, kmitocet } from './nauka.js';
@@ -16,7 +17,7 @@ export function zapniMikrofon() {
 }
 export const mikrofonSeZapina = () => !!cekani;
 async function otevri() {
-  await spustZvuk();
+  mlc(); await spustZvuk(); // na Androidu se mikrofon při znějící řeči otevírá pomalu
   try {
     proud = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch (e) { mik.stav = e.name === 'NotAllowedError' ? 'zakazany' : 'chybi'; return false; }
