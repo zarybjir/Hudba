@@ -31,6 +31,8 @@ export const aktualizace = { stav: 'neni', verze: '' };
 
 /** Vymění obrazovku. */
 export function obr(html, trida = '') { uklid.forEach(f => f()); uklid = []; $('.oznam')?.remove(); mlc(); ticho(); const e = h(`<section class="obr ${trida}">${html}</section>`); app().replaceChildren(e); return e; }
+/** Samotné tlačítko Zpět pro obrazovky bez záhlaví. */
+export const ZPET = `<header class="lista jenZpet"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button></header>`;
 /** Co se má stát při odchodu z obrazovky. */
 export const priOdchodu = f => { uklid.push(f); };
 export const lista = (t, x = '') => `<header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${t}</h1>${x}</header>`;
@@ -47,18 +49,18 @@ export function uvod() {
 function vstup() { const p = st.profil(); if (!p) return novyHrac(true); if (Object.keys(p.hvezdy).length && !st.treninkDnes()) trenink(); else domov(true); }
 export function novyHrac(prvni = false) {
   const v = { jmeno: '', rezim: 'dite', nastroj: 'uke', tvar: 'liska' };
-  const e = obr(`<canvas class="svet"></canvas>${prvni ? '' : lista('Nový hráč')}<form class="karta hrac"><div class="tvare">${Object.keys(LOUTKY).filter(k => k !== 'straka').map(k => `<button type="button" class="tvar ${k === v.tvar ? 'je' : ''}" data-a="t:${k}" aria-label="${LOUTKY[k].jmeno}">${loutka(k)}</button>`).join('')}</div>
+  const e = obr(`<canvas class="svet"></canvas>${lista('Nový hráč')}<form class="karta hrac"><div class="tvare">${Object.keys(LOUTKY).filter(k => k !== 'straka').map(k => `<button type="button" class="tvar ${k === v.tvar ? 'je' : ''}" data-a="t:${k}" aria-label="${LOUTKY[k].jmeno}">${loutka(k)}</button>`).join('')}</div>
     <div class="pole2"><label>Jméno hráče<input maxlength="14" autocomplete="off" placeholder="Jméno"></label>
     <fieldset><legend>Pro koho</legend><button type="button" class="vyb je" data-a="r:dite"><b>Dítě</b><small>mluvené pokyny, volnější tempo</small></button><button type="button" class="vyb" data-a="r:dospely"><b>Dospělý</b><small>podrobnosti, noty, delší úkoly</small></button></fieldset>
     <fieldset><legend>Začít s nástrojem</legend><button type="button" class="vyb je" data-a="n:uke">${ikona('uke')}<b>Ukulele</b></button><button type="button" class="vyb" data-a="n:klavir">${ikona('klavir')}<b>Klavír</b></button></fieldset>
     <button type="submit" class="tl hlavni">Hotovo${ikona('dal')}</button></div></form>`, 'novy');
-  pozadi(e, 'jeviste'); const z = $('.zpet', e); if (z) z.onclick = () => nastaveni(); else if (innerHeight > 520) vykoukni(RECI.novy); else if (mluvi()) rekni(RECI.novy); // na telefonu by zakryla formulář
+  pozadi(e, 'jeviste'); const z = $('.zpet', e); z.onclick = () => prvni ? uvod() : nastaveni(); if (!prvni) { /* jen při prvním spuštění */ } else if (innerHeight > 520) vykoukni(RECI.novy); else if (mluvi()) rekni(RECI.novy); // na telefonu by zakryla formulář
   klik(e, (a, b) => { const [k, x] = a.split(':'); if (!x) return; const g = { t: 'tvar', r: 'rezim', n: 'nastroj' }[k]; v[g] = x; $$(k === 't' ? '.tvar' : 'button', k === 't' ? e : b.parentElement).forEach(q => q.classList.toggle('je', q === b)); });
   $('form', e).onsubmit = async ev => { ev.preventDefault(); v.jmeno = $('input', e).value.trim() || LOUTKY[v.tvar].jmeno; st.novyProfil(v.jmeno, v.rezim, v.nastroj, v.tvar); if (mik.zapnuty || !prvni) return domov(); mikrofonDotaz(); };
 }
 function mikrofonDotaz() {
-  const e = obr(`<canvas class="svet"></canvas><div class="karta dotaz"><div class="velkaIk">${ikona('mikrofon')}</div><h2>Hra poslouchá skutečný nástroj</h2><p>Mikrofon pozná, který tón nebo akord zazněl. Zvuk se zpracuje jen v zařízení, nikam se neposílá ani neukládá.</p><div class="volby radek"><button class="tl" data-a="ne">Zatím bez mikrofonu</button><button class="tl hlavni" data-a="ano">Povolit mikrofon</button></div></div>`, 'stred');
-  pozadi(e, 'jeviste'); vykoukni(RECI.mikrofon); klik(e, async a => { if (e.dataset.ceka) return; e.dataset.ceka = 1; $$('button', e).forEach(b => { b.disabled = true; }); if (a === 'ano') { const ok = await zapniMikrofon(); st.stav().mikrofon = ok; st.uloz(); } else { st.stav().mikrofon = false; st.uloz(); } domov(POKYNY.vitej); });
+  const e = obr(`<canvas class="svet"></canvas>${ZPET}<div class="karta dotaz"><div class="velkaIk">${ikona('mikrofon')}</div><h2>Hra poslouchá skutečný nástroj</h2><p>Mikrofon pozná, který tón nebo akord zazněl. Zvuk se zpracuje jen v zařízení, nikam se neposílá ani neukládá.</p><div class="volby radek"><button class="tl" data-a="ne">Zatím bez mikrofonu</button><button class="tl hlavni" data-a="ano">Povolit mikrofon</button></div></div>`, 'stred');
+  pozadi(e, 'jeviste'); if (innerHeight > 520) vykoukni(RECI.mikrofon); else if (mluvi()) rekni(RECI.mikrofon); $('.zpet', e).onclick = () => $('[data-a=ne]', e).click(); klik(e, async a => { if (e.dataset.ceka) return; e.dataset.ceka = 1; $$('button', e).forEach(b => { b.disabled = true; }); if (a === 'ano') { const ok = await zapniMikrofon(); st.stav().mikrofon = ok; st.uloz(); } else { st.stav().mikrofon = false; st.uloz(); } domov(POKYNY.vitej); });
 }
 
 // ── Domov ────────────────────────────────────────────────
@@ -129,18 +131,19 @@ export async function odehraj(l, { dal = 'Vybarvit krajinu' } = {}) {
   l = { ...VSECHNY_LEKCE[l.id] }; zacni(l.nastroj); const n = l.nastroj, k = OSNOVA[n].find(x => x.id === l.kapitola), cas0 = stopky(); st.profil().nastroj = n;
   const zpet = () => { st.pridejCas(cas0()); return null; };
   if (await karty(app(), l, n) === null) return zpet();
-  let hv = 3, presnost = null;
-  if (l.typ === 'pisen') { const r = await new Hrani(app(), { pisen: l.pisen, nastroj: n, uprava: l.uprava, koncert: l.koncert, scena: k.scena, nadpis: l.nazev.replace('Koncert: ', '') }).slib; if (!r) return zpet(); hv = Math.max(1, r.hvezdy); presnost = r.presnost; st.zapisPisen(`${n}:${l.pisen}:${l.uprava || 'melodie'}`, r.hvezdy, presnost); }
+  let hv = 3, presnost = null, odchod = false;
+  if (l.typ === 'pisen') { const r = await new Hrani(app(), { pisen: l.pisen, nastroj: n, uprava: l.uprava, koncert: l.koncert, scena: k.scena, nadpis: l.nazev.replace('Koncert: ', '') }).slib; if (!r) return zpet(); hv = Math.max(1, r.hvezdy); presnost = r.presnost; odchod = !!r.odchod; st.zapisPisen(`${n}:${l.pisen}:${l.uprava || 'melodie'}`, r.hvezdy, presnost); }
   else if (l.typ !== 'karty') { hv = await AKTIVITY[l.typ](app(), l, n); if (hv === null) return zpet(); }
   st.pridejCas(cas0()); const z = st.zapisLekci(l.id, hv);
-  if (l.koncert) await podium({ pisen: l.pisen, nastroj: n, uprava: l.uprava, novy: z.clen });
-  await odmena(l, hv, z, dal); return { hv, z };
+  if (l.koncert && !odchod) odchod = await podium({ pisen: l.pisen, nastroj: n, uprava: l.uprava, novy: z.clen });
+  if (!odchod) odchod = await odmena(l, hv, z, dal); return { hv, z, odchod };
 }
+/** Vrací true, když se odchází tlačítkem Zpět. */
 function odmena(l, hv, z, dal) {
   return new Promise(r => {
-    const e = h(`<section class="obr odmena"><div class="paprsky"></div><div class="karta"><h2>${l.nazev.replace('Koncert: ', '')}</h2><div class="hvezdy">${[1, 2, 3].map(i => `<span class="${i <= hv ? 'ma' : ''}" style="--i:${i}">${ikona('hvezda')}</span>`).join('')}</div><div class="odznakyN">${z.odznaky.slice(0, 4).map(o => `<p class="odznak">${ikona('hvezda')}<span><b>${o.nazev}</b><small>${o.popis}</small></span></p>`).join('')}</div><button class="tl hlavni">${dal}${ikona('dal')}</button></div><div class="strakaV">${loutka('straka', { hraje: true })}</div></section>`);
+    const e = h(`<section class="obr odmena"><div class="paprsky"></div>${ZPET}<div class="karta"><h2>${l.nazev.replace('Koncert: ', '')}</h2><div class="hvezdy">${[1, 2, 3].map(i => `<span class="${i <= hv ? 'ma' : ''}" style="--i:${i}">${ikona('hvezda')}</span>`).join('')}</div><div class="odznakyN">${z.odznaky.slice(0, 4).map(o => `<p class="odznak">${ikona('hvezda')}<span><b>${o.nazev}</b><small>${o.popis}</small></span></p>`).join('')}</div><button class="tl hlavni">${dal}${ikona('dal')}</button></div><div class="strakaV">${loutka('straka', { hraje: true })}</div></section>`);
     app().replaceChildren(e); cink(hv + 1); const rec = z.odznaky.length ? RECI.odznak : l.typ === 'pisen' ? null : RECI.hvezdy[hv]; if (rec) setTimeout(() => e.isConnected && bublina($('.strakaV', e), rec, 'nad'), 900);
-    let hot = false; const k = () => { if (hot) return; hot = true; papir(); mlc(); e.remove(); r(); }; $('button', e).onclick = k;
+    let hot = false; const k = pryc => { if (hot) return; hot = true; papir(); mlc(); e.remove(); r(pryc); }; $('.karta .tl', e).onclick = () => k(false); $('.zpet', e).onclick = () => k(true);
   });
 }
 
@@ -148,8 +151,8 @@ function odmena(l, hv, z, dal) {
 function rozestav(cl) { const N = cl.length, zad = Math.ceil(N / 2), out = []; cl.forEach((c, i) => { const vz = N > 5 && i < zad, vr = N > 5 ? (vz ? zad : N - zad) : N, j = N > 5 && !vz ? i - zad : i; out.push({ c, x: 50 + (j - (vr - 1) / 2) * Math.min(17, 76 / vr) + (vz ? 3 : 0), z: vz ? 0 : 1 }); }); return out; }
 function podium({ pisen, nastroj, uprava, novy = null }) {
   return new Promise(async r => {
-    const cl = st.profil().clenove, p = dejPisen(pisen, nastroj), e = h(`<section class="obr podium"><canvas class="svet"></canvas><div class="reflektory"><i></i><i></i><i></i></div><div class="scenaP">${rozestav(cl).map(q => `<div class="hudebnik z${q.z} ${q.c === novy ? 'novacek' : ''}" style="left:${q.x}%" data-c="${q.c}">${loutka(q.c)}</div>`).join('')}<div class="dirigent">${loutka('straka')}</div></div><div class="opona L"></div><div class="opona P"></div><div class="plakat"><h2>${p.nazev}</h2></div><button class="tl preskoc">Pokračovat${ikona('dal')}</button></section>`);
-    app().replaceChildren(e); pozadi(e, 'jeviste').catch(() => {}); let ko = false, b = null; const konec = () => { if (ko) return; ko = true; mlc(); b?.stop(); ticho(); e.remove(); r(); }; $('.preskoc', e).onclick = konec;
+    const cl = st.profil().clenove, p = dejPisen(pisen, nastroj), e = h(`<section class="obr podium"><canvas class="svet"></canvas><div class="reflektory"><i></i><i></i><i></i></div><div class="scenaP">${rozestav(cl).map(q => `<div class="hudebnik z${q.z} ${q.c === novy ? 'novacek' : ''}" style="left:${q.x}%" data-c="${q.c}">${loutka(q.c)}</div>`).join('')}<div class="dirigent">${loutka('straka')}</div></div><div class="opona L"></div><div class="opona P"></div><div class="plakat"><h2>${p.nazev}</h2></div>${ZPET}<button class="tl preskoc">Pokračovat${ikona('dal')}</button></section>`);
+    app().replaceChildren(e); pozadi(e, 'jeviste').catch(() => {}); let ko = false, b = null; const konec = (pryc = false) => { if (ko) return; ko = true; mlc(); b?.stop(); ticho(); e.remove(); r(pryc); }; $('.preskoc', e).onclick = () => konec(); $('.zpet', e).onclick = () => konec(true);
     await cekej(300); $$('.opona', e).forEach(x => x.classList.add('pryc')); await cekej(900); if (ko) return;
     if (novy) { fanfara(); const N = $('.novacek', e); N.classList.add('spadl'); $('.plakat', e).innerHTML = `<h2>${LOUTKY[novy].jmeno}</h2><p>nástroj: ${LOUTKY[novy].nastroj}</p>`; await cekej(1300); if (ko) return; await Promise.all([cekej(1500), bublina($('.dirigent', e), RECI.prisel[novy], 'nad')]); if (ko) return; $('.plakat', e).innerHTML = `<h2>${p.nazev}</h2>`; }
     e.style.setProperty('--doba', 60 / p.bpm + 's'); $$('.loutka', e).forEach(x => x.classList.add('hraje')); e.classList.add('hrajeK');

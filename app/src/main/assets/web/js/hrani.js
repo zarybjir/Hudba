@@ -51,7 +51,8 @@ export class Hrani {
     kam.append(this.el);
     this.c = $('.draha canvas', this.el); this.x = this.c.getContext('2d'); this.papirky = []; this.slib = new Promise(r => { this.vyres = r; });
     this.postavNastroj(); this.odhlas = [bus.na('ton', e => this.naTon(e)), bus.na('akord', e => this.naAkord(e))];
-    $('.zpet', this.el).onclick = () => this.konec(null); $('.pauza', this.el).onclick = () => this.panelStart(true);
+    $('.zpet', this.el).onclick = () => this.konec(this.nej ? { hvezdy: this.nej, presnost: this.nejP, rezim: this.rezim, odchod: true } : null); // získané hvězdy odchodem nezmizí
+    $('.pauza', this.el).onclick = () => this.panelStart(true);
     $('.noty', this.el).onclick = () => { this.ukazNoty = !this.ukazNoty; this.el.classList.toggle('snotami', this.ukazNoty); this.rozmer(); this._takt = -1; };
     this.el.classList.toggle('snotami', this.ukazNoty);
     this.rozmer(); this.naRozmer = () => this.rozmer(); addEventListener('resize', this.naRozmer); this.hlidac = new ResizeObserver(this.naRozmer); this.hlidac.observe($('.draha', this.el));

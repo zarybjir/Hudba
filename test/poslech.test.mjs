@@ -21,3 +21,13 @@ for (const [id, n] of [['vlny', 'uke'], ['buchty', 'klavir']]) test(`melodie ${i
 test('šum a brum místnosti nejsou tóny ani údery', async () => {
   for (const [s, brum] of [[0.0003, 0], [0.002, 0], [0.01, 0], [0.0003, 0.001], [0.001, 0.004]]) { const x = sum(new Float32Array(SR * 8), s); for (let i = 0; i < x.length; i++) x[i] += brum * Math.sin(2 * Math.PI * 100 * i / SR); const v = await poslech(x); assert.equal(v.tony.length + v.udery.length, 0, `šum ${s}, brum ${brum}: ${v.tony.length} tónů, ${v.udery.length} úderů`); }
 });
+test('doznívající tón ani zavadění o strunu se nepočítá jako nově zahraný tón', async () => {
+  // Struny doznívají přes sebe, stejný tón jde několikrát po sobě a mezi tóny se lehce zavadí o jinou strunu.
+  const M = [[0, 60], [0, 60], [1, 64], [1, 64], [1, 64], [2, 69], [0, 62], [0, 62], [3, 67], [3, 67], [2, 71], [2, 71], [0, 60], [1, 65], [1, 65], [3, 67]], VOL = [60, 64, 69, 67];
+  let sem = 5; const nah = () => (sem = (sem * 16807) % 2147483647) / 2147483647; let c = 1; const T = M.map(([s, m]) => ({ t: c += 0.55 + nah() * 0.2, s, m, z: 0.25 })), Z = T.map((q, i) => ({ t: q.t + 0.33, s: (q.s + 1 + i % 3) % 4, z: 0.035 })).map(q => ({ ...q, m: VOL[q.s] }));
+  const x = new Float32Array(Math.round((c + 1.5) * SR)), V = [...T, ...Z].sort((a, b) => a.t - b.t);
+  V.forEach((q, i) => { const d = new Float32Array(SR * 3), o = Math.round(q.t * SR), dal = V.slice(i + 1).find(r => r.s === q.s), kon = dal ? Math.round((dal.t - 0.012) * SR) - o : 1e9; struna(d, SR, kmitocet(q.m), { jas: 0.5, utlum: 0.998, misto: 0.2 }); for (let k = 0; k < d.length && o + k < x.length; k++) x[o + k] += d[k] * q.z * (k > kon ? Math.exp(-(k - kon) / 240) : 1); });
+  // Čeká se vždy na první ještě nepoznaný tón. Tón poznaný dřív, než ho hráč zahrál, je předčasný.
+  let i = 0, drive = 0, cas = 0; const o = bus.na('ton', e => { if (e.m !== T[i]?.m) return; if (cas < T[i].t) drive++; else i++; });
+  await poslech(sum(x, 0.001), t => { cas = t; return T[i] ? { tony: [T[i].m] } : null; }); o(); assert.equal(drive, 0, `předčasně ${drive}`); assert.equal(i, T.length, `poznáno ${i} z ${T.length}`);
+});

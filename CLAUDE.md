@@ -5,6 +5,7 @@
 - Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
 - Průvodkyně straka: `node test/pruvodce.mjs [šířkaxvýška]`
 - Ovládání a displeje: `node test/ovladani.mjs`
+- Tlačítko Zpět na každé obrazovce: `node test/zpet.mjs [složka pro snímky]`. Nová obrazovka bez záhlaví dostane `ZPET` z `obrazovky.js`.
 - Trénink: `node test/trenink.mjs` (dva tréninky a otevření další větve, asi 2 minuty), `node test/trenink.mjs cviceni u3 k5-rozklady` odehraje všechny druhy cvičení daných větví nebo technik
 - Lekce dotykem: `node test/lekce.mjs u1 k3-7` (bez parametrů všech 84, asi 5 minut)
 - Namluvení nových vět: `python3 tools/namluv.py` (Gemini TTS, bezplatná vrstva má 10 žádostí denně na model; `--plan` vypíše dávky, zbytek je v hlavičce skriptu)
@@ -25,6 +26,7 @@
 - Jen jedna loutka přerenderovaná: `loutky.py o.json L straka`, potom `vyvoz.py --loutky L`.
 - Po změně textu karty, pokynu nebo věty straky se musí znovu namluvit, jinak selže test. Soubor hlasu se jmenuje podle otisku textu (`hlas.js: otisk`).
 - V datech jsou názvy tónů mezinárodní (B, Bb), na obrazovce české (H, B). Převod dělá jen `nauka.js: nazev`.
+- Mikrofon posílá `ton` a `akord` jen pro nově zahraný zvuk (`posud` v `mikrofon.js`, `novyTon` v `dsp.js`). Na `currentTime` se tam nedá spolehnout, posun mezi snímky se hledá shodou vzorků.
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
 - Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.

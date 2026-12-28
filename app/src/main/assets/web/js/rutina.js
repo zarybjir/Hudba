@@ -3,7 +3,7 @@ import { stopky, h, $, cekej, sklon, vazba } from './util.js';
 import { OSNOVA } from './obsah.js';
 import { TECHNIKY, VSECHNY_TECHNIKY, CIL, uroven, odemcena, vetev, vseZvladnuto, minut, druhy, sestav } from './trenink.js';
 import * as st from './stav.js';
-import { obr, lista, pozadi, klik, domov, mapa, priprav, odehraj, zacni, JM, HVEZDY } from './obrazovky.js';
+import { ZPET, obr, lista, pozadi, klik, domov, mapa, priprav, odehraj, zacni, JM, HVEZDY } from './obrazovky.js';
 import { loutka } from './loutky.js';
 import { ikona, IKONA_TYPU } from './ikony.js';
 import { cink, fanfara, papir } from './zvuk.js';
@@ -45,11 +45,11 @@ export function trenink(mluv = true, znovu = false) {
 /** Odehraje jeden krok. Vrací hvězdy a růst listu, nebo null po odchodu. */
 async function odehrajKrok(kr, n) {
   const l = { ...kr.l }; zacni(n);
-  if (kr.cast === 'lekce') { const o = await odehraj(l, { dal: 'Pokračovat' }); return o && { odznaky: [], hv: o.hv, vetev: o.z.vetev, lekce: true }; }
-  const cas = stopky(); let hv;
-  if (l.typ === 'pisen') { const r = await new Hrani(app(), { pisen: l.pisen, nastroj: n, uprava: l.uprava, scena: OSNOVA[n].find(k => k.id === l.vetev).scena }).slib; if (r) { hv = Math.max(1, r.hvezdy); st.zapisPisen(kr.klic, r.hvezdy, r.presnost); } }
+  if (kr.cast === 'lekce') { const o = await odehraj(l, { dal: 'Pokračovat' }); return o && { odznaky: [], hv: o.hv, vetev: o.z.vetev, lekce: true, odchod: o.odchod }; }
+  const cas = stopky(); let hv, odchod = false;
+  if (l.typ === 'pisen') { const r = await new Hrani(app(), { pisen: l.pisen, nastroj: n, uprava: l.uprava, scena: OSNOVA[n].find(k => k.id === l.vetev).scena }).slib; if (r) { odchod = !!r.odchod; hv = Math.max(1, r.hvezdy); st.zapisPisen(kr.klic, r.hvezdy, r.presnost); } }
   else hv = await AKTIVITY[l.typ](app(), l, n);
-  st.pridejCas(cas()); if (!hv) return null; return { hv, ...st.zapisKrok(kr, hv) };
+  st.pridejCas(cas()); if (!hv) return null; return { hv, ...st.zapisKrok(kr, hv), odchod };
 }
 /** Celý trénink od místa, kde skončil. */
 async function hraj(t) {
@@ -58,25 +58,26 @@ async function hraj(t) {
     const kr = t.kroky[t.i]; if (!await predel(t, kr, posl, kr.cast !== cast)) return trenink(false); cast = kr.cast;
     posl = await odehrajKrok(kr, n); if (!posl) return trenink(false);
     posl.kr = kr; if (posl.po > posl.pred) rust[kr.tech] = 1; vet ||= posl.vetev; odz.push(...(posl.odznaky || []), ...st.posunTrenink(t));
+    if (posl.odchod && t.i < t.kroky.length) return posl.vetev ? oslava(posl.vetev, n) : trenink(false); // krok se započítal, dál se teď nejde
   }
   zaver(t, { rust, vetev: vet, posl, odz }, true);
 }
 /** Klepnutí na list: jedno cvičení té techniky mimo plán. */
 async function jedno(id) {
   if (!await priprav()) return; const p = st.profil(), q = VSECHNY_TECHNIKY[id], cv = druhy(p, q, 1)[0], kr = { cast: 'technika', tech: id, cv: cv.id, l: sestav(p, q, cv) };
-  const v = await odehrajKrok(kr, q.nastroj); if (!v) return trenink(false); await vysledek({ ...v, kr }); if (v.vetev) return oslava(v.vetev, q.nastroj); trenink(false);
+  const v = await odehrajKrok(kr, q.nastroj); if (!v) return trenink(false); if (!v.odchod) await vysledek({ ...v, kr }); if (v.vetev) return oslava(v.vetev, q.nastroj); trenink(false);
 }
 
 const listek = (u, x = '') => `<div class="listV ${x}"><img src="grafika/veci/list${u}.webp" alt=""></div>`;
-/** Kartička s výsledkem cvičení: hvězdy a list. Klepnutím se přeskočí. */
+/** Kartička s výsledkem cvičení: hvězdy a list. Klepnutím se přeskočí. Vrací true po klepnutí na Zpět. */
 function vysledek(v) {
-  const q = v.kr.tech && VSECHNY_TECHNIKY[v.kr.tech]; if (!q) return Promise.resolve(); const roste = v.po > v.pred, e = h(`<section class="obr predel"><div class="karta vysl"><div class="listy">${listek(v.pred, roste ? 'stary' : '')}${roste ? listek(v.po, 'novy') : ''}</div><div><small>${q.nazev}</small><h2>${v.kr.l.nazev}</h2><div class="hvezdy">${HVEZDY(v.hv)}</div><p>${roste ? (v.po >= CIL ? 'Technika je zvládnutá.' : `Povedlo se ${v.po} ze ${CIL} různých cvičení.`) : v.hv < 2 ? 'List poroste od dvou hvězd.' : v.po >= CIL ? 'Technika je zvládnutá, tohle bylo opakování.' : 'Tohle cvičení už se povedlo dřív.'}</p></div></div><div class="strakaV">${loutka('straka', { hraje: roste })}</div></section>`);
+  const q = v.kr.tech && VSECHNY_TECHNIKY[v.kr.tech]; if (!q) return Promise.resolve(); const roste = v.po > v.pred, e = h(`<section class="obr predel">${ZPET}<div class="karta vysl"><div class="listy">${listek(v.pred, roste ? 'stary' : '')}${roste ? listek(v.po, 'novy') : ''}</div><div><small>${q.nazev}</small><h2>${v.kr.l.nazev}</h2><div class="hvezdy">${HVEZDY(v.hv)}</div><p>${roste ? (v.po >= CIL ? 'Technika je zvládnutá.' : `Povedlo se ${v.po} ze ${CIL} různých cvičení.`) : v.hv < 2 ? 'List poroste od dvou hvězd.' : v.po >= CIL ? 'Technika je zvládnutá, tohle bylo opakování.' : 'Tohle cvičení už se povedlo dřív.'}</p></div></div><div class="strakaV">${loutka('straka', { hraje: roste })}</div></section>`);
   app().replaceChildren(e); if (roste) setTimeout(() => cink(v.po + 1), 500); const rec = roste ? (v.po >= CIL ? RECI.kvet : v.po === 1 || Math.random() < 0.4 ? RECI.list : null) : v.hv < 2 ? RECI.jeste : null;
-  return new Promise(r => { let hot = false; const k = () => { if (hot) return; hot = true; mlc(); r(); }; e.onclick = k; (async () => { const c = cekej(2300); await cekej(600); if (rec && !hot) await bublina($('.strakaV', e), rec, 'nad'); await c; k(); })(); });
+  return new Promise(r => { let hot = false; const k = pryc => { if (hot) return; hot = true; mlc(); r(pryc); }; e.onclick = x => k(!!x.target.closest('.zpet')); (async () => { const c = cekej(2300); await cekej(600); if (rec && !hot) await bublina($('.strakaV', e), rec, 'nad'); await c; k(false); })(); });
 }
 /** Přechod na další krok. Sám se spustí, aby ruce mohly zůstat na nástroji. Vrací false po odchodu. */
 async function predel(t, kr, posl, novaCast) {
-  if (posl?.kr) await vysledek(posl);
+  if (posl?.kr && await vysledek(posl)) return false;
   const q = kr.tech && VSECHNY_TECHNIKY[kr.tech], [jm, ik] = CASTI[kr.cast];
   const e = h(`<section class="obr predel"><header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><div class="cestaT">${t.kroky.map((x, i) => `<i class="${i < t.i ? 'ma' : i === t.i ? 'ted' : ''}">${ikona(CASTI[x.cast][1])}</i>`).join('')}</div></header>
     <div class="karta dalsiT c-${kr.cast}"><span class="pecet">${ikona(q ? q.ikona : IKONA_TYPU[kr.l.typ] || ik)}</span><small>${jm}${q && q.nazev !== jm ? ' · ' + q.nazev : ''}</small><h2>${vazba(kr.l.nazev.replace('Koncert: ', ''))}</h2><div class="volby radek"><button class="tl" data-r="cekat">${ikona('pauza')}Počkat</button><button class="tl hlavni" data-r="hrat"><i class="odpocet"></i>${ikona('hraj')}<b>Hrát</b></button></div></div><div class="strakaV">${loutka('straka')}</div></section>`);
@@ -91,7 +92,7 @@ async function predel(t, kr, posl, novaCast) {
 const druhOdmeny = o => o.replace(/\d+$/, ''), JMENO_ODMENY = { bonbon: 'Bonbon', pivo: 'Pivo' }, SKLON_ODMENY = { bonbon: ['bonbon', 'bonbony', 'bonbonů'], pivo: ['pivo', 'piva', 'piv'] };
 /** Odměna za celý trénink. Klepnutím se přeskočí. */
 function odmena(o) {
-  const c = druhOdmeny(o), e = h(`<section class="obr predel odmenaO"><div class="paprsky"></div><img class="odmenaV" src="grafika/veci/${o}.webp" alt=""><h2>${JMENO_ODMENY[c]} za poctivý trénink</h2><p>${ikona('fajfka')}V zásobě: ${sklon(st.odmeny(c), ...SKLON_ODMENY[c])}</p><div class="strakaV">${loutka('straka', { hraje: true })}</div></section>`);
+  const c = druhOdmeny(o), e = h(`<section class="obr predel odmenaO"><div class="paprsky"></div>${ZPET}<img class="odmenaV" src="grafika/veci/${o}.webp" alt=""><h2>${JMENO_ODMENY[c]} za poctivý trénink</h2><p>${ikona('fajfka')}V zásobě: ${sklon(st.odmeny(c), ...SKLON_ODMENY[c])}</p><div class="strakaV">${loutka('straka', { hraje: true })}</div></section>`);
   app().replaceChildren(e); fanfara();
   return new Promise(r => { let hot = false; const k = () => { if (hot) return; hot = true; mlc(); r(); }; e.onclick = k; (async () => { const c2 = cekej(4200); await cekej(900); if (!hot) await bublina($('.strakaV', e), RECI.odmena[c], 'nad'); await c2; k(); })(); });
 }

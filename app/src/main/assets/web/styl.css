@@ -271,3 +271,7 @@ textarea { font: inherit; color: inherit; width: 100%; border: .13rem solid #d9c
 .hrani .jenS span { display: none; } @media (max-width: 700px) { .brnkadlo { width: 9.6rem; } .akordy { gap: .9rem; } }
 .karta.start .velka { flex: 1 1 0; width: auto; min-width: 0; max-width: 10rem; } .karta.start .velka b { white-space: nowrap; font-size: 1.2rem; } @media (max-width: 700px) { .karta.start .volby { gap: .55rem; } .karta.start .velka { padding: .5rem .3rem; } .karta.start .velka b { font-size: 1.08rem; } }
 .cteniK { gap: 1rem; } .cteniK .prubeh i { border-radius: .5rem; } .cteniK .kde { font: 700 1.15rem Andika; }
+
+/* ── Zpět je po ruce i na obrazovkách bez záhlaví a nad oknem přes obrazovku ── */
+.obr > .lista.jenZpet { position: absolute; inset: 0 auto auto 0; z-index: 12; background: none; margin: 0; }
+.obr:has(> .vrstva.je) > .lista { z-index: 11; background: none; pointer-events: none; } .obr:has(> .vrstva.je) > .lista > :not(.zpet) { visibility: hidden; } .obr:has(> .vrstva.je) > .lista > .zpet { pointer-events: auto; }

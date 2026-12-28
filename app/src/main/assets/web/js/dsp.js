@@ -142,4 +142,35 @@ export function jeAkord(sp, tridy, ostatni = []) {
   }
   return { ano: uplny && s >= 0.56 && s >= nej - 0.04, shoda: s, nej };
 }
+
+// ── Nový tón přes doznívající struny ─────────────────────
+/** Složka zvuku na kmitočtu f v úseku x[od, od + n), s Hannovým oknem. Vrací [re, im]. */
+function slozka(x, od, n, f, sr) {
+  const w = 2 * Math.PI * f / sr, cw = Math.cos(w), sw = Math.sin(w), o = okno(n); let c = 1, s = 0, re = 0, im = 0;
+  for (let i = 0; i < n; i++) { const v = x[od + i] * o[i]; re += v * c; im -= v * s; const q = c * cw - s * sw; s = s * cw + c * sw; c = q; }
+  return [re / n * 4, im / n * 4];
+}
+/** Přesný kmitočet složky poblíž f0. Bez vlastního vrcholu (jen přesah sousedního tónu) vrací null. */
+function vrchol(x, od, n, f0, sr) {
+  const k = 0.012 * f0, a = [-2, -1, 0, 1, 2].map(i => Math.hypot(...slozka(x, od, n, f0 + i * k, sr))); let j = 0; for (let i = 1; i < 5; i++) if (a[i] > a[j]) j = i;
+  if (j === 0 || j === 4) return null; const l = a[j - 1], c = a[j], p = a[j + 1], f = f0 + (j - 2 + (l - p) / (2 * (l - 2 * c + p) || 1)) * k; return { f, a: c };
+}
+/**
+ * Kolik z tónu m přibylo mezi úsekem před úderem a po něm. Znějící struna kmitá dál ve stejné fázi, takže její
+ * pokračování jde předpovědět a odečíst. Znovu rozeznělá struna začne v jiné fázi, i když není hlasitější.
+ * pred, po: začátky úseků o n vzorcích ve společné historii x, pred může chybět (null). Vrací { sila, podil, zaklad } nebo null, když tón nezní.
+ */
+export function novyTon(x, pred, po, n, m, sr) {
+  const f0 = kmitocet(m); let E = 0, R = 0, sl = 0, nov = 0, a1 = 0, r1 = 0, max = 0;
+  for (let h = 1; h <= 5 && f0 * h < 4200; h++) {
+    const t = vrchol(x, po, n, f0 * h, sr); if (!t) { if (h === 1) return null; continue; }
+    const p = pred === null ? null : vrchol(x, pred, n, f0 * h, sr); let r = t.a;
+    if (p) {
+      const [a, b] = slozka(x, pred, n, p.f, sr), [c, d] = slozka(x, po, n, p.f, sr), u = 2 * Math.PI * p.f * (po - pred) / sr, cu = Math.cos(u), su = Math.sin(u), P = a * cu - b * su, Q = a * su + b * cu;
+      const k = Math.max(0, Math.min(1, (c * P + d * Q) / (P * P + Q * Q + 1e-20))); r = Math.min(t.a, Math.hypot(c - k * P, d - k * Q));
+    }
+    if (h === 1) { a1 = t.a; r1 = r; } max = Math.max(max, t.a); E += t.a * t.a; R += r * r; if (t.a > 0.05 * max) { sl++; if (r > 0.35 * t.a) nov++; }
+  }
+  return { sila: Math.sqrt(R), podil: Math.sqrt(R / (E || 1)), nove: nov / (sl || 1), zaklad: a1 / (max || 1), zakladNovy: r1 / (a1 || 1) };
+}
 export { kmitocet };

@@ -1,6 +1,6 @@
 // Mikrofon: z nahrávaného zvuku dělá události tónů, úderů a akordů. Zvuk neopouští zařízení.
 import { mlc } from './hlas.js';
-import { vyska, spektrum, vrcholy, zni, jeAkord, rms } from './dsp.js';
+import { vyska, spektrum, vrcholy, zni, jeAkord, novyTon, rms } from './dsp.js';
 import { kontext, zvuk, spustZvuk } from './zvuk.js';
 import { akordTridy, kmitocet } from './nauka.js';
 import { bus } from './util.js';
@@ -57,7 +57,7 @@ function prizpusob(b, sr, t, kratky, pred) {
   if (kratky > pred * 1.6) { nabehKdy = t; ucS = 0; } if (t - nabehKdy > 0.7 || t - hlasiteKdy < 3) { ucK = 0; return; }
   ucS = Math.max(ucS, kratky); const v = vyska(b.subarray(b.length - NT), sr, 118, 1250), m = v && v.jistota > 0.92 ? Math.round(v.midi) : null;
   if (m !== null && m === ucM) ucK++; else { ucM = m; ucK = m === null ? 0 : 1; }
-  if (ucK >= 6) { zaklad = Math.max(0.0012, Math.min(zaklad, ucS * 0.3)); ucK = 0; if (t - uderCas > 0.7) { uderCas = nabehKdy; uderSila = ucS; vyslano = null; stab = 0; bus.vysli('uder', { t: nabehKdy - 0.012, sila: ucS, zdroj: 'mik' }); } } // první tón se nesmí ztratit
+  if (ucK >= 6) { zaklad = Math.max(0.0012, Math.min(zaklad, ucS * 0.3)); ucK = 0; if (t - uderCas > 0.7) { uderCas = nabehKdy; uderSila = ucS; novyUder((t - nabehKdy) * sr); bus.vysli('uder', { t: nabehKdy - 0.012, sila: ucS, zdroj: 'mik' }); } } // první tón se nesmí ztratit
 }
 /** Síla vysokých složek: nové drnknutí v nich vynikne i přes znějící struny. */
 function ostrost(b, od, po) { let s = 0; for (let i = od + 2; i < po; i++) { const d = b[i] - 2 * b[i - 1] + b[i - 2]; s += d * d; } return Math.sqrt(s / (po - od)); }
@@ -65,21 +65,54 @@ function ostrost(b, od, po) { let s = 0; for (let i = od + 2; i < po; i++) { con
 function nejtissi(b, D) { let n = Infinity; for (let o = 768 * 2; o <= 768 + 3300; o += 192) n = Math.min(n, rms(b, D - o, D - o + 768)); return n; }
 /** Obvyklá ostrost zvuku v posledních asi 80 ms, bez právě začínajícího úderu. */
 function obvykla(b, D) { const o = [2, 3, 4, 5].map(k => ostrost(b, D - 768 * k, D - 768 * (k - 1))).sort((x, y) => x - y); return (o[1] + o[2]) / 2; }
-let pred_ = null; // spektrum těsně před úderem
-/** Největší složka spektra v okolí tónu. */
-function slozka(sp, m) { let a = 0; const f = kmitocet(m), k = sp.n / sp.sr, od = Math.floor(f * 0.977 * k), po = Math.ceil(f * 1.023 * k); for (let i = od; i <= po; i++) a = Math.max(a, sp.mag[i] || 0); return a; }
-function zesilil(pred, ted, m) { const p = slozka(pred, m) + slozka(pred, m + 12) * 0.5, n = slozka(ted, m) + slozka(ted, m + 12) * 0.5; return n > p * 1.5; }
+/** Souvislá historie zvuku. Snímky z mikrofonu se překrývají, posun mezi nimi se hledá přesnou shodou vzorků. */
+const DH = 24576, H = new Float32Array(DH); let hKon = 0, hOd = 0;
+function pripis(b) {
+  const D = b.length, k = 24; let p = -1;
+  if (hKon) for (let q = 0; q <= D - k && p < 0; q++) { let i = 0; while (i < k && b[D - q - 1 - i] === H[DH - 1 - i]) i++; if (i === k && b[D - q - 1] !== b[D - q - 2]) p = q; }
+  if (p < 0) { p = D; hOd = hKon; } // na začátku nebo po výpadku se navazovat nedá
+  if (p) { H.copyWithin(0, p); H.set(b.subarray(D - p), DH - p); hKon += p; }
+}
+/** Začátek úderu: odtud se počítá, co zaznělo nově. */
+function novyUder(pred = 0) { vyslano = null; stab = 0; hotovo = false; vysl = []; poslK = 0; uderH = hKon - Math.round(pred) - 1200; }
+const NP = 4096; let uderH = 0, hotovo = true, poslK = 0, sily = [], slaby = null, vysl = [];
+/** Posoudí tón po úderu: opravdu nově zazněl, nebo jen doznívá? Vrací sílu nového zvuku, jinak 0. */
+function posud(m, sr, n = NP) {
+  const po = DH - n, z = DH - (hKon - uderH) - n, pred = z < 0 || uderH - n < hOd ? null : z; if (hKon - n < uderH - 400) return 0; // bez navazující historie stačí, že tón zní
+  const v = novyTon(H, pred, po, n, m, sr); return v && v.podil > 0.4 && v.nove >= 0.6 && v.zaklad > 0.1 && v.zakladNovy > 0.3 ? v.sila : 0;
+}
+/** Mnohem slabší tón než obvykle je zavadění o strunu. Když přijde znovu, platí: hraje se potichu. */
+function zavadeni(m, sila, t) {
+  const o = sily.length ? [...sily].sort((a, b) => a - b)[sily.length >> 1] : 0;
+  if (sila < o * 0.28) { slaby = slaby && slaby.m === m && t - slaby.t < 4 ? { m, t, n: slaby.n + 1 } : { m, t, n: 1 }; if (slaby.n < (sila > o * 0.12 ? 2 : 4)) return true; sily = []; }
+  slaby = null; sily.push(sila); if (sily.length > 5) sily.shift(); return false;
+}
+/** Akord platí, když po úderu nově zazněly aspoň dva jeho různé tóny. Zavadění o jednu strunu nestačí. */
+function novyAkord(tridy, sr) { const nove = new Set(); for (let m = Math.max(52, mik.dolni); m < 80 && nove.size < 2; m++) if (tridy.includes(m % 12) && !nove.has(m % 12) && posud(m, sr)) nove.add(m % 12); return nove.size > 1; }
+function posli(m, t) { vyslano = m; vysl.push(m); bus.vysli('ton', { m, t: Math.min(t - 0.05, Math.max(uderCas, t - 0.12)), sila: uderSila, uder: uderCas, zdroj: 'mik' }); }
+/** Vybere tón, který po posledním úderu nově zazněl. Čekaný tón má přednost, omyl se hlásí až s odstupem. */
+function rozhodni(sr, t) {
+  if (hotovo) return; const od = t - uderCas; if (od > 0.75) { hotovo = true; return; }
+  const c = mik.cekane?.tony?.length === 1 ? mik.cekane.tony[0] : null, mpm = stab >= 3 && stabM >= mik.dolni ? stabM : null, zkus = (m, n) => { const s = posud(m, sr, n); if (!s) return false; if (zavadeni(m, s, t)) { hotovo = true; return false; } posli(m, t); if (c !== null) hotovo = true; return true; };
+  if (mik.cekane && c === null) { if (mpm !== null && !vysl.includes(mpm)) zkus(mpm); return; }
+  if (c !== null) {
+    if (mpm === c && od > 0.045 && od < 0.09) { if (zkus(c, 2048) || hotovo) return; }
+    if (od > 0.09 && t - poslK > 0.028) { poslK = t; if (zkus(c) || hotovo) return; }
+    if (od > 0.22 && mpm !== null && mpm !== c) zkus(mpm);
+  } else if (mpm !== null && !vysl.includes(mpm) && (od > 0.09 || od > 0.045)) zkus(mpm, od > 0.09 ? NP : 2048);
+}
 /** Jeden krok rozboru nad posledními vzorky. Oddělený od smyčky kvůli testům. */
 export function krokRozboru(b, sr, t) {
+  pripis(b);
   const D = b.length, kratky = rms(b, D - 768), pred = nejtissi(b, D), os = ostrost(b, D - 768, D), osP = obvykla(b, D);
   mik.hladina = kratky;
-  if (t < zvuk.hrajeDo) { vyslano = null; stab = 0; mik.vyska = null; return; }
+  if (t < zvuk.hrajeDo) { vyslano = null; stab = 0; hotovo = true; mik.vyska = null; return; }
   // Dolů se šum místnosti sleduje rychle, nahoru pomalu, aby se za něj nezačala považovat tichá hra.
   if (kratky < pozadi * 2) pozadi += (kratky - pozadi) * (kratky < pozadi ? 0.05 : 0.002); else pozadi *= 1.0004;
   pozadi = Math.min(0.01, Math.max(0.0002, pozadi)); prizpusob(b, sr, t, kratky, pred);
   const prah = Math.max(zaklad, pozadi * 3.2) * mik.prah;
   if (kratky > prah && t - uderCas > 0.11 && (kratky > pred * 1.55 || (os > osP * 1.7 && os > kratky * 0.004 && kratky > pred * 0.9))) {
-    uderCas = t; uderSila = kratky; vyslano = null; stab = 0; pred_ = mik.cekane?.tony?.length === 1 ? spektrum(b, sr) : null;
+    uderCas = t; uderSila = kratky; novyUder();
     bus.vysli('uder', { t: t - 0.012, sila: kratky, zdroj: 'mik' });
   }
   if (t - uderCas < 0.12) uderSila = Math.max(uderSila, kratky);
@@ -89,20 +122,16 @@ export function krokRozboru(b, sr, t) {
   if (mik.vyska) {
     const m = Math.round(v.midi);
     if (m === stabM && Math.abs(v.midi - m) < 0.42) stab++; else { stabM = m; stab = 1; }
-    if (stab >= 3 && vyslano !== m && t - uderCas < 1.2 && m >= mik.dolni) { vyslano = m; vyslanoCas = t; bus.vysli('ton', { m, t: Math.min(t - 0.05, Math.max(uderCas, t - 0.12)), sila: uderSila, zdroj: 'mik' }); }
   }
+  rozhodni(sr, t);
   // Víc tónů najednou: ověřuje se jen to, na co se čeká.
   const od = t - uderCas;
   if (mik.cekane && od > 0.09 && od < 0.75) {
     const ted = Math.floor(od / 0.07);
     if (ted !== mik._k) {
       mik._k = ted; const sp = spektrum(b, sr);
-      if (mik.cekane.akord) { const r = jeAkord(sp, akordTridy(mik.cekane.akord), (mik.cekane.ostatni || []).map(akordTridy)); if (r.ano) bus.vysli('akord', { a: mik.cekane.akord, t: uderCas, zdroj: 'mik', uder: uderCas }); }
-      else if (mik.cekane.tony?.length > 1) { const w = vrcholy(sp); for (const m of mik.cekane.tony) if (zni(w, m) > 0.62) bus.vysli('ton', { m, t: uderCas, sila: uderSila, zdroj: 'mik', soucasne: true }); }
-    }
-    // Jeden tón přes doznívající struny: jeho složky musí po úderu výrazně zesílit.
-    if (pred_ && od > 0.15 && mik.cekane?.tony?.length === 1 && vyslano !== mik.cekane.tony[0]) {
-      const m = mik.cekane.tony[0], sp = spektrum(b, sr); if (zesilil(pred_, sp, m) && zni(vrcholy(sp), m) > 0.5) { vyslano = m; bus.vysli('ton', { m, t: uderCas, sila: uderSila, zdroj: 'mik', soucasne: true }); } pred_ = null;
+      if (mik.cekane.akord) { const r = jeAkord(sp, akordTridy(mik.cekane.akord), (mik.cekane.ostatni || []).map(akordTridy)); if (r.ano && novyAkord(akordTridy(mik.cekane.akord), sr)) bus.vysli('akord', { a: mik.cekane.akord, t: uderCas, zdroj: 'mik', uder: uderCas }); }
+      else if (mik.cekane.tony?.length > 1) { const w = vrcholy(sp); for (const m of mik.cekane.tony) if (zni(w, m) > 0.62 && !vysl.includes(m) && posud(m, sr) && vysl.push(m)) bus.vysli('ton', { m, t: uderCas, sila: uderSila, zdroj: 'mik', soucasne: true }); }
     }
   } else mik._k = -1;
 }
