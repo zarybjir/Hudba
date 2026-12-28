@@ -8,6 +8,8 @@ import { vytvorNastroj, plochaBrnkani, Ukulele } from './nastroj.js';
 import { ton, akord, ton as zahrajTon, akord as zahrajAkord, cas, zvuk, tik, cink, bici, papir, ticho } from './zvuk.js';
 import { mik } from './mikrofon.js';
 import { rekni, mlc } from './hlas.js';
+import { mluvi, obmena } from './pruvodce.js';
+import { RECI } from './reci.js';
 import { ikona, IKONA_TYPU } from './ikony.js';
 import { POKYNY } from './obsah.js';
 import { dite, rekord, stav } from './stav.js';
@@ -24,6 +26,8 @@ class Ram {
   }
   krok(i, ok) { const b = $$('.prubeh i', this.el)[i]; if (b) b.className = ok ? 'ma' : 'nema'; $$('.prubeh i', this.el).forEach((x, j) => x.classList.toggle('ted', j === i + 1)); }
   rada(t, mluv = true) { if (!this.zije) return; $('.rada p', this.el).textContent = t; if (mluv) return rekni(t); }
+  /** V polovině činnosti dětem krátce řekne, jak to jde, a vrátí zpět pokyn. */
+  async pulka(i, n, chyb, pokyn) { if (i !== Math.floor(n / 2) || n < 4 || !this.zije || !dite() || !mluvi()) return; this.tancuj(); await this.rada(obmena(chyb > i * 0.5 ? RECI.klid : RECI.pulka)); if (!this.zije) return; this.tancuj(false); if (pokyn) this.rada(pokyn, false); }
   na(jm, fn) { const o = bus.na(jm, fn); this.uklid.push(o); return o; }
   konec(v) { if (!this.zije) return; this.zije = false; this.uklid.forEach(f => f()); mik.cekane = null; ticho(); mlc(); this.el.remove(); this.vyres(v); }
   tancuj(ano = true) { $('.mluvi .loutka', this.el).classList.toggle('hraje', ano); }
@@ -51,7 +55,7 @@ export async function karty(kam, l, nastroj) {
     for (let i = 0; i < ks.length && r.zije; i++) {
       const k = ks[i]; r.krok(i - 1, true); papir(); r.pole.innerHTML = ''; r.el.classList.toggle('sakci', !!k.akce);
       r.plocha.innerHTML = `<article class="karta vyklad"><div class="obrazek">${kresba(k.k)}</div><div class="text"><p class="hlavni">${vazba(k.t)}</p>${k.d && !dite() ? `<p class="detail">${vazba(k.d)}</p>` : ''}
-        <div class="spodek"><button class="kulate maly" data-a="hlas" aria-label="Přečíst">${ikona('hlas')}</button>${k.akce ? '<span class="ukol"></span>' : ''}<button class="tl hlavni" data-a="dal">${k.akce ? 'Přeskočit' : i === ks.length - 1 && l.typ === 'karty' ? 'Hotovo' : 'Dál'}${ikona('dal')}</button></div></div></article>`;
+        <div class="spodek"><button class="rekne" data-a="hlas" aria-label="Přečíst">${loutka('straka')}${ikona('hlas')}</button>${k.akce ? '<span class="ukol"></span>' : ''}<button class="tl hlavni" data-a="dal">${k.akce ? 'Přeskočit' : i === ks.length - 1 && l.typ === 'karty' ? 'Hotovo' : 'Dál'}${ikona('dal')}</button></div></div></article>`;
       if (k.akce) $('[data-a=dal]', r.plocha).classList.remove('hlavni');
       r.rada(k.t); $('.rada', r.el).hidden = true;
       const klik = new Promise(v => { r.plocha.onclick = e => { const b = e.target.closest('[data-a]')?.dataset.a; if (b === 'hlas') rekni(k.t, true); else if (b === 'dal') v(); }; r.uklid.push(v); });
@@ -73,7 +77,7 @@ export function ozvena(kam, l, nastroj) {
   (async () => {
     let chyb = 0, vsech = 0; await r.rada(POKYNY.ozvena); r.krok(-1);
     for (let i = 0; i < kola.length && r.zije; i++) {
-      const k = kola[i]; r.plocha.innerHTML = `<div class="ozvena"><button class="kulate velke" data-a="znovu" aria-label="Zahrát znovu">${ikona('ucho')}</button><div class="kameny">${k.map(m => `<div class="kamen" style="--b:${barva(m)}"><b>${nazev(m)}</b></div>`).join('')}</div></div>`;
+      await r.pulka(i, kola.length, chyb); if (!r.zije) return; const k = kola[i]; r.plocha.innerHTML = `<div class="ozvena"><button class="kulate velke" data-a="znovu" aria-label="Zahrát znovu">${ikona('ucho')}</button><div class="kameny">${k.map(m => `<div class="kamen" style="--b:${barva(m)}"><b>${nazev(m)}</b></div>`).join('')}</div></div>`;
       const km = $$('.kamen', r.plocha); let hr = false;
       const zahraj = async () => { if (hr) return; hr = true; r.rada('Poslouchat…', false); for (let j = 0; j < k.length && r.zije; j++) { ton(nastroj, k[j], cas(), 0.75); km[j].classList.add('zni'); n.ukaz([{ m: k[j] }]); await cekej(620); km[j].classList.remove('zni'); } hr = false; if (r.zije) { r.rada('Teď zopakovat.', false); n.ukaz([{ m: k[poz] }]); km[poz]?.classList.add('ceka'); } };
       let poz = 0; await zahraj(); $('[data-a=znovu]', r.plocha).onclick = zahraj;
@@ -97,6 +101,7 @@ export function rytmus(kam, l, nastroj) {
   (async () => {
     let soucet = 0; await r.rada(POKYNY.rytmus);
     for (let i = 0; i < vz.length && r.zije; i++) {
+      await r.pulka(i, vz.length, i - soucet, POKYNY.rytmus); if (!r.zije) return;
       const v = vz[i]; r.plocha.innerHTML = `<div class="rytmus"><div class="pas">${v.u.map(u => `<div class="uder ${u.p ? 'pomlka' : ''}" style="left:${u.t / v.delka * 100}%;width:${u.d / v.delka * 100}%"><span>${u.p ? '' : l.smery ? ikona(u.t % 1 ? 'nahoru' : 'dolu') : notka(u.d)}</span></div>`).join('')}<div class="jezdec"></div></div><div class="pocitadlo">${Array.from({ length: v.delka }, (_, k) => `<i>${k + 1}</i>`).join('')}</div><h2 class="faze"></h2></div>`;
       const F = $('.faze', r.plocha), J = $('.jezdec', r.plocha), U = $$('.uder', r.plocha), P = $$('.pocitadlo i', r.plocha);
       const jezdi = (z, n = 1) => new Promise(res => { const f = () => { if (!r.zije) return res(); const p = (cas() - z) / doba; J.style.left = `${mezi(p / v.delka, -0.03, 1.02) * 100}%`; P.forEach((x, k) => x.classList.toggle('ted', Math.floor(p) === k)); if (p < v.delka * n) requestAnimationFrame(f); else res(); }; f(); });
@@ -123,6 +128,7 @@ export function sluch(kam, l, nastroj) {
   (async () => {
     let chyb = 0; const pok = { vyska: POKYNY.vyska, durmoll: POKYNY.durmoll, akord: POKYNY.akordSluch, ton: POKYNY.ton }[l.druh]; await r.rada(pok);
     for (let i = 0; i < N && r.zije; i++) {
+      await r.pulka(i, N, chyb, pok); if (!r.zije) return;
       let volby, spravne, hraj;
       if (l.druh === 'vyska') { const a = 60 + (Math.random() * 10 | 0), roz = Math.max(1, Math.round((dite() ? 9 : 7) - i * 0.9)), b = a + (Math.random() < 0.5 ? roz : -roz); spravne = a > b ? 'prvni' : 'druhy'; volby = [['prvni', 'První', '#E5432D'], ['druhy', 'Druhý', '#3E79DB']]; hraj = async () => { ton(nastroj, a, cas(), 0.8); $$('.volba', r.plocha)[0]?.classList.add('zni'); await cekej(850); $$('.volba', r.plocha)[0]?.classList.remove('zni'); ton(nastroj, b, cas(), 0.9); $$('.volba', r.plocha)[1]?.classList.add('zni'); await cekej(850); $$('.volba', r.plocha)[1]?.classList.remove('zni'); }; }
       else if (l.druh === 'durmoll') { const a = nahodne(['C', 'F', 'G', 'Am', 'Dm', 'Em']); spravne = a.endsWith('m') ? 'moll' : 'dur'; volby = [['dur', 'Vesele', '#F4B529', 'dur'], ['moll', 'Smutně', '#6F96E4', 'moll']]; hraj = async () => { akord(nastroj, a, cas(), 1.8); await cekej(1300); }; }
@@ -152,7 +158,7 @@ export function najdi(kam, l, nastroj) {
       else { let m; do m = nahodne(ts); while (m === posl && ts.length > 1); posl = m; C.innerHTML = `<div class="kamen velky" style="--b:${barva(m)}"><b>${nazev(m)}</b></div>`; let kdy = performance.now(); const nap = setTimeout(() => n.ukaz([{ m }]), dite() ? 3500 : 5000); ok = r.naTon(m, { nastroj: n }); ok.then(() => { clearTimeout(nap); n.ukaz([]); }); void kdy; }
       await Promise.race([ok, sv]); if (konec || !r.zije) break; b++; $('.body b', r.plocha).textContent = b; C.classList.remove('hop'); void C.offsetWidth; C.classList.add('hop'); papir(); await cekej(160);
     }
-    if (!r.zije) return; const re = rekord('najdi:' + l.id, b); r.rada(re.novy ? `Nový osobní rekord: ${b}.` : `Nalezeno: ${b}. Rekord je ${Math.max(b, re.byl)}.`, false); cink(2); r.tancuj(); await cekej(2200); const cil = dite() ? [6, 11] : [10, 18]; r.konec(b >= cil[1] ? 3 : b >= cil[0] ? 2 : 1);
+    if (!r.zije) return; const re = rekord('najdi:' + l.id, b); if (re.novy && re.byl && mluvi()) rekni(RECI.rekord); r.rada(re.novy ? `Nový osobní rekord: ${b}.` : `Nalezeno: ${b}. Rekord je ${Math.max(b, re.byl)}.`, false); cink(2); r.tancuj(); await cekej(2200); const cil = dite() ? [6, 11] : [10, 18]; r.konec(b >= cil[1] ? 3 : b >= cil[0] ? 2 : 1);
   })();
   return r.slib;
 }
@@ -163,6 +169,7 @@ export function noty(kam, l, nastroj) {
   (async () => {
     let chyb = 0, posl = null; await r.rada(POKYNY.noty);
     for (let i = 0; i < N && r.zije; i++) {
+      await r.pulka(i, N, chyb, POKYNY.noty); if (!r.zije) return;
       let m; do m = i < ts.length && i < 5 ? ts[i] : nahodne(ts); while (m === posl); posl = m;
       r.plocha.innerHTML = `<div class="karta notova">${osnova([{ m, d: 1, stav: '' }], { klic: l.klic || 'G', sirka: 230, barevne: dite() || i < 3 })}</div>`;
       const nap = setTimeout(() => r.zije && n.ukaz([{ m }]), dite() ? 5000 : 8000); let om = 0; const o = await r.naTon(m, { nastroj: n, oktavy: false, naOmyl: x => { om++; r.rada(`Zaznělo ${nazev(x)}. Nota je ${x < m ? 'výš' : 'níž'}.`, false); if (om >= 2) n.ukaz([{ m }]); } });
@@ -194,7 +201,7 @@ export function akordy(kam, l, nastroj) {
       await r.rada(POKYNY.vymeny); const s = dite() ? 40 : 60; let b = 0, konec = false, i = 0; const pl = h('<div class="body vymeny"><b>0</b><small>výměn</small></div>'); r.el.append(pl); r.uklid.push(() => pl.remove());
       ukaz(l.akordy[0], l.akordy[1]); const sv = r.svicka(s).then(() => { konec = true; }), sk = $('.svicka', r.plocha);
       while (!konec && r.zije) { const a = l.akordy[i % l.akordy.length]; ukaz(a, l.akordy[(i + 1) % l.akordy.length]); r.plocha.append(sk); const e = await Promise.race([r.naAkord(a, vsechny), sv]); if (konec || !r.zije) break; if (e) { i++; if (i > 1) { b++; $('b', pl).textContent = b; } } await cekej(100); }
-      if (!r.zije) return; const zaMin = Math.round(b * 60 / s), re = rekord('vymeny:' + l.akordy.join(), zaMin); await r.rada(`${sklon(zaMin, 'výměna', 'výměny', 'výměn')} za minutu.${re.novy ? ' Nový osobní rekord.' : ''}`, false); await cekej(1800); hv = zaMin >= (dite() ? 10 : 20) ? 3 : zaMin >= (dite() ? 4 : 10) ? 2 : 1;
+      if (!r.zije) return; const zaMin = Math.round(b * 60 / s), re = rekord('vymeny:' + l.akordy.join(), zaMin); if (re.novy && re.byl && mluvi()) rekni(RECI.rekord); await r.rada(`${sklon(zaMin, 'výměna', 'výměny', 'výměn')} za minutu.${re.novy ? ' Nový osobní rekord.' : ''}`, false); await cekej(1800); hv = zaMin >= (dite() ? 10 : 20) ? 3 : zaMin >= (dite() ? 4 : 10) ? 2 : 1;
     }
     if (r.zije) konecKola(r, hv);
   })();

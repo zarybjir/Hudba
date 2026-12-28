@@ -9,6 +9,8 @@ import { osnova } from './noty.js';
 import { diagram } from './kresby.js';
 import { loutka } from './loutky.js';
 import { stav, dite, profil, uloz } from './stav.js';
+import { bublina, vykoukni, mluvi, obmena } from './pruvodce.js';
+import { RECI } from './reci.js';
 import { rekni, mlc } from './hlas.js';
 import { POKYNY } from './obsah.js';
 import { obrazSceny } from './svet.js';
@@ -87,11 +89,11 @@ export class Hrani {
       <label class="tempo">Tempo <input type="range" min="40" max="120" step="5" value="${Math.round(this.tempo * 100)}"><output>${Math.round(p.bpm * this.tempo)} BPM</output></label></div>`;
     const r = $('input', v); r.oninput = () => { this.tempo = r.value / 100; $('output', v).textContent = Math.round(p.bpm * this.tempo) + ' BPM'; };
     v.classList.add('je');
-    v.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; papir(); v.classList.remove('je'); v.innerHTML = ''; v.onclick = null; if (b.dataset.r === 'poslech') this.ukazka(); else if (pauza && b.dataset.r === 'ceka' && this.rezim === 'ceka' && this.i < this.g.length) { this.hraje = true; this.ukazCil(); } else this.start(b.dataset.r); };
+    v.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; papir(); v.classList.remove('je'); v.innerHTML = ''; v.onclick = null; if (b.dataset.r === 'poslech') this.ukazka(); else if (pauza && b.dataset.r === 'ceka' && this.rezim === 'ceka' && this.i < this.g.length) { this.hraje = true; this.deni = cas(); this.ukazCil(); } else this.start(b.dataset.r); };
   }
   zastav() { this.hraje = false; this.ukaz = false; if (this.beh) { this.beh.stop(); this.beh = null; ticho(); } }
   start(rezim) {
-    this.zastav(); this.rezim = rezim; this.nove(); this.hraje = true; this.cilBarva = 0; const bpm = this.p.bpm * this.tempo; this.doba = 60 / bpm;
+    this.zastav(); mlc(); this.rezim = rezim; this.nove(); this.hraje = true; this.deni = cas(); this.cilBarva = 0; const bpm = this.p.bpm * this.tempo; this.doba = 60 / bpm;
     if (rezim === 'ceka') { this.poz = -1.2; if (this.deti || !profil()?.vyber.pokyn) { rekni(POKYNY.pisen); if (profil()) { profil().vyber.pokyn = 1; uloz(); } } return; }
     // Kapela hraje jen tehdy, když ji neuslyší mikrofon. Jinak zní pouze tikot.
     const sKapelou = !mik.zapnuty || stav().sluchatka, odp = this.p.takt[1] === 8 ? 2 : this.p.takt[0];
@@ -111,6 +113,7 @@ export class Hrani {
     mik.cekane = s.akord ? { akord: s.akord, ostatni: ost } : { tony: s.tony };
   }
   naTon(e) {
+    if (e.zdroj === 'mik') this.slysel = true;
     if (!this.hraje) return; const t = cas(), s = this.g[this.i];
     if (e.zdroj === 'dotyk' && this.uprava !== 'doprovod') this.n?.stisk(e.m, true);
     if (s?.akord && this.nastroj === 'uke') return;
@@ -134,6 +137,7 @@ export class Hrani {
   /** Zpoždění mikrofonu se dolaďuje podle toho, jak hráč průměrně trefuje. */
   zmerPosun(e, o) { if (e.zdroj !== 'mik') return; this.odchylky.push(o); if (this.odchylky.length >= 6) { const s = [...this.odchylky].sort((a, b) => a - b), med = s[s.length >> 1]; stav().posun = mezi(stav().posun + med * 0.5, 0, 0.3); this.odchylky = []; uloz(); } }
   naAkord(e) {
+    if (e.zdroj === 'mik') this.slysel = true;
     if (!this.hraje || (this.nastroj === 'klavir' && this.uprava !== 'doprovod')) return; const s = this.g[this.i];
     if (e.uder && Math.abs(e.uder - this._uder) < 0.05) return;
     if (this.rezim === 'ceka') { if (s?.akord === e.a) { this._uder = e.uder; this.trefa(s, cas()); } return; }
@@ -141,12 +145,17 @@ export class Hrani {
     if (x) { this._uder = e.uder; this.trefa(x, cas()); } else if (e.zdroj === 'dotyk') this.navic++;
   }
   trefa(s, t) {
-    s.ok = true; this.trefy++; this.serie++; this.max = Math.max(this.max, this.serie); this.poslHit = t; this.cilBarva = this.trefy / this.g.length; this.konfety(s);
+    this.deni = cas(); s.ok = true; this.trefy++; this.serie++; this.max = Math.max(this.max, this.serie); this.poslHit = t; this.cilBarva = this.trefy / this.g.length; this.konfety(s);
     if (this.serie % 8 === 0) this.hlaska(['Souzní', 'Plynule', 'Přesně', 'Barvy se vracejí'][(this.serie / 8 - 1) % 4]);
     $('.divak .loutka', this.el).classList.toggle('hraje', this.serie >= 3);
     if (this.rezim === 'ceka') { this.i++; this.ukazCil(); if (this.i >= this.g.length) setTimeout(() => this.vysledek(), 900); }
   }
-  omyl(m) { this.chyb++; this.serie = 0; $('.divak .loutka', this.el).classList.remove('hraje'); this.n?.stisk(m, false); this.hlaska(`Zaznělo ${nazev(m)}`, 'seda'); }
+  /** Když se dlouho nic neděje, straka poradí. Každou radu jednou za písničku. */
+  porad() {
+    const nic = mik.zapnuty && !this.slysel, k = nic ? 'neslysim' : this.g[this.i]?.akord && this.nastroj === 'uke' ? 'kdeAkord' : this.nastroj === 'uke' ? 'kdeUke' : 'kdeKlavir'; this.deni = cas() + 6; this.radila ||= new Set();
+    if (!mluvi() || this.radila.has(k)) return; this.radila.add(k); bublina($('.divak', this.el), RECI[k], 'pod');
+  }
+  omyl(m) { this.deni = cas(); this.chyb++; this.serie = 0; $('.divak .loutka', this.el).classList.remove('hraje'); this.n?.stisk(m, false); this.hlaska(`Zaznělo ${nazev(m)}`, 'seda'); }
   hlaska(t, k = '') { const e = $('.hlaska', this.el); e.textContent = t; e.className = 'hlaska ' + k; void e.offsetWidth; e.classList.add('je'); }
   misto(s, j = 0) { // Střed místa dopadu ve hřišti.
     if (this.nastroj === 'klavir') { const k = this.n.kde(s.tony[j], this.c); return { x: k.x + k.w / 2, y: this.v - 6 }; }
@@ -157,7 +166,7 @@ export class Hrani {
 
   smycka(ted) {
     if (!this.bezi) return; requestAnimationFrame(this.smycka); const dt = Math.min(0.05, (ted - (this._t || ted)) / 1000); this._t = ted;
-    if (this.hraje && this.rezim === 'ceka') { const s = this.g[this.i], cil = s ? s.t : this.p.delka + 0.5; if (this.poz < cil) this.poz = Math.min(cil, this.poz + dt * Math.max(1.4, (cil - this.poz) * 5)); }
+    if (this.hraje && this.rezim === 'ceka') { if (cas() - this.deni > 14) this.porad(); const s = this.g[this.i], cil = s ? s.t : this.p.delka + 0.5; if (this.poz < cil) this.poz = Math.min(cil, this.poz + dt * Math.max(1.4, (cil - this.poz) * 5)); }
     else if (this.beh && (this.hraje || this.ukaz)) {
       this.poz = this.beh.pozice();
       if (this.hraje) {
@@ -218,7 +227,8 @@ export class Hrani {
     if (hv) cink(hv + 1); v.innerHTML = `<div class="karta konec"><h2>${hv ? 'Dohráno' : 'Skoro'}</h2><div class="hvezdy">${[1, 2, 3].map(i => `<span class="${i <= hv ? 'ma' : ''}" style="--i:${i}">${ikona('hvezda')}</span>`).join('')}</div>
       <p class="cisla">${this.rezim === 'tempo' ? `<b>${Math.round(pr * 100)} %</b> trefených` : `<b>${this.chyb}</b> ${this.chyb === 1 ? 'omyl' : this.chyb > 1 && this.chyb < 5 ? 'omyly' : 'omylů'}`} · nejdelší řada <b>${this.max}</b></p><p>${rada}</p>
       <div class="volby radek"><button class="tl" data-a="znovu">${ikona('znovu')}Znovu</button>${this.rezim === 'ceka' || hv < 3 ? `<button class="tl" data-a="tempo">${ikona('metronom')}V tempu</button>` : ''}<button class="tl hlavni" data-a="dal" ${this.nej ? '' : 'hidden'}>${this.koncert ? 'Na pódium' : 'Pokračovat'}${ikona('dal')}</button></div></div>`;
-    v.classList.add('je'); v.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; papir(); v.classList.remove('je'); v.innerHTML = ''; if (b.dataset.a === 'dal') this.konec({ hvezdy: this.nej, presnost: this.nejP, rezim: this.rezim }); else this.start(b.dataset.a === 'tempo' ? 'tempo' : this.rezim); };
+    v.classList.add('je'); vykoukni(this.rezim === 'ceka' && hv === 2 ? obmena([...RECI.hvezdy[2], RECI.tempo], 'pomalu') : RECI.hvezdy[hv], { kam: v, smer: 'nad', zustan: true });
+    v.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; papir(); mlc(); v.classList.remove('je'); v.innerHTML = ''; if (b.dataset.a === 'dal') this.konec({ hvezdy: this.nej, presnost: this.nejP, rezim: this.rezim }); else this.start(b.dataset.a === 'tempo' ? 'tempo' : this.rezim); };
   }
   konec(r) { if (!this.bezi) return; this.bezi = false; this.hraje = false; this.beh?.stop(); ticho(); mlc(); mik.cekane = null; this.odhlas.forEach(f => f()); removeEventListener('resize', this.naRozmer); this.el.remove(); this.vyres(r); }
 }

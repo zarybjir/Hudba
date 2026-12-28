@@ -16,7 +16,8 @@ const spona = (x, y) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#D9A32B"/><ci
 const oko = (x, y, r = 4.6) => `<g class="oko" style="--x:${x}px;--y:${y}px"><circle cx="${x}" cy="${y}" r="${r}" fill="#1a2138"/><circle cx="${x + r * 0.3}" cy="${y - r * 0.35}" r="${r * 0.34}" fill="#fff"/></g>`;
 const oka = (x1, x2, y, r) => oko(x1, y, r) + oko(x2, y, r);
 const lic = (x, y, f = '#F27A5E') => `<circle cx="${x}" cy="${y}" r="6.5" fill="${f}" opacity=".55"/>`;
-const kl = (x, y, u, s, { n = 1, f = 0 } = {}) => `<g class="kl" style="--x:${x}px;--y:${y}px;--u:${u}deg;--n:${n};--f:${f}">${s}</g>`;
+/** zobak: spodní díl úst, otevírá se podle hlasitosti řeči (--usta). */
+const kl = (x, y, u, s, { n = 1, f = 0, zobak = false } = {}) => `<g class="kl" style="--x:${x}px;--y:${y}px;--u:${u}deg;--n:${n};--f:${f}${zobak ? ';--zobak:1' : ''}">${s}</g>`;
 
 const DILY = {
   straka: () =>
@@ -26,7 +27,7 @@ const DILY = {
     kl(68, 128, 7, pa('M74 116 Q40 130 44 176 Q50 190 62 178 Q80 158 84 128Z', '#1F6FB8') + pa('M72 122 Q54 136 55 162 Q66 156 78 130Z', '#58B7DD') + spona(72, 128), { n: 2, f: 0.5 }) +
     kl(136, 130, 14, pa('M128 122 Q150 104 176 84 Q184 92 176 104 Q160 134 136 142Z', '#1F6FB8') + pa('M136 124 Q154 112 170 96 Q166 116 140 132Z', '#58B7DD') +
       `<g transform="rotate(-20 176 88)">${ob(174, 28, 4.5, 64, 2, '#F3E2BC')}${el(176.4, 92, 6, 7, '#E5432D')}</g>` + spona(136, 132)) +
-    kl(102, 104, 4, el(102, 72, 36, 34, '#28304C') + pa('M72 48 Q80 28 94 40 Q104 24 114 40Z', '#28304C') + pa('M130 66 L166 76 Q170 80 164 83 L130 90Z', '#F4B529') + pa('M130 80 L160 82 Q154 90 130 92Z', '#D9901C') +
+    kl(102, 104, 4, el(102, 72, 36, 34, '#28304C') + pa('M72 48 Q80 28 94 40 Q104 24 114 40Z', '#28304C') + pa('M126 76 L150 82 L128 91Z', '#9C2B2B') + kl(131, 82, 0, pa('M128 80 L161 82 Q155 92 128 94Z', '#D9901C'), { zobak: true }) + pa('M129 65 L166 76 Q171 80 164 83 L129 84Z', '#F4B529') +
       el(116, 66, 10, 11, '#FBFBF7') + oko(118, 67, 5.4) + pa('M100 104 L78 94 Q74 106 78 118Z M104 104 L126 94 Q130 106 126 118Z', '#E5432D') + el(102, 106, 6, 7, '#B72F1D'), { n: 2, f: 0.25 }),
 
   krab: () =>

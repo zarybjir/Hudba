@@ -41,6 +41,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - [x] Ladička rozliší nízko, správně a vysoko, tóny aplikace ladí na 3 centy (`test/mikrofon.mjs`, `test/obsah.test.mjs`).
 - [x] Písně sedí do taktů, jdou zahrát na daný nástroj a všechny pokyny jsou namluvené (`test/obsah.test.mjs`).
 - [x] Písničku jde zapsat, opravit, otextovat, doplnit akordy, importovat, rozpoznat ze zvuku, zahrát a smazat (`node test/editor.mjs`, `test/navrh.test.mjs`).
+- [x] Průvodkyně straka vítá, radí a komentuje hraní, každá její věta má nahrávku a jde vypnout (`node test/pruvodce.mjs`, `test/obsah.test.mjs`).
 - [x] Nahrávání v telefonu pokračuje po přepnutí do jiné aplikace a zvuk videa jde rozpoznat (`test/emulator.sh`).
 - [x] Aplikace na Androidu naběhne, hraje zvuk a slyší mikrofon (`test/emulator.sh`).
 - [x] Starší verze se sama aktualizuje na novější a postup hráče zůstane (`test/emulator.sh`).
@@ -61,7 +62,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 27. 12. 2026: Hodnotí se skutečný nástroj přes mikrofon, protože cílem je naučit se hrát, ne mačkat displej.
 - 27. 12. 2026: Ukulele má ladění G C E A s vysokým G. Tóny se jmenují česky (H, B), mezinárodní názvy jsou v nastavení.
 - 27. 12. 2026: Písně jen volné (lidové, autor zemřel před více než 70 lety) nebo vlastní cvičení. Texty s nejasným původem nahradil vlastní text.
-- 27. 12. 2026: Krajiny, loutky, předměty a kresby k výkladu jsou papírové 3D scény vyrenderované v Blenderu (skripty v `tools/grafika`), protože ploché kresby kódem nevypadaly dost dobře. Hlas je Piper „jirka“ (CC0), klavír Salamander Grand Piano (CC BY 3.0).
+- 27. 12. 2026: Krajiny, loutky, předměty a kresby k výkladu jsou papírové 3D scény vyrenderované v Blenderu (skripty v `tools/grafika`), protože ploché kresby kódem nevypadaly dost dobře. Hlas byl Piper „jirka“ (CC0), nahradila ho straka (viz níže), klavír Salamander Grand Piano (CC BY 3.0).
 - 27. 12. 2026: Verzi určuje pořadové číslo sestavení, takže se nemusí zvyšovat ručně.
 - 28. 12. 2026: APK má vlastní podpisový klíč, jiný než Poslech. Po prvním vydání se už nesmí změnit.
 - 27. 12. 2026: Tichá instalace proběhne až po odchodu z aplikace, aby nepřerušila hraní.
@@ -76,3 +77,5 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 
 ## Později
 - Připojení přes MIDI, režim pro leváky, ladění s nízkým G.
+- 28. 12. 2026: Hrou provází straka, protože malé dítě nečte. Mluví v první osobě, k hráči neutrálně. Mluví jen ve chvílích, kdy se nehraje, aby nerušila mikrofon; při hraní poradí jen po delším tichu a každou radu jednou. Dospělému nekomentuje průběh cvičení.
+- 28. 12. 2026: Hlas straky je z Gemini TTS jako v pohádce Ztracené barvy (přání uživatele). Podmínky Gemini API zakazují použití v aplikacích pro děti do 18 let a neříkají, zda to platí i pro předem namluvené soubory. Hra službu za běhu nevolá. Hra je proto k soukromé instalaci, ne do obchodu. Náhradní cesta je Piper „jirka“ (commit 103eb87).

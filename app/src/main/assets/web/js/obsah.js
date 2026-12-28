@@ -12,7 +12,7 @@ const uke = [
       K('Ukulele má čtyři struny: G, C, E a A. Struna G je nejblíž k očím.', 'struny', 'Struny se číslují odspodu: A je první, G čtvrtá. Struna G je u běžného ladění vyšší než C, říká se tomu ladění s vysokým G.'),
       K('Struny se časem povolí. Před hraním se proto ladí kolíky na hlavě nástroje.', 'koliky', 'Kolíkem se otáčí pomalu a po malých kouscích. Struna se vždy dolaďuje směrem nahoru: když je vysoko, povolit pod cíl a znovu natáhnout.') ] },
     { nazev: 'Čtyři struny', typ: 'ozvena', volnaG: true, tony: [['C4'], ['E4'], ['A4'], ['G4'], ['C4', 'E4'], ['E4', 'A4'], ['G4', 'C4'], ['C4', 'E4', 'A4'], ['A4', 'E4', 'C4']], karty: [
-      K('Straka zahraje strunu a ukulele ji zopakuje. Stačí jemně brnknout palcem.', 'struny') ] },
+      K('Zahraju strunu a ukulele ji zopakuje. Stačí jemně brnknout palcem.', 'struny') ] },
     { nazev: 'Pravidelný krok', typ: 'rytmus', vzory: ['1 1 1 1', '1 1 1 R:1', '1 R:1 1 R:1', '1 1 R:1 1'], bpm: 76, karty: [
       K('Hudba má tep jako srdce. Každému úderu tepu se říká doba.', 'doba', 'Tempo se udává v dobách za minutu (BPM). Pomáhá počítat nahlas 1, 2, 3, 4 a podupávat nohou.'),
       K('Prázdné kolečko je pomlka. Struny se zlehka přikryjí dlaní a je ticho.', 'pomlka', 'Čtvrťová pomlka trvá stejně dlouho jako čtvrťová nota. Tlumí se hranou nebo prsty pravé ruky.') ] },
@@ -160,6 +160,6 @@ export const POKYNY = {
   vyska: 'Který tón byl vyšší?', durmoll: 'Zní to vesele, nebo smutně?', akordSluch: 'Který akord zazněl?', ton: 'Který tón zazněl po C?',
   ladeni: 'Brnknout na strunu a otáčet kolíkem, dokud není ručička uprostřed.', prsty: 'Klepnout na prst s číslem, které se ukáže.', cerneDva: 'Najít dvojici černých kláves.', cerneTri: 'Najít trojici černých kláves.',
   potichu: 'Teď zahrát potichu.', nahlas: 'Teď zahrát hlasitě.', legato: 'Zahrát C, D, E vázaně, bez mezer.', staccato: 'Zahrát C, D, E krátce a odskočit.',
-  hotovo: 'Hotovo. Kousek světa získal barvu.', koncert: 'Koncert je zahraný. Do kapely přichází nový hudebník.', znovu: 'Jde to zkusit znovu a pomaleji.', pisen: 'Hra čeká na každý tón. Není kam spěchat.', tempo: 'Teď v tempu. Kapela odpočítá čtyři doby.',
-  vitej: 'Straka hledá hudebníky do papírové kapely. Svět zešedl a barvy se vracejí, když někdo hraje.',
+  znovu: 'Jde to zkusit znovu a pomaleji.', pisen: 'Hra čeká na každý tón. Není kam spěchat.', tempo: 'Teď v tempu. Kapela odpočítá čtyři doby.',
+  vitej: 'Hledám hudebníky do papírové kapely. Svět nám zešedl a barvy se vracejí, když někdo hraje.',
 };

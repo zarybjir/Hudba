@@ -11,6 +11,9 @@ import { SR } from './prepis.js';
 import * as N from './navrh.js';
 import { nactiNoty, zHlasu } from './import.js';
 import * as Z from './nahravka.js';
+import { rekni, mlc } from './hlas.js';
+import { RECI } from './reci.js';
+import { vykoukniPoprve, mluvi } from './pruvodce.js';
 const E = 1e-6, CHYBY = {
   velky: 'Soubor je příliš velký.', cteni: 'Soubor se nepodařilo přečíst.', zvuk: 'V souboru není zvuk, který by šlo přečíst.', kratky: 'Nahrávka je příliš krátká, potřebné jsou aspoň 2 sekundy.', format: 'Tento formát hra nezná. Použít lze MusicXML, MXL, MIDI, ABC nebo soubor MuseScore.',
   poskozeny: 'Soubor je poškozený nebo neúplný.', prazdny: 'V souboru nejsou žádné noty.', timewise: 'Tento zápis MusicXML hra nezná. Pomůže nové uložení v notačním programu.', zakazano: 'Přístup k mikrofonu není povolený. Povolit ho lze v nastavení telefonu.', mikrofon: 'Mikrofon nejde použít, možná ho používá jiná aplikace.' };
@@ -26,14 +29,14 @@ function pripravNavrh(n) { const o = N.hratelnyPosun(n); return { n: N.uklid(N.p
 // ── Odkud písnička vznikne ───────────────────────────────
 export function pridat() {
   const e = obr(`<canvas class="svet"></canvas>${lista('Přidat písničku')}<div class="dlazdice zdroje">${[['rucne', 'nota', 'Naťukat', 'tóny z klávesnice nebo hmatníku'], ['poslech', 'mikrofon', 'Poslechnout', 'rozpoznat hrající video nebo zpěv'], ['zvuk', 'film', 'Nahrávka', 'rozpoznat soubor se zvukem nebo videem'], ['noty', 'noty', 'Noty', 'MusicXML, MIDI, ABC, MuseScore']].map(([a, i, t, m]) => `<button data-a="${a}">${ikona(i)}<b>${t}</b><small>${m}</small></button>`).join('')}</div>`, 'pridatO');
-  pozadi(e, 'houby'); $('.zpet', e).onclick = () => zpevnik(); let ceka = false;
+  pozadi(e, 'houby'); vykoukniPoprve('pridat'); $('.zpet', e).onclick = () => zpevnik(); let ceka = false;
   klik(e, async a => {
     if (ceka) return; await spustZvuk(); if (a === 'rucne') return editor(N.prazdny()); if (a === 'poslech') return poslech(); ceka = true; e.classList.add('nacita');
     try { const s = await Z.vyberSoubor(a === 'zvuk' ? 'zvuk' : 'noty'); if (!s || !e.isConnected) return; if (a === 'zvuk') { const x = await Z.dekoduj(s.buf); if (e.isConnected) rozbor(x, s.jmeno.replace(/\.[^.]+$/, ''), pridat); } else { const v = await nactiNoty(s.jmeno, s.buf); if (!e.isConnected) return; if (v.navrh) { ulozPisen(v.navrh); editor(v.navrh); } else if (v.hlasy.length > 1) hlasy(v); else otevriNavrh(zHlasu(v)); } }
     catch (x) { rekniChybu(x); } finally { ceka = false; e.classList.remove('nacita'); }
   });
 }
-function otevriNavrh(n0, zprava) { const { n, o } = pripravNavrh(n0); ulozPisen(n); editor(n); oznam([zprava, o ? `Písnička je posunutá o ${sklon(Math.abs(o), 'půltón', 'půltóny', 'půltónů')} ${o > 0 ? 'výš' : 'níž'}, aby šla snadno hrát.` : ''].filter(Boolean).join(' ') || 'Noty jsou načtené.'); }
+function otevriNavrh(n0, zprava) { const { n, o } = pripravNavrh(n0); ulozPisen(n); editor(n); if (mluvi()) rekni(RECI.editor); oznam([zprava, o ? `Písnička je posunutá o ${sklon(Math.abs(o), 'půltón', 'půltóny', 'půltónů')} ${o > 0 ? 'výš' : 'níž'}, aby šla snadno hrát.` : ''].filter(Boolean).join(' ') || 'Noty jsou načtené.'); }
 
 /** Noty s více hlasy: vybrat ten, který nese melodii. */
 function hlasy(v) {
@@ -117,7 +120,7 @@ export function editor(n) {
   function hraj() {
     if (H) return stop(); if (!n.noty.length) return oznam('Zatím není co přehrát.'); const p = N.naPisen(n), v = p.vTaktu, z = k >= N.konec(n) - E && vyb < 0 ? 0 : Math.floor((vyb >= 0 ? n.noty[vyb].t : k) / v + E) * v;
     const cast = { ...p, delka: p.delka - z, noty: p.noty.filter(x => x.t >= z - E).map(x => ({ ...x, t: x.t - z })), akordy: p.akordy.filter(a => a.t + a.d > z + E).map(a => { const t = Math.max(0, a.t - z); return { a: a.a, t, d: a.t + a.d - z - t }; }) };
-    H = hrajPisen(cast, { nastroj: 'klavir', clenove: ['plamenak', 'medved'], naKonec: () => stop() }); $('[data-a=hraj]', e).innerHTML = ikona('pauza'); const f = () => { if (!H) return; const q = $('.hraE', e), t = z + Math.max(0, H.pozice()); q.hidden = false; q.style.left = t * S() + 'px'; naMisto(t); raf = requestAnimationFrame(f); }; f();
+    mlc(); H = hrajPisen(cast, { nastroj: 'klavir', clenove: ['plamenak', 'medved'], naKonec: () => stop() }); $('[data-a=hraj]', e).innerHTML = ikona('pauza'); const f = () => { if (!H) return; const q = $('.hraE', e), t = z + Math.max(0, H.pozice()); q.hidden = false; q.style.left = t * S() + 'px'; naMisto(t); raf = requestAnimationFrame(f); }; f();
   }
   // ── Okna ──
   const okno = (html, trida = '') => { stop(); const K = $('.karta', V); K.className = 'karta oknoE ' + trida; K.innerHTML = html; V.classList.add('je'); return K; }, zavri = () => { V.classList.remove('je'); kresli(); };

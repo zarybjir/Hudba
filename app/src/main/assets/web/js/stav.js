@@ -2,7 +2,7 @@
 import { den } from './util.js';
 import { OSNOVA, VSECHNY_LEKCE } from './obsah.js';
 const KLIC = 'papirova-kapela';
-const vychozi = { verze: 1, aktivni: null, profily: [], hlas: true, hlasitost: 0.9, nazvy: 'cz', sluchatka: false, posun: 0, vlastni: [] };
+const vychozi = { verze: 1, aktivni: null, profily: [], hlas: true, pruvodce: true, hlasitost: 0.9, nazvy: 'cz', sluchatka: false, posun: 0, vlastni: [] };
 let S;
 export function nacti() { try { S = { ...vychozi, ...JSON.parse(localStorage.getItem(KLIC) || '{}') }; } catch { S = { ...vychozi }; } if (!Array.isArray(S.vlastni)) S.vlastni = []; S.vlastni = [...S.vlastni]; return S; }
 /** Vrací false, když je úložiště plné. */

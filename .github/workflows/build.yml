@@ -39,6 +39,8 @@ jobs:
         run: node test/mikrofon.mjs
       - name: Ovládání a velikosti displeje
         run: node test/ovladani.mjs
+      - name: Průvodkyně straka
+        run: node test/pruvodce.mjs
       - name: Editor vlastních písniček
         run: SNIMKY="$RUNNER_TEMP" node test/editor.mjs
       - name: Průchod lekcemi

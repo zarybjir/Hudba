@@ -1,0 +1,27 @@
+// Průvodkyně straka v prohlížeči: řeč, zobák, bubliny, vypnutí. node test/pruvodce.mjs [šířkaxvýška]
+import { server, prohlizec, hrac } from './pomoc.mjs';
+const s = await server(); let chyb = 0; const ok = (co, v, x = '') => { if (!v) chyb++; console.log(v ? 'OK  ' : 'CHYBA', co, x); };
+await Promise.all((process.argv[2] ? [process.argv[2]] : ['640x360', '915x412', '1180x820']).map(async vel => {
+  const [sirka, vyska] = vel.split('x').map(Number), { b, p } = await prohlizec(s.url, { sirka, vyska }), T = (co, v, x) => ok(`${vel} ${co}`, v, x);
+  // Zápis řeči: která věta, jak se otevírá zobák a zda mikrofon ví, že má mlčet.
+  await p.addInitScript(() => { window.__r = { hraje: 0, usta: 0, bubliny: [] }; const S = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer?.duration > 0.6 && !a.length) window.__r.hraje++; return S.apply(this, a); }; setInterval(() => { const u = +(document.querySelector('.l-straka')?.style.getPropertyValue('--usta') || 0); window.__r.usta = Math.max(window.__r.usta, u); const B = document.querySelector('.bublina'); if (B && window.__r.bubliny.at(-1)?.t !== B.textContent) { const r = B.getBoundingClientRect(); window.__r.bubliny.push({ t: B.textContent }); setTimeout(() => { if (!B.isConnected) return; const r = B.getBoundingClientRect(); const z = window.__r.bubliny.find(q => q.t === B.textContent); if (z) z.r = [r.left, r.top, r.right, r.bottom].map(Math.round); }, 500); } }, 40); });
+  const nuluj = () => p.evaluate(() => { window.__r.hraje = 0; window.__r.usta = 0; window.__r.bubliny.length = 0; }), stav = () => p.evaluate(() => window.__r), O = (f, ...a) => p.evaluate(([f, a]) => import('/js/obrazovky.js').then(o => { o[f](...a); }), [f, a]);
+  const uvnitr = r => r && r[0] >= -1 && r[1] >= -1 && r[2] <= sirka + 1 && r[3] <= vyska + 1;
+  const mluvila = async (co, bubl = true) => { await p.waitForTimeout(1300); const r = await stav(), B = r.bubliny.at(-1); T(`${co}: mluví`, r.hraje >= 1, r.hraje); T(`${co}: zobák`, r.usta > 0.25, r.usta); if (bubl) T(`${co}: bublina na obrazovce`, uvnitr(B?.r), JSON.stringify(B)); };
+  await p.reload(); await hrac(p, { hlas: true }); await p.reload(); await p.click('[data-a=zacit]'); await p.waitForSelector('.domstraka .bublina'); await mluvila('přivítání');
+  T('mikrofon čeká na konec řeči', await p.evaluate(async () => { const z = await import('/js/zvuk.js'); return z.zvuk.hrajeDo > z.cas() || !document.querySelector('.rika'); }));
+  await p.waitForSelector('.bublina', { state: 'detached' }); T('zobák se zavře', await p.evaluate(() => !document.querySelector('.rika') && !document.querySelector('.l-straka').style.getPropertyValue('--usta')));
+  await nuluj(); await p.click('.domstraka'); await mluvila('rada po klepnutí'); const r1 = (await stav()).bubliny.at(-1)?.t; await nuluj(); await p.click('.domstraka'); await p.waitForTimeout(400); T('další rada je jiná', (await stav()).bubliny.at(-1)?.t !== r1); T('jediná bublina', await p.locator('.bublina').count() === 1);
+  await nuluj(); await O('mapa', 'uke', 0); await mluvila('kapitola'); await nuluj(); await O('mapa', 'uke', 0); await p.waitForTimeout(500); T('podruhé mlčí', !(await stav()).bubliny.length); await p.click('.poutnik'); await mluvila('kapitola po klepnutí');
+  await nuluj(); await O('mapa', 'uke', 0, 5); await p.waitForTimeout(1500); await mluvila('hotová lekce');
+  await nuluj(); await O('zpevnik'); await mluvila('zpěvník'); await p.click('.pruvodce button'); await p.waitForTimeout(500); T('klepnutím odejde', !await p.locator('.pruvodce').count() && await p.evaluate(() => !document.querySelector('.rika')));
+  // Výsledek a rada v písničce.
+  const pis = n => p.evaluate(async n => { const { Hrani } = await import('/js/hrani.js'); document.querySelector('#app').replaceChildren(); window.H = new Hrani(document.querySelector('#app'), { pisen: 'buchty', nastroj: n, uprava: 'melodie', scena: 'plaz' }); document.querySelector('[data-r=ceka]').click(); }, n);
+  for (const n of ['uke', 'klavir']) { await pis(n); await p.waitForTimeout(200); await nuluj(); await p.evaluate(() => { H.deni = -99; }); await mluvila(`rada při hraní ${n}`); await p.waitForSelector('.bublina', { state: 'detached' }); await nuluj(); await p.evaluate(() => { H.deni = -99; }); await p.waitForTimeout(300); T('rada jen jednou', !(await stav()).bubliny.length); await p.evaluate(() => { H.trefy = H.i = H.g.length; H.vysledek(); }); await mluvila(`výsledek ${n}`); await p.click('.konec [data-a=znovu]'); await p.waitForTimeout(200); T('výsledek zmizí', !await p.locator('.pruvodce').count()); await p.evaluate(() => H.konec(null)); }
+  // Koncert: nový hudebník a odměna. Vypnutá průvodkyně nechá jen pokyny.
+  await nuluj(); await p.evaluate(async () => { const st = await import('/js/stav.js'); st.stav().pruvodce = false; st.uloz(); }); await O('domov', true); await p.click('.domstraka'); await mluvila('vypnutá průvodkyně na klepnutí radí');
+  await O('zpevnik'); await nuluj(); await O('mapa', 'klavir', 0); await p.waitForTimeout(900); T('vypnutá mlčí', !(await stav()).bubliny.length && !(await stav()).hraje);
+  await nuluj(); await O('spustLekci', { id: 'u1-1' }); await p.waitForSelector('.vyklad'); await mluvila('karta', false); T('karta má straku', await p.locator('.rekne .l-straka').count() === 1);
+  T('bez chyb', !p.chyby.length, p.chyby.join('\n')); await b.close();
+}));
+s.konec(); console.log(chyb ? `CHYB: ${chyb}` : 'průvodkyně OK'); process.exit(chyb ? 1 : 0);

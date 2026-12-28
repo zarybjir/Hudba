@@ -24,7 +24,7 @@ function poskladej(id) {
     for (; u <= d.kl.length; u++) { const g = { i: d.kl[u - 1], deti: [] }; cil[u - 1].deti.push(g); cil.push(g); }
     const o = `<image href="grafika/loutky/${id}-${n}.webp" x="${d.x}" y="${d.y}" width="${d.w}" height="${d.v}"/>`; cil.at(-1).deti.push(d.oko ? `<g class="oko" style="--x:${d.x + d.w / 2}px;--y:${d.y + d.v / 2}px">${o}</g>` : o);
   }
-  const text = a => a.map(x => typeof x === 'string' ? x : `<g class="kl" style="${klouby[x.i]}">${text(x.deti)}</g>`).join(''); return text(koren);
+  const text = a => a.map(x => typeof x === 'string' ? x : `<g class="kl${klouby[x.i].includes('--zobak') ? ' zobak' : ''}" style="${klouby[x.i]}">${text(x.deti)}</g>`).join(''); return text(koren);
 }
 const slozene = {};
 /** Načte obrázky loutek předem, aby se neobjevovaly po částech. */
@@ -32,7 +32,7 @@ export const prednacti = () => Promise.all(Object.entries(DILY).flatMap(([id, l]
 
 /** SVG loutky. sedy: ještě nevybarvený papír. tyc: vodicí tyčka divadelní loutky. */
 export function loutka(id, { sedy = false, tyc = false, hraje = false, trida = '' } = {}) {
-  return `<svg class="loutka ${sedy ? 'sedy' : ''} ${hraje ? 'hraje' : ''} ${trida}" viewBox="-10 0 226 ${tyc ? 300 : 240}" aria-hidden="true">` +
+  return `<svg class="loutka l-${id} ${sedy ? 'sedy' : ''} ${hraje ? 'hraje' : ''} ${trida}" viewBox="-10 0 226 ${tyc ? 300 : 240}" aria-hidden="true">` +
     (tyc ? `<rect x="96" y="200" width="7" height="100" fill="#C99A5B"/><rect x="101" y="200" width="2" height="100" fill="#8D5227"/>` : '') +
     `<g class="telo">${slozene[id] ||= poskladej(id)}</g></svg>`;
 }

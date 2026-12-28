@@ -32,7 +32,7 @@ Zvuk z mikrofonu zůstává v zařízení. Při hraní se neukládá, nahrávka 
 
 ## Zdroje a licence
 - Vzorky klavíru: [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html), Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), zkrácené a převedené do formátu Opus.
-- Hlas: [Piper](https://github.com/OHF-Voice/piper1-gpl), český hlas „jirka“, CC0.
+- Hlas straky: Gemini TTS, Google, přednastavený hlas služby (nenapodobuje konkrétního člověka). Nahrávky jsou rozstříhané na věty. Aplikace službu za běhu nevolá.
 - Písma: Bagel Fat One (doplněné háčky a kroužky), Andika, Noto Music, SIL Open Font License 1.1, texty licencí jsou u písem.
 - Přepisy lidových písní: sbírky Rusalka a MelodicaTrainer, CC0, doplněné vlastními přepisy volných písní.
 - Obrázky jsou 3D scény vyrenderované pro tuto hru v Blenderu, skripty jsou v `tools/grafika`.

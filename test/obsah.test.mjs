@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const W = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/web'); globalThis.localStorage = { getItem: () => null, setItem() {} };
 const js = f => import(path.join(W, 'js', f));
-const { PISNE, pisen } = await js('pisne.js'), { OSNOVA, VSECHNY_LEKCE, POKYNY } = await js('obsah.js'), { UKE_AKORDY, KLAVIR_AKORDY, akordTridy, naHmatnik, STRUNY, kmitocet, midi } = await js('nauka.js'), { kresba } = await js('kresby.js'), { otisk } = await js('hlas.js'), { struna, part } = await js('zvuk.js'), { vyska } = await js('dsp.js'), { LOUTKY, loutka } = await js('loutky.js'), { AKTIVITY } = await js('aktivity.js');
+const { PISNE, pisen } = await js('pisne.js'), { OSNOVA, VSECHNY_LEKCE, POKYNY } = await js('obsah.js'), { UKE_AKORDY, KLAVIR_AKORDY, akordTridy, naHmatnik, STRUNY, kmitocet, midi } = await js('nauka.js'), { kresba } = await js('kresby.js'), { otisk } = await js('hlas.js'), { RECI, vsechnyReci } = await js('reci.js'), { struna, part } = await js('zvuk.js'), { vyska } = await js('dsp.js'), { LOUTKY, loutka } = await js('loutky.js'), { AKTIVITY } = await js('aktivity.js');
 const jeSoubor = f => assert.ok(fs.statSync(new URL(`../app/src/main/assets/web/grafika/${f}.webp`, import.meta.url)).size > 200, f);
 
 test('každá lekce má známý typ, písničku a obrázky', () => {
@@ -30,7 +30,7 @@ test('písně sedí do taktů, mají akordy po celé délce a jdou zahrát', () 
 test('hmaty ukulele dávají tóny akordu', () => { for (const [a, v] of Object.entries(UKE_AKORDY)) { const tr = new Set(v.hmat.map((p, i) => (STRUNY[i] + p) % 12)), cil = akordTridy(a); assert.ok([...tr].every(x => cil.includes(x)), a); assert.ok(cil.includes([...tr][0]) && cil.filter(x => tr.has(x)).length >= 3, a); } });
 test('klavírní akordy obsahují správné tóny', () => { for (const [a, v] of Object.entries(KLAVIR_AKORDY)) { assert.ok(v.tony.every(m => akordTridy(a).includes(m % 12)), a); assert.equal(v.tony.length, v.prsty.length, a); } });
 test('všechny pokyny a karty jsou namluvené', () => {
-  const s = new Set(JSON.parse(fs.readFileSync(path.join(W, 'hlas/seznam.json')))), t = Object.values(POKYNY); for (const l of Object.values(VSECHNY_LEKCE)) for (const k of l.karty || []) t.push(k.t);
+  const s = new Set(JSON.parse(fs.readFileSync(path.join(W, 'hlas/seznam.json')))), t = [...Object.values(POKYNY), ...vsechnyReci()]; for (const l of Object.values(VSECHNY_LEKCE)) for (const k of l.karty || []) t.push(k.t);
   for (const x of t) { assert.ok(s.has(otisk(x)), `chybí hlas: ${x}`); assert.ok(fs.statSync(path.join(W, 'hlas', otisk(x) + '.ogg')).size > 1500, x); }
 });
 test('tóny ukulele v aplikaci ladí na 3 centy', () => { for (let m = 60; m <= 81; m++) for (let k = 0; k < 12; k++) { const d = new Float32Array(48000); struna(d, 48000, kmitocet(m), {}); const v = vyska(d.subarray(9600, 9600 + 4096), 48000); assert.ok(v && Math.abs(v.midi - m) < 0.03, `${m}: ${v?.midi}`); } });
@@ -42,4 +42,9 @@ test('všechny obrázky z kódu a stylů existují', () => {
   const nalez = new Set([...texty.matchAll(/grafika\/([\w/-]+)\.webp/g)].map(m => m[1])); assert.ok(nalez.size > 20); for (const f of nalez) jeSoubor(f);
   for (const k of ['legato', 'staccato']) assert.doesNotMatch(kresba(k), /NaN|undefined/, k);
   for (const s of ['jeviste', 'dlanL', 'dlanP', 'legato', 'staccato']) jeSoubor(s === 'jeviste' ? 'sceny/jeviste' : 'kresby/' + s);
+});
+test('průvodkyně má větu ke každé kapitole a hudebníkovi a mluví neutrálně', () => {
+  for (const ks of Object.values(OSNOVA)) for (const k of ks) { assert.ok(RECI.kapitola[k.id], k.id); assert.ok(RECI.prisel[k.clen], k.clen); }
+  assert.equal(RECI.hvezdy.length, 4); assert.equal(new Set(vsechnyReci()).size, vsechnyReci().length, 'věta je dvakrát');
+  for (const t of vsechnyReci()) { assert.ok(t.length <= 95, `dlouhé: ${t}`); assert.doesNotMatch(t, /(?<![\p{L}])(tě|tebe|tobě|tvůj|tvoje|tvou|vy|vás|vám|váš|vaše|jsi|jste|zkus|zkuste|zahraj|zahrajte)(?![\p{L}])/iu, t); }
 });

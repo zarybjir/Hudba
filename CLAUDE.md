@@ -3,9 +3,10 @@
 - Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs`
 - Mikrofon: `node test/mikrofon.mjs` (běží v reálném čase, na vytíženém stroji hlásí falešné omyly)
 - Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
+- Průvodkyně straka: `node test/pruvodce.mjs [šířkaxvýška]`
 - Ovládání a displeje: `node test/ovladani.mjs`
 - Lekce dotykem: `node test/lekce.mjs u1 k3-7` (bez parametrů všech 84, asi 5 minut)
-- Namluvení nových vět: `python3 tools/namluv.py cesta/jirka.onnx`
+- Namluvení nových vět: `python3 tools/namluv.py` (Gemini TTS, bezplatná vrstva má 10 žádostí denně na model; `--plan` vypíše dávky, zbytek je v hlavičce skriptu)
 - Grafika (Blender z PyPI: `pip install bpy scipy`, Python 3.13, výstupy mimo repozitář):
   `krajiny.py vse K`, `obrysy.mjs o.json` + `loutky.py o.json L`, `predmety.py V pismo.ttf`, `vyvoz.py K L V`. Obrázky k výkladu: `node zadani.mjs > zadani.json`, `vyklad.py O 0/1` nebo `vyklad.py O drzeni,akordObr:C`, náhled přidá třetí parametr, potom `vyvoz-vyklad.py O` (vše v `tools/grafika/`). Ikona: `node tools/ikona.mjs`.
 - APK, emulátor a vydání běží v GitHub Actions po pushi do `main`.
@@ -18,7 +19,9 @@
 - Nové písně jen volné nebo vlastní, původ patří do pole `puvod`.
 
 # Na co pozor
-- Po změně textu karty nebo pokynu se musí znovu namluvit, jinak selže test. Soubor hlasu se jmenuje podle otisku textu (`hlas.js: otisk`).
+- Průvodkyně straka: věty v `js/reci.js` (první osoba, k hráči neutrálně), chování v `js/pruvodce.js`. Všechny věty musí namluvit stejný model, jiný model má při stejném jménu jiný hlas.
+- Jen jedna loutka přerenderovaná: `loutky.py o.json L straka`, potom `vyvoz.py --loutky L`.
+- Po změně textu karty, pokynu nebo věty straky se musí znovu namluvit, jinak selže test. Soubor hlasu se jmenuje podle otisku textu (`hlas.js: otisk`).
 - V datech jsou názvy tónů mezinárodní (B, Bb), na obrazovce české (H, B). Převod dělá jen `nauka.js: nazev`.
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
