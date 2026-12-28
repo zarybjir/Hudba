@@ -45,7 +45,7 @@ const PET = { 1: 60, 2: 62, 3: 64, 4: 65, 5: 67 }, PETL = { 5: 48, 4: 50, 3: 52,
 const BARVY_PRSTU = ['', '#E5432D', '#F28A1E', '#58B043', '#3E79DB', '#9A5AD0'];
 
 const O = {
-  drzeni: M => vede(92, 250, M.loket) + stit(92, 250, 'loket') + vede(560, 300, M.krk) + stit(552, 306, 'krk'),
+  drzeni: M => vede(92, 250, M.loket) + stit(92, 250, 'loket') + vede(470, 132, M.krk) + stit(478, 118, 'krk'),
   krk: M => vede(128, 104, M.rameno) + stit(122, 92, 'volné rameno') + sipka(`M${M.telo[0] + 120} ${M.telo[1] + 30}Q${M.hlava[0] + 40} ${M.hlava[1] + 40} ${M.hlava[0] + 34} ${M.hlava[1] - 34}`, [M.hlava[0] + 34, M.hlava[1] - 34], -1.65) + stit(M.hlava[0] + 14, M.hlava[1] - 72, 'nahoru'),
   palec: M => rovna(M.kam[0] + 44, M.odkud[1] - 34, M.kam[0] + 44, M.kam[1] + 34) + vede(M.misto[0] + 90, 318, [M.kam[0] + 14, M.kam[1] + 12]) + stit(M.misto[0] + 104, 318, 'nejlepší místo'),
   struny: M => pismena(M, 566, 88, 60),

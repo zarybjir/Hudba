@@ -21,7 +21,7 @@
 - V datech jsou názvy tónů mezinárodní (B, Bb), na obrazovce české (H, B). Převod dělá jen `nauka.js: nazev`.
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
-- Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů.
+- Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.
 - Každý zvuk aplikace musí posunout `zvuk.hrajeDo`, jinak ho mikrofon vyhodnotí jako hru.
 - Písmo `bagel-cz.woff2` má háčky doplněné skriptem `tools/pismo.py`, originál je nemá.
 - Klíč ani heslo nepatří do repozitáře. Při ztrátě klíče už telefony novou verzi nepřijmou.

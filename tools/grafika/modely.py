@@ -137,19 +137,19 @@ class Drzeni:
     """Ukulele v pohledu diváka: hlava vpravo, struna G nahoře. naklon = o kolik stupňů míří krk vzhůru."""
     def __init__(s, posun=(0, 0, 0), naklon=0.0, **k): s.g = ukulele(**k); s.M = Matrix.Translation(posun) @ Matrix.Rotation(math.radians(180 + naklon), 4, 'Z'); s.g.umisti(s.M)
     def __call__(s, p): return s.M @ Vector(p)
-    def leva(s, chyty, palec=1.5, barva='#E5533C', sm=(0, -.5, .87), rukav_=True, volnost=(.45, .45), smer=None, volne=0.0, podpira=False):
+    def leva(s, chyty, palec=1.5, barva='#E5533C', sm=(0, -.72, .69), rukav_=True, volnost=(.6, .12), smer=None, volne=0.0, podpira=False, klouby=(.45, -.08), palec_y=-.19, dopad=(0, -.5, -.87)):
         """chyty = {prst: (struna, pražec)}; prst 1 = ukazováček. Volné prsty se vznášejí nad strunami."""
         L = Ruka(True); L.briska = -.005; P = prazec; prum = sum(P(c[1]) - .06 for c in chyty.values()) / max(1, len(chyty)) if chyty else P(2); ps = sum(p for p in chyty) / max(1, len(chyty)) if chyty else 2.5
-        c = {0: (P(palec), -.2, -.13)}
+        c = {0: (P(palec), -.2, -.13) if podpira else (P(palec), palec_y, -.15)}
         for p, v in chyty.items():
             st = sorted(q for q, w in chyty.items() if w[1] == v[1]); b = stisk(*v); b.x += (st.index(p) - (len(st) - 1) / 2) * (.05 if len(st) > 2 else .035) - (.03 if len(st) > 1 else 0); c[p] = tuple(b)
         for p in range(1, 5):
-            if podpira: c[p] = (P(2) + (p - 2.5) * .17, .1 + .012 * abs(p - 2), .13)
+            if podpira: c[p] = (P(2) + (p - 2.5) * .17, .06 + .012 * abs(p - 2), .15)
             elif p not in chyty: c[p] = (prum + (p - ps) * .2, .16 + .03 * p + volne, .34)
-        smer = {**{p: (0, -.3, -.95) for p in chyty}, **(smer or {})} # špička dopadá na strunu kolmo
-        f = np.array(sm, float); h = np.array([0, -f[2], f[1]]) * -1; q, p = L.dosahni(c, [[0, .2, .3, .2]] + [[0, .75, 1.0, .55]] * 4, ((prum + (2.5 - ps) * .2 - .02, (.27 if podpira else .45) - .95 * f[1], (-.24 if podpira else -.08) - .95 * f[2]), otoc(f, h)), volnost=volnost, smer=smer)
+        smer = {**{p: (0, -.8, -.6) if podpira else dopad for p in (range(1, 5) if podpira else chyty)}, **(smer or {})} # špička dopadá na strunu kolmo
+        f = np.array(sm, float); h = np.array([0, -f[2], f[1]]) * -1; q, p = L.dosahni(c, [[0, .2, .3, .2]] + [[0, .75, 1.0, .55]] * 4, ((prum + (2.5 - ps) * .2 - .02, (.36 if podpira else klouby[0]) - .95 * f[1], (-.16 if podpira else klouby[1]) - .95 * f[2]), otoc(f, h)), volnost=volnost, smer=smer)
         m = np.array(s.M); p = (m[:3, :3] @ p[0] + m[:3, 3], m[:3, :3] @ p[1]); L.sit(q, p, KUZE()); nehty(L, q, p); z, sm = L.zapesti(p); s.L = (L, q, p)
-        if rukav_: d = Vector(sm) * .55 + Vector((0, -1, -.1)); rukav(Vector(z) + Vector((0, .1, 0)), d.normalized(), barva, 2.0, .44)
+        if rukav_: d = Vector((sm[0] * .6, -.79, -.61)); ohyb('zápěstí', sm, d); rukav(Vector(z) + Vector((0, .1, 0)), d.normalized(), barva, 2.0, .44)
         return z, sm
     def prava(s, x=1.95, y=None, barva='#E5533C', rukav_=True, cile=None, f=(-.8, .5, -.2), q0=None, zap=(2.75, -.75, .62)):
         R = Ruka(False); y = struna(0, x)[1] if y is None else y; c = cile or {0: (x, y - .02, .11)}; q0 = q0 or [[0, .1, .15, .1]] + [[0, .55, .85, .5]] * 4
@@ -173,9 +173,14 @@ def hlava(c, vlasy='#5B321D', m=1.0, otoceni=0.0, sklon=0.0, pusa='usmev'):
     if pusa == 'usmev': P(trubka([(-.2, -.36, .965), (-.09, -.45, .97), (.09, -.45, .97), (.2, -.36, .965)], .027, hmota('#A8493A', .5)))
     else: P(koule((0, -.47, .9), .17, hmota('#7A2A25', .6), (.85, 1.1, .45))); P(koule((0, -.57, .93), .1, hmota('#E57A70', .5), (.9, .55, .4)))
     return g.umisti(Matrix.Translation(c) @ Matrix.Rotation(otoceni, 4, 'Y') @ Matrix.Rotation(sklon, 4, 'X') @ Matrix.Scale(m, 4))
+def ohyb(co, a, b): print('OHYB', co, round(math.degrees(Vector(a).angle(Vector(b)))), '°')
+def slij(casti, velikost=.035):
+    """Spojí díly do jedné hladké plochy bez viditelných švů."""
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in casti]; bpy.context.view_layer.objects.active = casti[0]; bpy.ops.object.convert(target='MESH'); bpy.ops.object.join(); o = bpy.context.object
+    q = o.modifiers.new('v', 'REMESH'); q.mode = 'VOXEL'; q.voxel_size = velikost; q.use_smooth_shade = True; q = o.modifiers.new('h', 'SMOOTH'); q.factor = .5; q.iterations = 14; return o
 def paze(rameno, loket, zap, sm, barva, r=.4):
     """Rukáv od ramene přes loket k zápěstí s lemem."""
-    a, b, c = Vector(rameno), Vector(loket), Vector(zap); s = Vector(sm); m = mat(barva, zrno=.9, skvrny=.4); k = c + s * .1; o = trubka([a, a.lerp(b, .35), b.lerp(a, .32), b, b.lerp(k, .38), b.lerp(k, .7), k + s * .22, k], r, m, [1.15, 1.08, 1.02, 1.0, .95, .84, .74, .72]); koule(tuple(b * .5 + (b.lerp(a, .32) + b.lerp(k, .38)) * .25), r * 1.1, m); koule(tuple(a), r * 1.16, m)
+    a, b, c = Vector(rameno), Vector(loket), Vector(zap); s = Vector(sm); m = mat(barva, zrno=.9, skvrny=.4); k = c + s * .1; ohyb('zápěstí', s, b - c); d = [trubka([a, a.lerp(b, .35), b.lerp(a, .32), b, b.lerp(k, .38), b.lerp(k, .7), k + s * .22, k], r, m, [1.15, 1.08, 1.02, 1.0, .95, .84, .74, .72]), koule(tuple(b * .5 + (b.lerp(a, .32) + b.lerp(k, .38)) * .25), r * 1.04, m), koule(tuple(a), r * 1.16, m)]; o = slij(d)
     bpy.ops.mesh.primitive_torus_add(major_radius=r * .7, minor_radius=.075, major_segments=48, minor_segments=16); q = bpy.context.object; q.matrix_world = Matrix.Translation(k) @ s.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, 1.5, 1)); q.data.materials.append(m); [setattr(f, 'use_smooth', True) for f in q.data.polygons]; return o
 def trup(c, barva, m=(1.35, 1.95, .82)):
     v = mat(barva, zrno=.9, skvrny=.4); o = koule(c, 1, v, m); bpy.ops.mesh.primitive_torus_add(major_radius=.5, minor_radius=.13, major_segments=48, minor_segments=16, location=(c[0], c[1] + m[1] * .93, c[2])); q = bpy.context.object; q.rotation_euler = (math.pi / 2 - .15, 0, 0); q.data.materials.append(v); [setattr(f, 'use_smooth', True) for f in q.data.polygons]; valec((c[0], c[1] + m[1] * .8, c[2]), (c[0], c[1] + m[1] + .5, c[2]), .4, KUZE()); return o

@@ -9,23 +9,23 @@ Z = json.load(open(os.environ.get('ZADANI', 'zadani.json')))
 PISMENA = lambda m: Z['barvy'][str(m)]
 def scena(f): S[f.__name__] = f; return f
 def hrac(naklon=17, posun=(1.55, -.35, 1.0)):
-    d = Drzeni(posun=(posun[0] + 1.0, posun[1] + .3, posun[2]), naklon=naklon); zl, sl = d.leva({}, podpira=True, rukav_=False, sm=(0, -.45, .89), volnost=(.16, .3)); zp, sp = d.prava(rukav_=False)
+    d = Drzeni(posun=(posun[0] + 1.0, posun[1] + .3, posun[2]), naklon=naklon); zl, sl = d.leva({}, podpira=True, rukav_=False, sm=(-.1, -.93, .36), volnost=(.2, .16)); zp, sp = d.prava(rukav_=False, f=(-.88, .2 + (naklon - 17) * .012, -.2))
     trup((0, -1.1, 0), SVETR); hlava((0, 2.05, .1), otoceni=.12, sklon=.06)
-    paze((-1.22, .1, 0), (-2.35, -1.15, .75), zp, sp, '#D9452F'); paze((1.22, .1, 0), (2.5, -1.7, .1), zl, sl, '#D9452F'); return d
+    d.loket = Vector((-2.5, zp[1] - .7, 1.05)); paze((-1.22, .1, 0), (-2.42, zp[1] - .62, .75), zp, sp, '#D9452F'); paze((1.22, .1, 0), Vector(zl) + Vector((sl[0] + .12, sl[1] - .3, sl[2] * .55)).normalized() * 1.45, zl, sl, '#D9452F'); return d
 @scena
 def drzeni():
-    d = hrac(); pozadi(TYRKYS, -1.6); osvetli(); pohled((.3, .72, 0), 10.0, persp=16)
-    return {'loket': bod((-2.45, -1.2, 1.1)), 'predlokti': bod(d((2.9, -.6, .5))), 'telo': bod(d((3.6, .3, 0))), 'krk': bod(d((1.0, -.15, 0))), 'hlava': bod(d((-.6, -.3, 0)))}
+    d = hrac(); pozadi(TYRKYS, -1.6); osvetli(); pohled((.3, .5, 0), 10.6, persp=16)
+    return {'loket': bod(tuple(d.loket)), 'predlokti': bod(d((2.9, -.6, .5))), 'telo': bod(d((3.6, .3, 0))), 'krk': bod(d((1.0, -.15, 0))), 'hlava': bod(d((-.6, -.3, 0)))}
 @scena
 def krk():
-    d = hrac(naklon=24, posun=(1.5, -.55, 1.0)); pozadi(TYRKYS, -1.6); osvetli(); pohled((.3, .72, 0), 10.0, persp=16)
+    d = hrac(naklon=24, posun=(1.5, -.55, 1.0)); pozadi(TYRKYS, -1.6); osvetli(); pohled((.3, .5, 0), 10.6, persp=16)
     return {'hlava': bod(d((-.95, 0, 0))), 'rameno': bod((-1.3, .45, .4)), 'zapesti': bod(tuple(d.L[2][0])), 'krk': bod(d((.2, -.2, 0))), 'telo': bod(d((1.75, -.2, 0)))}
 @scena
 def palec():
     d = Drzeni(naklon=0); z, sm = d.prava(rukav_=False); paze(Vector(z) + Vector(sm) * 3 + Vector((0, .3, 0)), Vector(z) + Vector(sm) * 1.6, z, sm, SVETR); pozadi(TYRKYS, -1.1); osvetli(); pohled((-2.0, .06, 0), 4.7)
     return {'odkud': bod(d(struna(0, 1.95))), 'kam': bod(d(struna(3, 1.95))), 'misto': bod(d((1.95, .6, 0)))}
 def detail(chyty, stred=(-.2, -.14), sirka=3.1, **k):
-    d = Drzeni(struny=None); d.leva(chyty, sm=(0, -.62, .78), **k); pozadi(TYRKYS, -1.1); osvetli(); pohled((*stred, 0), sirka); v = {'prst%d' % p: bod(d(stisk(*c))) for p, c in chyty.items()}
+    d = Drzeni(struny=None); d.leva(chyty, **k); pozadi(TYRKYS, -1.1); osvetli(); pohled((*stred, 0), sirka); v = {'prst%d' % p: bod(d(stisk(*c))) for p, c in chyty.items()}
     v.update({'pr%d' % n: bod(d(((prazec(n) + prazec(n - 1)) / 2, -.3, 0))) for n in range(1, 9)}); v.update({'st%d' % i: bod(d(struna(i, -.03))) for i in range(4)}); return v
 def chyty(a):
     v = {}
