@@ -5,8 +5,8 @@
 - Ovládání a displeje: `node test/ovladani.mjs`
 - Lekce dotykem: `node test/lekce.mjs u1 k3-7` (bez parametrů všech 84, asi 5 minut)
 - Namluvení nových vět: `python3 tools/namluv.py cesta/jirka.onnx`
-- Grafika (Blender z PyPI: `pip install bpy`, Python 3.13, výstupy mimo repozitář):
-  `krajiny.py vse K`, `obrysy.mjs o.json` + `loutky.py o.json L`, `predmety.py V pismo.ttf`, `obrysy-kresby.mjs k.json` + `kresby.py k.json O`, nakonec `vyvoz.py K L V O` (vše v `tools/grafika/`). Ikona: `node tools/ikona.mjs`.
+- Grafika (Blender z PyPI: `pip install bpy scipy`, Python 3.13, výstupy mimo repozitář):
+  `krajiny.py vse K`, `obrysy.mjs o.json` + `loutky.py o.json L`, `predmety.py V pismo.ttf`, `vyvoz.py K L V`. Obrázky k výkladu: `node zadani.mjs > zadani.json`, `vyklad.py O 0/1` nebo `vyklad.py O drzeni,akordObr:C`, náhled přidá třetí parametr, potom `vyvoz-vyklad.py O` (vše v `tools/grafika/`). Ikona: `node tools/ikona.mjs`.
 - APK, emulátor a vydání běží v GitHub Actions po pushi do `main`.
 
 # Pravidla
@@ -20,7 +20,8 @@
 - Po změně textu karty nebo pokynu se musí znovu namluvit, jinak selže test. Soubor hlasu se jmenuje podle otisku textu (`hlas.js: otisk`).
 - V datech jsou názvy tónů mezinárodní (B, Bb), na obrazovce české (H, B). Převod dělá jen `nauka.js: nazev`.
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
-- Tvary v `js/kresby.js` jsou předloha pro Blender. V aplikaci je z nich vidět obrázek z `grafika/kresby` a jen popisky zůstávají živé, takže po změně tvaru se kresba musí znovu vyrenderovat.
+- Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
+- Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů.
 - Každý zvuk aplikace musí posunout `zvuk.hrajeDo`, jinak ho mikrofon vyhodnotí jako hru.
 - Písmo `bagel-cz.woff2` má háčky doplněné skriptem `tools/pismo.py`, originál je nemá.
 - Klíč ani heslo nepatří do repozitáře. Při ztrátě klíče už telefony novou verzi nepřijmou.

@@ -58,6 +58,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 27. 12. 2026: Tichá instalace proběhne až po odchodu z aplikace, aby nepřerušila hraní.
 - 2026-12-27: vydané APK se nezmenšuje, aby mělo stejný kód jako verze zkoušená na emulátoru.
 - 2026-12-27: tichá instalace se zkouší 4 s po odchodu ze hry. Když ji systém odmítne, zůstane tlačítko ve hře.
+- 28. 12. 2026: Obrázky k výkladu jsou skutečné 3D modely (ukulele, klaviatura, ruka s klouby, hráč) s ostrými popisky, protože ploché tvary nenaučily správné držení. Levá ruka je vždy za krkem.
 
 ## Později
 - Import vlastních skladeb, MIDI, režim pro leváky, ladění s nízkým G.

@@ -26,5 +26,6 @@ Zvuk z mikrofonu zůstává v zařízení a neukládá se. Aplikace nemá účty
 - Hlas: [Piper](https://github.com/OHF-Voice/piper1-gpl), český hlas „jirka“, CC0.
 - Písma: Bagel Fat One (doplněné háčky a kroužky), Andika, Noto Music, SIL Open Font License 1.1, texty licencí jsou u písem.
 - Přepisy lidových písní: sbírky Rusalka a MelodicaTrainer, CC0, doplněné vlastními přepisy volných písní.
-- Obrázky jsou papírové 3D scény vyrenderované pro tuto hru v Blenderu, skripty jsou v `tools/grafika`.
+- Obrázky jsou 3D scény vyrenderované pro tuto hru v Blenderu, skripty jsou v `tools/grafika`.
+- Model ruky: [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles), generic-hand, licence MIT, text je v `tools/grafika/ruce`.
 - Ukulele a ostatní nástroje kapely se syntetizují přímo v kódu aplikace.

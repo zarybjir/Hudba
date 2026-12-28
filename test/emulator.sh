@@ -37,6 +37,9 @@ S=$(sha256sum web/nova.apk | cut -d' ' -f1)
 echo "{\"kod\":101,\"nazev\":\"1.101\",\"apk\":\"http://10.0.2.2:8000/nova.apk\",\"sha256\":\"$S\",\"novinky\":\"test\"}" > web/verze.json
 (cd web && python3 -m http.server 8000 > ../"$V"/server.txt 2>&1) &
 SERVER=$!
+for _ in $(seq 20); do if curl -fs -o /dev/null http://localhost:8000/verze.json; then break; fi; sleep 1; done
+# Síť emulátoru naběhne až chvíli po startu systému.
+for _ in $(seq 30); do if adb shell 'toybox nc -w 2 10.0.2.2 8000 < /dev/null && echo spojeno' | grep -q spojeno; then echo "Server je z emulátoru dostupný"; break; fi; sleep 2; done
 
 adb install dvojice/stara.apk
 adb shell pm grant "$B" android.permission.RECORD_AUDIO

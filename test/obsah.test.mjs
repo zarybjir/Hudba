@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const W = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/web'); globalThis.localStorage = { getItem: () => null, setItem() {} };
 const js = f => import(path.join(W, 'js', f));
-const { PISNE, pisen } = await js('pisne.js'), { OSNOVA, VSECHNY_LEKCE, POKYNY } = await js('obsah.js'), { UKE_AKORDY, KLAVIR_AKORDY, akordTridy, naHmatnik, STRUNY, kmitocet, midi } = await js('nauka.js'), { kresba, souborKresby } = await js('kresby.js'), { otisk } = await js('hlas.js'), { struna, part } = await js('zvuk.js'), { vyska } = await js('dsp.js'), { LOUTKY, loutka } = await js('loutky.js'), { AKTIVITY } = await js('aktivity.js');
+const { PISNE, pisen } = await js('pisne.js'), { OSNOVA, VSECHNY_LEKCE, POKYNY } = await js('obsah.js'), { UKE_AKORDY, KLAVIR_AKORDY, akordTridy, naHmatnik, STRUNY, kmitocet, midi } = await js('nauka.js'), { kresba } = await js('kresby.js'), { otisk } = await js('hlas.js'), { struna, part } = await js('zvuk.js'), { vyska } = await js('dsp.js'), { LOUTKY, loutka } = await js('loutky.js'), { AKTIVITY } = await js('aktivity.js');
 const jeSoubor = f => assert.ok(fs.statSync(new URL(`../app/src/main/assets/web/grafika/${f}.webp`, import.meta.url)).size > 200, f);
 
 test('každá lekce má známý typ, písničku a obrázky', () => {
@@ -10,7 +10,7 @@ test('každá lekce má známý typ, písničku a obrázky', () => {
   for (const l of Object.values(VSECHNY_LEKCE)) {
     assert.ok(['karty', 'pisen'].includes(l.typ) || AKTIVITY[l.typ], `${l.id}: ${l.typ}`);
     if (l.typ === 'pisen') assert.ok(PISNE[l.pisen], `${l.id}: ${l.pisen}`);
-    for (const k of l.karty || []) { assert.match(kresba(k.k), /<svg/, `${l.id}: ${k.k}`); jeSoubor(`kresby/${souborKresby(k.k)}`); }
+    for (const k of l.karty || []) { assert.match(kresba(k.k), /<svg/, `${l.id}: ${k.k}`); assert.doesNotMatch(kresba(k.k), /NaN|undefined/, `${l.id}: popisek ${k.k} nemá místo`); jeSoubor(kresba(k.k).match(/grafika\/(kresby\/[\w-]+)\.webp/)[1]); }
     for (const a of l.akordy || []) assert.ok((l.nastroj === 'uke' ? UKE_AKORDY : KLAVIR_AKORDY)[a], `${l.id}: ${a}`);
   }
 });
@@ -40,5 +40,6 @@ test('soubory zmíněné ve stylu a stránce existují', () => { for (const f of
 test('všechny obrázky z kódu a stylů existují', () => {
   const W = new URL('../app/src/main/assets/web/', import.meta.url), texty = ['index.html', 'styl.css', 'material.css', ...fs.readdirSync(new URL('js/', W)).map(f => 'js/' + f)].map(f => fs.readFileSync(new URL(f, W), 'utf8')).join('\n');
   const nalez = new Set([...texty.matchAll(/grafika\/([\w/-]+)\.webp/g)].map(m => m[1])); assert.ok(nalez.size > 20); for (const f of nalez) jeSoubor(f);
+  for (const k of ['legato', 'staccato']) assert.doesNotMatch(kresba(k), /NaN|undefined/, k);
   for (const s of ['jeviste', 'dlanL', 'dlanP', 'legato', 'staccato']) jeSoubor(s === 'jeviste' ? 'sceny/jeviste' : 'kresby/' + s);
 });

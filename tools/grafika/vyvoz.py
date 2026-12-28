@@ -1,4 +1,4 @@
-"""Převede vyrenderované PNG do aplikace jako WebP.  python vyvoz.py <krajiny> <loutky> <věci> <kresby>  (vyžaduje Pillow)
+"""Převede vyrenderované PNG do aplikace jako WebP.  python vyvoz.py <krajiny> <loutky> <věci>  (vyžaduje Pillow)
 Loutkám přidá pod každý díl měkký stín a zapíše rozmístění dílů do js/loutky-data.js."""
 import sys, os, json, glob
 from concurrent.futures import ThreadPoolExecutor
@@ -13,10 +13,6 @@ z = Image.open(V + '/zrno.png').convert('L'); st = ImageStat.Stat(z); uloz(z.poi
 # Pozadí činností v dalších barvách, hvězdy zůstávají žluté.
 h, s, v = Image.open(V + '/kulisy.png').convert('HSV').split()
 for jm, o in (('fialova', 26), ('vinova', 62), ('tyrkys', -34), ('zelena', -58)): uloz(Image.merge('HSV', (h.point(lambda x: (x + o) % 256 if 110 < x < 215 else x), s.point(lambda x: int(x * .86)), v)).convert('RGB'), f'{G}/grafika/veci/kulisy-{jm}.webp', 84)
-# Kresby k výkladu: měkký stín pod celým obrázkem.
-for f in glob.glob((sys.argv[4] if len(sys.argv) > 4 else '-') + '/*.png'):
-    i = Image.open(f).convert('RGBA'); a = Image.new('L', i.size); a.paste(i.getchannel('A').point(lambda x: x * .42), (6, 11)); st = Image.new('RGBA', i.size, (30, 26, 60, 0)); st.putalpha(a.filter(ImageFilter.GaussianBlur(8))); st.alpha_composite(i)
-    os.makedirs(G + '/grafika/kresby', exist_ok=True); uloz(st, f'{G}/grafika/kresby/{os.path.basename(f)[:-4]}.webp', 84)
 D = {}
 for f in sorted(glob.glob(L + '/*.json')):
     id = os.path.basename(f)[:-5]; d = json.load(open(f))

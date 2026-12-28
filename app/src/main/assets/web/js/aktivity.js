@@ -224,7 +224,7 @@ export function dynamika(kam, l, nastroj) {
 export function prsty(kam, l) {
   const N = dite() ? 8 : 12, r = new Ram(kam, l.nazev, N);
   (async () => {
-    let chyb = 0; r.plocha.innerHTML = `<div class="prsty"><svg viewBox="0 0 640 330">${`<g transform="translate(170 190) scale(1.350)" data-r="L">${rukaSvg(true)}</g><g transform="translate(470 190) scale(1.350)" data-r="P">${rukaSvg(false)}</g>`}</svg><div class="cilP"><b></b><small></small></div></div>`; await r.rada(POKYNY.prsty); let posl = '';
+    let chyb = 0; r.plocha.innerHTML = `<div class="prsty"><svg viewBox="-70 -52 780 382">${`<g transform="translate(135 190) scale(1.350)" data-r="L">${rukaSvg(true)}</g><g transform="translate(505 190) scale(1.350)" data-r="P">${rukaSvg(false)}</g>`}</svg><div class="cilP"><b></b><small></small></div></div>`; await r.rada(POKYNY.prsty); let posl = '';
     for (let i = 0; i < N && r.zije; i++) {
       let p, ru; do { p = 1 + (Math.random() * 5 | 0); ru = i < 3 ? 'P' : Math.random() < 0.5 ? 'L' : 'P'; } while (p + ru === posl); posl = p + ru; $('.cilP b', r.plocha).textContent = p; $('.cilP small', r.plocha).textContent = ru === 'L' ? 'levá ruka' : 'pravá ruka'; $$('.prsty [data-r]', r.plocha).forEach(g => g.classList.toggle('tlumena', g.dataset.r !== ru)); let prvni = true;
       if (i > 2) $$('.prst text', r.plocha).forEach(t => { t.style.opacity = 0; }); 
