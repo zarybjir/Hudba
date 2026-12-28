@@ -5,6 +5,7 @@
 - Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
 - Průvodkyně straka: `node test/pruvodce.mjs [šířkaxvýška]`
 - Ovládání a displeje: `node test/ovladani.mjs`
+- Volné hraní: `node test/volne.mjs [složka pro snímky]`
 - Tlačítko Zpět na každé obrazovce: `node test/zpet.mjs [složka pro snímky]`. Nová obrazovka bez záhlaví dostane `ZPET` z `obrazovky.js`.
 - Trénink: `node test/trenink.mjs` (dva tréninky a otevření další větve, asi 2 minuty), `node test/trenink.mjs cviceni u3 k5-rozklady` odehraje všechny druhy cvičení daných větví nebo technik
 - Lekce dotykem: `node test/lekce.mjs u1 k3-7` (bez parametrů všech 84, asi 5 minut)
@@ -30,6 +31,7 @@
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
 - Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.
+- Po dotyku se volá `poDotyku()`, doznívající vlastní tóny jsou v `zvuk.vlastni`.
 - Každý zvuk aplikace musí posunout `zvuk.hrajeDo`, jinak ho mikrofon vyhodnotí jako hru.
 - Vlastní písničky: `navrh.js` drží návrh v dobách `{m, t, d, s}`, `naPisen` z něj dělá stejný tvar jako `pisne.js`. Texty z cizích souborů ošetřuje právě `naPisen`, jinde ve hře se vkládají rovnou do HTML.
 - Noty z PDF: `pdf.js` vykreslí stránku a vytáhne písmena, `notac.js` čte noty z obrazu (bez DOM, jde pustit v Node), `pismo-prace.js` čte písmo z obrázků (Tesseract, jen když u not není text), `zNotace` v `import.js` skládá takty, slova a akordy. Předlohy značek `notac-predlohy.js` vyrábí `tools/notace/predlohy.py`. Vlastní vzorky jsou v `test/vzorky` (`.ly` je zdroj pro LilyPond). Knihovna v `js/cizi` má příponu `.js`, protože `.mjs` most v Kotlinu nezná.

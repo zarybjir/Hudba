@@ -5,7 +5,7 @@ import { kresba, diagram, rukaSvg } from './kresby.js';
 import { osnova } from './noty.js';
 import { loutka } from './loutky.js';
 import { vytvorNastroj, plochaBrnkani, stitekCo, Ukulele } from './nastroj.js';
-import { ton, akord, ton as zahrajTon, akord as zahrajAkord, cas, zvuk, tik, cink, bici, papir, ticho } from './zvuk.js';
+import { ton, akord, ton as zahrajTon, akord as zahrajAkord, cas, zvuk, poDotyku, tik, cink, bici, papir, ticho } from './zvuk.js';
 import { mik, zapniMikrofon } from './mikrofon.js';
 import { rekni, mlc } from './hlas.js';
 import { mluvi, obmena, poprve } from './pruvodce.js';
@@ -73,7 +73,7 @@ export async function karty(kam, l, nastroj) {
       r.rada(k.t); $('.rada', r.el).hidden = true;
       const klik = new Promise(v => { r.plocha.onclick = e => { const b = e.target.closest('[data-a]')?.dataset.a; if (b === 'hlas') rekni(k.t, true); else if (b === 'dal') v(); }; r.uklid.push(v); });
       let ukol = null;
-      if (k.akce?.brnk) { const u = $('.ukol', r.plocha); let n = 0; const p = () => { u.innerHTML = Array.from({ length: k.akce.brnk }, (_, j) => `<i class="${j < n ? 'ma' : ''}"></i>`).join(''); }; p(); const ob = $('.obrazek', r.plocha); plochaBrnkani(ob, na => { akord('uke', 'C', cas(), 1.2, { nahoru: na, hrac: true }); zvuk.hrajeDo = cas() + 0.35; bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk' }); }); ob.classList.add('hratelny');
+      if (k.akce?.brnk) { const u = $('.ukol', r.plocha); let n = 0; const p = () => { u.innerHTML = Array.from({ length: k.akce.brnk }, (_, j) => `<i class="${j < n ? 'ma' : ''}"></i>`).join(''); }; p(); const ob = $('.obrazek', r.plocha); plochaBrnkani(ob, na => { akord('uke', 'C', cas(), 1.2, { nahoru: na, hrac: true }); poDotyku(); bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk' }); }); ob.classList.add('hratelny');
         ukol = new Promise(v => { const o = r.na('uder', () => { n++; p(); ob.classList.remove('brnk'); void ob.offsetWidth; ob.classList.add('brnk'); if (n >= k.akce.brnk) { o(); v(); } }); }); }
       if (k.akce?.tony) { const ts = k.akce.tony.map(midi), n = vytvorNastroj(nastroj, r.pole, nastroj === 'uke' ? { prazcu: 5 } : { od: 60, po: 72 }), u = $('.ukol', r.plocha); let j = 0; const p = () => { u.innerHTML = ts.map((m, q) => `<b style="--b:${barva(m)}" class="${q < j ? 'ma' : ''}">${nazev(m)}</b>`).join(''); n.ukaz(j < ts.length ? [{ m: ts[j] }] : []); }; p(); ukol = (async () => { for (; j < ts.length; j++, p()) if (await r.naTon(ts[j], { nastroj: n }) === null) return; p(); })(); }
       await Promise.race([klik, ...(ukol ? [ukol.then(() => cekej(700))] : [])]); if (!r.zije) return; mlc();
@@ -209,7 +209,7 @@ export function akordy(kam, l, nastroj) {
     if (!uke) { n = vytvorNastroj('klavir', r.pole, { od: Math.min(...vse), po: Math.max(...vse) }); const drz = new Set(); r.na('ton', e => { if (e.zdroj !== 'dotyk' || !ak) return; const t = T(ak); if (!t.includes(e.m)) return; drz.add(e.m); setTimeout(() => drz.delete(e.m), 900); if (t.every(m => drz.has(m))) { drz.clear(); bus.vysli('akord', { a: ak, t: cas(), zdroj: 'dotyk' }); } }); }
     const ukaz = (a, dalsi) => {
       ak = a; r.plocha.innerHTML = `<div class="akordy"><div class="akordkarta velka" style="--b:${barva(60 + akordTridy(a)[0])}"><b>${nazevAkordu(a)}</b>${uke ? diagram(a) : `<div class="tonyA">${T(a).map(m => `<i style="--b:${barva(m)}">${nazev(m)}</i>`).join('')}</div>`}</div>${uke ? `<button class="brnkadlo" aria-label="Brnknout">${[0, 1, 2, 3].map(i => `<i style="--b:${barva(STRUNY[i] + UKE_AKORDY[a].hmat[i])}"><b>${JMENA_STRUN[i]}</b></i>`).join('')}<span>${ikona('dolu')}</span></button>` : ''}<button class="kulate velke" data-z aria-label="Poslechnout">${ikona('ucho')}</button>${dalsi ? `<div class="dalsi"><small>potom</small><b>${nazevAkordu(dalsi)}</b></div>` : ''}</div>`;
-      $('[data-z]', r.plocha).onclick = () => akord(nastroj, a, cas(), 1.6); if (uke) plochaBrnkani($('.brnkadlo', r.plocha), nah => { akord('uke', a, cas(), 1.3, { nahoru: nah, hrac: true }); zvuk.hrajeDo = Math.max(zvuk.hrajeDo, cas() + 0.35); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk' }); }); else n.ukaz(T(a).map((m, i) => ({ m, prst: KLAVIR_AKORDY[a].prsty[i] })));
+      $('[data-z]', r.plocha).onclick = () => akord(nastroj, a, cas(), 1.6); if (uke) plochaBrnkani($('.brnkadlo', r.plocha), nah => { akord('uke', a, cas(), 1.3, { nahoru: nah, hrac: true }); poDotyku(); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk' }); }); else n.ukaz(T(a).map((m, i) => ({ m, prst: KLAVIR_AKORDY[a].prsty[i] })));
     };
     ukaz(l.akordy[0]); await r.pokyn('akord'); if (!r.zije) return;
     for (const a of l.akordy) {
@@ -234,7 +234,7 @@ export function dynamika(kam, l, nastroj) {
   const sily = l.sily || 'pfpfpf', N = sily.length, r = new Ram(kam, l.nazev, N);
   (async () => {
     let ref = null, chyb = 0; r.plocha.innerHTML = `<div class="dynamika"><div class="balon"><b></b></div></div>`; const B = $('.balon', r.plocha);
-    r.pole.innerHTML = `<div class="silne"><button class="tl" data-s="0.15">${ikona('hlas')}potichu</button><button class="tl hlavni" data-s="0.7">${ikona('hlas')}hlasitě</button></div>`; $('.silne', r.pole).onclick = e => { const s = e.target.closest('[data-s]')?.dataset.s; if (!s) return; nastroj === 'uke' ? akord('uke', 'C', cas(), 1, { sila: s * 1.1, hrac: true }) : ton('klavir', 60, cas(), 1, +s, true); zvuk.hrajeDo = cas() + 0.35; bus.vysli('uder', { t: cas(), sila: +s, zdroj: 'dotyk' }); };
+    r.pole.innerHTML = `<div class="silne"><button class="tl" data-s="0.15">${ikona('hlas')}potichu</button><button class="tl hlavni" data-s="0.7">${ikona('hlas')}hlasitě</button></div>`; $('.silne', r.pole).onclick = e => { const s = e.target.closest('[data-s]')?.dataset.s; if (!s) return; nastroj === 'uke' ? akord('uke', 'C', cas(), 1, { sila: s * 1.1, hrac: true }) : ton('klavir', 60, cas(), 1, +s, true); poDotyku(); bus.vysli('uder', { t: cas(), sila: +s, zdroj: 'dotyk' }); };
     await r.rada('Nejdřív zahrát jeden tón běžnou silou.');
     const uder = () => new Promise(v => { let m = 0, c; const o = r.na('uder', e => { if (e.zdroj === 'dotyk') { o(); v(e); return; } m = e.sila; const t0 = performance.now(); c = setInterval(() => { m = Math.max(m, mik.hladina); if (performance.now() - t0 > 160) { clearInterval(c); o(); v({ ...e, sila: m }); } }, 15); }); r.uklid.push(() => { clearInterval(c); v(null); }); });
     const p = await uder(); if (!p) return; ref = p.zdroj === 'dotyk' ? 0.4 : p.sila;

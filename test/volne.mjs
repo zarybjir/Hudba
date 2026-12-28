@@ -1,0 +1,22 @@
+// Volné hraní: motýl vylétne z místa, které zaznělo, jeden dotyk dá jeden tón a ozvěna z reproduktoru se nepočítá. node test/volne.mjs [složka pro snímky]
+import { server, prohlizec, hrac } from './pomoc.mjs';
+const s = await server(), snimky = process.argv[2]; let chyb = 0; const ok = (co, v, x = '') => { if (!v) chyb++; console.log(v ? 'ok   ' : 'CHYBA', co, x); };
+await Promise.all([[640, 360], [915, 412], [1180, 820]].flatMap(([w, v]) => ['uke', 'klavir'].map(async n => {
+  const { b, p } = await prohlizec(s.url, { sirka: w, vyska: v }), T = (co, a, x) => ok(`${w}×${v} ${n} ${co}`, a, x); await hrac(p, { nastroj: n });
+  await p.evaluate(async n => { const { bus } = await import('/js/util.js'); await (await import('/js/zvuk.js')).spustZvuk(); window.__e = []; bus.na('ton', e => window.__e.push(e.m)); const o = await import('/js/obrazovky.js'); o.domov(); document.querySelector('[data-a=dilna]').click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('[data-a=volne]').click(); }, n);
+  await p.waitForSelector('.volneO [data-m]'); await p.waitForTimeout(500);
+  // Každé hratelné místo: střed motýla těsně po vylétnutí leží nad ním.
+  const zle = await p.evaluate(async () => { const { bus } = await import('/js/util.js'), out = []; for (const e of document.querySelectorAll('.nastrojPole [data-m]')) { const r = e.getBoundingClientRect(); document.querySelectorAll('.ptacek').forEach(x => x.remove()); bus.vysli('ton', { m: +e.dataset.m, struna: e.dataset.s === undefined ? undefined : +e.dataset.s, zdroj: 'dotyk' }); const q = document.querySelector('.ptacek'); q.style.animation = 'none'; const z = q.getBoundingClientRect(), x = z.left + z.width / 2, y = z.top + z.height / 2; if (x < r.left || x > r.right || y < r.top - 20 || y > r.bottom) out.push(`${e.dataset.m}: ${Math.round(x)},${Math.round(y)} mimo ${Math.round(r.left)}–${Math.round(r.right)},${Math.round(r.top)}`); } return out; });
+  T('motýl vylétá z místa tónu', !zle.length, zle.slice(0, 3).join(' | '));
+  const zvuky = async fn => { await p.waitForTimeout(120); await p.evaluate(() => { window.__e.length = 0; }); await fn(); return p.evaluate(() => window.__e.join(',')); }, misto = m => p.evaluate(m => { const r = document.querySelector(`.nastrojPole [data-m="${m}"]`).getBoundingClientRect(); return { l: r.left, r: r.right, y: r.bottom - 12, w: r.width }; }, m);
+  if (n === 'klavir') {
+    const e = await misto(64), f = await misto(65), d = await misto(62), P = p.mouse;
+    let z = await zvuky(async () => { await P.move(e.r - 2, e.y); await P.down(); for (let i = 0; i < 6; i++) await P.move(e.r + (i % 2 ? -3 : 3), e.y); await P.up(); }); T('chvění na rozhraní kláves dá jeden tón', z === '64', z);
+    z = await zvuky(() => p.evaluate(() => { const k = document.querySelector('[data-m="60"]'), r = k.getBoundingClientRect(), o = i => ({ bubbles: true, cancelable: true, pointerId: i, clientX: r.left + r.width / 2, clientY: r.bottom - 12 }); for (const i of [5, 6]) { k.dispatchEvent(new PointerEvent('pointerdown', o(i))); k.dispatchEvent(new PointerEvent('pointerup', o(i))); } })); T('dvojitě ohlášený dotyk dá jeden tón', z === '60', z);
+    z = await zvuky(async () => { await P.move(d.l + d.w / 2, d.y); await P.down(); await P.move(f.l + f.w / 2, f.y, { steps: 12 }); await P.up(); }); T('přejetí prstem zahraje klávesy po řadě', z === '62,64,65', z);
+    z = await zvuky(async () => { for (let i = 0; i < 3; i++) { await P.move(d.l + d.w / 2, d.y); await P.down(); await P.up(); await p.waitForTimeout(140); } }); T('rychlé opakování klávesy zní pokaždé', z === '62,62,62', z);
+  } else { await p.waitForTimeout(500); const z = await zvuky(async () => { const q = await p.$('.struna[data-s="0"] [data-p="2"]'); await q.click(); }); T('dotyk na strunu G dá jeden tón', z === '69', z); T('svítí zahrané políčko', await p.evaluate(() => document.querySelector('.struna[data-s="0"] [data-p="2"]').classList.contains('dobre'))); }
+  if (snimky) { await p.evaluate(async () => { const { bus } = await import('/js/util.js'); document.querySelectorAll('.ptacek').forEach(x => x.remove()); for (const m of [60, 64, 67, 72]) bus.vysli('ton', { m, zdroj: 'mik' }); }); await p.waitForTimeout(350); await p.screenshot({ path: `${snimky}/v-${n}-${w}.png` }); }
+  T('bez chyb', !p.chyby.length, p.chyby[0]?.slice(0, 300)); await b.close();
+})));
+s.konec(); console.log(chyb ? `CHYB: ${chyb}` : 'Volné hraní v pořádku'); process.exit(chyb ? 1 : 0);

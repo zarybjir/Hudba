@@ -5,7 +5,10 @@ const VZORKY = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 
 let ctx, hlavni, dozvuk, sbUke, sbKapela, analyza;
 const pamet = new Map(), klavir = new Map(), bezi = new Set();
 
-export const zvuk = { hrajeDo: 0, hlasitost: 0.9 };
+/** vlastni: tóny, které po dotyku hraje sama hra. Mikrofon je slyší z reproduktoru a nesmí je započítat podruhé. */
+export const zvuk = { hrajeDo: 0, hlasitost: 0.9, vlastni: [] };
+/** Po dotyku mikrofon na chvíli neposlouchá. Telefon zvuk přehraje se zpožděním, proto se přičítá. */
+export const poDotyku = () => { zvuk.hrajeDo = Math.max(zvuk.hrajeDo, cas() + 0.35 + Math.min(0.4, ctx?.outputLatency || 0)); };
 export const cas = () => ctx ? ctx.currentTime : 0;
 export const kontext = () => ctx;
 /** Dokdy zní aplikace sama. Mikrofon po tu dobu neposlouchá, aby neslyšel ji místo hráče. */
@@ -103,7 +106,7 @@ function pust(b, kam, t, { sila = 1, delka = 0, rychlost = 1, dozniva = 0.08, pa
 export function ton(nastroj, m, t = cas(), delka = 1.4, sila = 0.8, hrac = false) {
   if (!ctx) return null;
   t = Math.max(t, ctx.currentTime);
-  if (!hrac) hlidej(t + Math.min(delka, 2.2) + 0.15);
+  if (!hrac) hlidej(t + Math.min(delka, 2.2) + 0.15); else { zvuk.vlastni = zvuk.vlastni.filter(v => v.do > ctx.currentTime); zvuk.vlastni.push({ m, do: t + Math.min(delka, 2.2) + 0.7 }); }
   if (nastroj === 'uke') return pust(buf('uk' + m, 2.2, (d, sr) => struna(d, sr, kmitocet(m), { jas: 0.42, utlum: 0.9945, misto: 0.2 })), sbUke, t, { sila: sila * 0.75, delka: Math.min(delka + 0.25, 2), dozniva: 0.16 });
   let nej = null; for (const k of klavir.keys()) if (nej === null || Math.abs(k - m) < Math.abs(nej - m)) nej = k;
   if (nej === null) return pust(buf('kn' + m, 2, palicka(kmitocet(m), [[1, 0.8, 2.4], [2, 0.4, 3.4], [3, 0.2, 5]])), hlavni, t, { sila, delka });

@@ -31,3 +31,15 @@ test('doznívající tón ani zavadění o strunu se nepočítá jako nově zahr
   let i = 0, drive = 0, cas = 0; const o = bus.na('ton', e => { if (e.m !== T[i]?.m) return; if (cas < T[i].t) drive++; else i++; });
   await poslech(sum(x, 0.001), t => { cas = t; return T[i] ? { tony: [T[i].m] } : null; }); o(); assert.equal(drive, 0, `předčasně ${drive}`); assert.equal(i, T.length, `poznáno ${i} z ${T.length}`);
 });
+/** Tóny [čas, midi] na strunách, které spolu doznívají. */
+const struny = (ud, delka, z = 0.18) => { const x = new Float32Array(Math.round(delka * SR)); for (const [t, m] of ud) { const d = new Float32Array(SR * 3), o = Math.round(t * SR); struna(d, SR, kmitocet(m), { jas: 0.5, utlum: 0.998, misto: 0.2 }); for (let k = 0; k < d.length && o + k < x.length; k++) x[o + k] += d[k] * z; } return sum(x, 0.001); };
+test('volné hraní pozná všechny struny brnknuté najednou', async () => {
+  for (const hmat of [[67, 60, 64, 69], [69, 60, 65, 69], [67, 62, 65, 71], [69, 60, 64, 69]]) {
+    const v = await poslech(struny(hmat.map((m, i) => [1 + i * 0.015, m]), 3)), ma = [...new Set(v.tony.map(e => e.m))].sort(), ma2 = [...new Set(hmat)].sort();
+    assert.deepEqual(ma.filter(m => ma2.includes(m)), ma2, `hrálo ${ma2}, poznáno ${ma}`); assert.ok(ma.length <= ma2.length + 1 && v.tony.length === ma.length, `navíc: ${v.tony.map(e => e.m)}`);
+  }
+});
+test('tón, který po dotyku hraje sama hra, se z reproduktoru nezapočítá', async () => {
+  const x = struny([[1, 64], [3.4, 67]], 5); zvuk.vlastni = [{ m: 64, do: 3 }];
+  try { assert.deepEqual((await poslech(x)).tony.map(e => e.m), [67]); assert.deepEqual((await poslech(x, () => ({ tony: [64] }))).tony.map(e => e.m).filter(m => m === 64), []); } finally { zvuk.vlastni = []; }
+});

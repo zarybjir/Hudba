@@ -1,10 +1,10 @@
 // Hratelné nástroje na obrazovce. Dotyk vysílá stejné události jako mikrofon.
 import { h, bus, $$ } from './util.js';
 import { cerna, nazev, barva, tmava, STRUNY, JMENA_STRUN, naHmatnik } from './nauka.js';
-import { ton, akord, cas, zvuk } from './zvuk.js';
+import { ton, akord, cas, poDotyku } from './zvuk.js';
 import { ikona } from './ikony.js';
 
-const zahraj = (n, m, sila = 0.85) => { ton(n, m, cas(), 1.5, sila, true); zvuk.hrajeDo = Math.max(zvuk.hrajeDo, cas() + 0.35); bus.vysli('ton', { m, t: cas(), sila, zdroj: 'dotyk' }); bus.vysli('uder', { t: cas(), sila, zdroj: 'dotyk' }); window.Android?.vibruj?.(8); };
+const zahraj = (n, m, struna, sila = 0.85) => { ton(n, m, cas(), 1.5, sila, true); poDotyku(); bus.vysli('ton', { m, t: cas(), sila, struna, zdroj: 'dotyk' }); bus.vysli('uder', { t: cas(), sila, zdroj: 'dotyk' }); window.Android?.vibruj?.(8); };
 
 export class Klavir {
   constructor(el, { od = 60, po = 72, min = 10 } = {}) {
@@ -18,11 +18,13 @@ export class Klavir {
       b.style.left = c ? `${i * w - w * 0.31}%` : `${i * w}%`; b.style.width = `${c ? w * 0.62 : w}%`; if (!c) i++;
       b.style.setProperty('--b', barva(m)); b.style.setProperty('--t', tmava(m)); this.kl[m] = b; this.el.append(b);
     }
-    const drzi = new Map();
+    // Prst na rozhraní kláves se chvěje a displej někdy ohlásí jeden dotyk dvakrát: další klávesa zazní až po zřetelném posunu, stejná až po krátké pauze.
+    const drzi = new Map(), hrano = {}, kde = new Map(), zni = (k, e) => { const t = performance.now(); if (t - (hrano[k.dataset.m] ?? -1e9) < 90) return; hrano[k.dataset.m] = t; kde.set(e.pointerId, [e.clientX, e.clientY]); zahraj('klavir', +k.dataset.m); };
+    const uvnitr = (k, e) => { const r = k.getBoundingClientRect(), [x, y] = kde.get(e.pointerId) || [-99, -99], o = Math.min(10, r.width * 0.2); return e.clientX > r.left + o && e.clientX < r.right - o && Math.hypot(e.clientX - x, e.clientY - y) > Math.min(18, r.width * 0.4); };
     const naKlavese = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-m]');
-    this.el.addEventListener('pointerdown', e => { const k = naKlavese(e); if (!k || !this.el.contains(k)) return; e.preventDefault(); drzi.set(e.pointerId, k); k.classList.add('dole'); zahraj('klavir', +k.dataset.m); });
-    this.el.addEventListener('pointermove', e => { if (!drzi.has(e.pointerId)) return; const k = naKlavese(e), p = drzi.get(e.pointerId); if (k && k !== p && this.el.contains(k)) { p.classList.remove('dole'); drzi.set(e.pointerId, k); k.classList.add('dole'); zahraj('klavir', +k.dataset.m); } });
-    const pust = e => { drzi.get(e.pointerId)?.classList.remove('dole'); drzi.delete(e.pointerId); };
+    this.el.addEventListener('pointerdown', e => { const k = naKlavese(e); if (!k || !this.el.contains(k)) return; e.preventDefault(); drzi.set(e.pointerId, k); k.classList.add('dole'); zni(k, e); });
+    this.el.addEventListener('pointermove', e => { if (!drzi.has(e.pointerId)) return; const k = naKlavese(e), p = drzi.get(e.pointerId); if (k && k !== p && this.el.contains(k) && uvnitr(k, e)) { p.classList.remove('dole'); drzi.set(e.pointerId, k); k.classList.add('dole'); zni(k, e); } });
+    const pust = e => { drzi.get(e.pointerId)?.classList.remove('dole'); drzi.delete(e.pointerId); kde.delete(e.pointerId); };
     for (const u of ['pointerup', 'pointercancel', 'pointerleave']) this.el.addEventListener(u, pust);
     el.append(this.el);
   }
@@ -30,6 +32,7 @@ export class Klavir {
   ukaz(tony = []) { for (const k of Object.values(this.kl)) { k.classList.remove('svit'); k.firstChild.textContent = ''; } for (const t of tony) { const k = this.kl[t.m]; if (k) { k.classList.add('svit'); k.firstChild.textContent = t.prst || ''; } } }
   stisk(m, ok = true) { const k = this.kl[m]; if (!k) return; const c = ok ? 'dobre' : 'mimo'; k.classList.remove(c); void k.offsetWidth; k.classList.add(c); setTimeout(() => k.classList.remove(c), 420); }
   kde(m, vuci) { const k = this.kl[m]?.getBoundingClientRect(), r = vuci.getBoundingClientRect(); return k ? { x: k.left - r.left, w: k.width } : null; }
+  prvek(m) { return this.kl[m]; }
   jmena(ano) { this.el.classList.toggle('bezjmen', !ano); }
   akordDotykem() {}
 }
@@ -48,7 +51,7 @@ export class Ukulele {
     }
     this.co = h('<span class="jenS" hidden></span>'); this.krk = k;
     k.append(h(`<div class="cisla">${Array.from({ length: prazcu + 1 }, (_, i) => `<i>${i || ''}</i>`).join('')}</div>`));
-    this.el.addEventListener('pointerdown', e => { const b = e.target.closest('[data-m]'); if (!b) return; e.preventDefault(); if (this.akt) { this.brnkni(); return; } zahraj('uke', +b.dataset.m); });
+    this.el.addEventListener('pointerdown', e => { const b = e.target.closest('[data-m]'); if (!b) return; e.preventDefault(); if (this.akt) { this.brnkni(); return; } zahraj('uke', +b.dataset.m, +b.dataset.s); });
     el.append(this.el);
   }
   misto(t) { return t.struna !== undefined && t.prazec === undefined ? { struna: t.struna, prazec: t.m - STRUNY[t.struna] } : t.struna !== undefined ? t : naHmatnik(t.m, this.volnaG); }
@@ -60,10 +63,12 @@ export class Ukulele {
   }
   stisk(m, ok = true, struna) { const q = struna !== undefined ? { struna, prazec: m - STRUNY[struna] } : naHmatnik(m, this.volnaG), b = q && this.bunky[`${q.struna}:${q.prazec}`]; if (!b) return; const c = ok ? 'dobre' : 'mimo'; b.classList.remove(c); void b.offsetWidth; b.classList.add(c); setTimeout(() => b.classList.remove(c), 420); this.radky[q.struna].classList.add('chveje'); setTimeout(() => this.radky[q.struna].classList.remove('chveje'), 350); }
   kdeStruna(s, vuci) { const a = this.radky[s].getBoundingClientRect(), r = vuci.getBoundingClientRect(); return { y: a.top - r.top + a.height / 2, h: a.height }; }
+  /** Klávesa nebo políčko na hmatníku, kde tón leží. */
+  prvek(m, struna) { const q = struna !== undefined ? { struna, prazec: m - STRUNY[struna] } : naHmatnik(m, this.volnaG); return q && this.bunky[`${q.struna}:${q.prazec}`]; }
   jmena() {}
   /** V akordovém režimu zahraje dotyk celý akord. */
   akordDotykem(a) { this.akt = a; }
-  brnkni(nahoru = false) { if (!this.akt) return; akord('uke', this.akt, cas(), 1.4, { nahoru, hrac: true }); zvuk.hrajeDo = Math.max(zvuk.hrajeDo, cas() + 0.35); this.radky.forEach(r => { r.classList.add('chveje'); setTimeout(() => r.classList.remove('chveje'), 350); }); bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk', nahoru }); bus.vysli('akord', { a: this.akt, t: cas(), zdroj: 'dotyk', nahoru, uder: cas() }); window.Android?.vibruj?.(10); }
+  brnkni(nahoru = false) { if (!this.akt) return; akord('uke', this.akt, cas(), 1.4, { nahoru, hrac: true }); poDotyku(); this.radky.forEach(r => { r.classList.add('chveje'); setTimeout(() => r.classList.remove('chveje'), 350); }); bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk', nahoru }); bus.vysli('akord', { a: this.akt, t: cas(), zdroj: 'dotyk', nahoru, uder: cas() }); window.Android?.vibruj?.(10); }
 }
 /** Přejetí nebo klepnutí na plochu jako brnknutí. */
 export function plochaBrnkani(el, fn) {

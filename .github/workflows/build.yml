@@ -41,6 +41,8 @@ jobs:
         run: node test/ovladani.mjs
       - name: Tlačítko Zpět na každé obrazovce
         run: node test/zpet.mjs
+      - name: Volné hraní
+        run: node test/volne.mjs
       - name: Průvodkyně straka
         run: node test/pruvodce.mjs
       - name: Editor vlastních písniček

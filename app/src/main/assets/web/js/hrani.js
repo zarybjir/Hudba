@@ -3,7 +3,7 @@ import { h, $, bus, mezi } from './util.js';
 import { barva, tmava, nazev, nazevAkordu, stupen, naHmatnik, akordTridy, KLAVIR_AKORDY, UKE_AKORDY, trida, prstUke, zaklad } from './nauka.js';
 import { pisen as dejPisen } from './pisne.js';
 import { vytvorNastroj, plochaBrnkani, stitekCo } from './nastroj.js';
-import { zvuk, cas, ton, akord, hrajPisen, tik, cink, ticho, papir } from './zvuk.js';
+import { zvuk, cas, poDotyku, ton, akord, hrajPisen, tik, cink, ticho, papir } from './zvuk.js';
 import { mik } from './mikrofon.js';
 import { osnova } from './noty.js';
 import { diagram } from './kresby.js';
@@ -70,7 +70,7 @@ export class Hrani {
       if (this.uprava === 'doprovod') plochaBrnkani($('.draha', this.el), nah => this.brnkni(nah));
     }
   }
-  brnkni(nahoru) { const a = this.g[this.i]?.akord; if (!a || !(this.hraje || (this.ukaz && this.rezim === 'spolu'))) return; akord('uke', a, cas(), 1.3, { nahoru, hrac: true }); zvuk.hrajeDo = Math.max(zvuk.hrajeDo, cas() + 0.35); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk', uder: cas() }); }
+  brnkni(nahoru) { const a = this.g[this.i]?.akord; if (!a || !(this.hraje || (this.ukaz && this.rezim === 'spolu'))) return; akord('uke', a, cas(), 1.3, { nahoru, hrac: true }); poDotyku(); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk', uder: cas() }); }
   async nactiSvet() { const [a, b] = await Promise.all([obrazSceny(this.scena, false), obrazSceny(this.scena, true)]); this.obr = [a, b]; this._sv = -1; }
   rozmer() {
     const d = $('.draha', this.el), r = d.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1); this.w = r.width; this.v = r.height; this.c.width = r.width * q; this.c.height = r.height * q; this.x.setTransform(q, 0, 0, q, 0, 0); this._sv = -1;

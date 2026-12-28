@@ -158,7 +158,7 @@ function vrchol(x, od, n, f0, sr) {
 /**
  * Kolik z tónu m přibylo mezi úsekem před úderem a po něm. Znějící struna kmitá dál ve stejné fázi, takže její
  * pokračování jde předpovědět a odečíst. Znovu rozeznělá struna začne v jiné fázi, i když není hlasitější.
- * pred, po: začátky úseků o n vzorcích ve společné historii x, pred může chybět (null). Vrací { sila, podil, zaklad } nebo null, když tón nezní.
+ * pred, po: začátky úseků o n vzorcích ve společné historii x, pred může chybět (null). Vrací { sila, podil, zaklad, a } (a = síla základního tónu) nebo null, když tón nezní.
  */
 export function novyTon(x, pred, po, n, m, sr) {
   const f0 = kmitocet(m); let E = 0, R = 0, sl = 0, nov = 0, a1 = 0, r1 = 0, max = 0;
@@ -171,6 +171,6 @@ export function novyTon(x, pred, po, n, m, sr) {
     }
     if (h === 1) { a1 = t.a; r1 = r; } max = Math.max(max, t.a); E += t.a * t.a; R += r * r; if (t.a > 0.05 * max) { sl++; if (r > 0.35 * t.a) nov++; }
   }
-  return { sila: Math.sqrt(R), podil: Math.sqrt(R / (E || 1)), nove: nov / (sl || 1), zaklad: a1 / (max || 1), zakladNovy: r1 / (a1 || 1) };
+  return { sila: Math.sqrt(R), podil: Math.sqrt(R / (E || 1)), nove: nov / (sl || 1), zaklad: a1 / (max || 1), zakladNovy: r1 / (a1 || 1), a: a1 };
 }
 export { kmitocet };
