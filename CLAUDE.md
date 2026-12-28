@@ -1,6 +1,6 @@
 # Příkazy
 - Hra v prohlížeči: `python3 -m http.server -d app/src/main/assets/web 8000` (mikrofon funguje na localhost)
-- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs`
+- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs test/poslech.test.mjs`
 - Mikrofon: `node test/mikrofon.mjs` (běží v reálném čase, na vytíženém stroji hlásí falešné omyly)
 - Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
 - Průvodkyně straka: `node test/pruvodce.mjs [šířkaxvýška]`

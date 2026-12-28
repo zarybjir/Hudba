@@ -6,13 +6,13 @@ import { osnova } from './noty.js';
 import { loutka } from './loutky.js';
 import { vytvorNastroj, plochaBrnkani, Ukulele } from './nastroj.js';
 import { ton, akord, ton as zahrajTon, akord as zahrajAkord, cas, zvuk, tik, cink, bici, papir, ticho } from './zvuk.js';
-import { mik } from './mikrofon.js';
+import { mik, zapniMikrofon } from './mikrofon.js';
 import { rekni, mlc } from './hlas.js';
-import { mluvi, obmena } from './pruvodce.js';
+import { mluvi, obmena, poprve } from './pruvodce.js';
 import { RECI } from './reci.js';
 import { ikona, IKONA_TYPU } from './ikony.js';
 import { POKYNY } from './obsah.js';
-import { dite, rekord, stav } from './stav.js';
+import { dite, rekord, stav, uloz } from './stav.js';
 import { zasoba } from './teorie.js';
 
 /** Společný rám činnosti: lišta, průběh, plocha a nástroj. */
@@ -268,18 +268,26 @@ export function artikulace(kam, l, nastroj) {
 /** Ladička. V lekci projde čtyři struny, v dílně běží volně. */
 export function ladeni(kam, l) {
   const r = new Ram(kam, l.nazev, l.volne ? 0 : 4); r.el.classList.add('ladeniO');
-  r.plocha.innerHTML = `<div class="ladicka"><svg viewBox="0 0 400 220"><path class="vys" d="M34 193A166 166 0 0 1 366 193" fill="none" stroke="#fff3da" stroke-width="46"/>${['#e0432b', '#f0822a', '#f6c02c', '#4faf3c', '#f6c02c', '#f0822a', '#e0432b'].map((f, i) => { const b = q => `${(200 - 164 * Math.cos(q)).toFixed(1)} ${(193 - 164 * Math.sin(q)).toFixed(1)}`, m = [0.02, 0.5, 0.98, 1.38, 1.762, 2.162, 2.642, 3.122]; return `<path d="M${b(m[i])}A164 164 0 0 1 ${b(m[i + 1] - 0.03)}" fill="none" stroke="${f}" stroke-width="32"/>`; }).join('')}<g class="rucka vys"><path d="M192 190L198 46Q200 40 202 46L208 190Z" fill="#fff3da"/><path d="M195 190L199 56h2L205 190Z" fill="#ec4630"/><circle cx="200" cy="190" r="19" fill="#fff3da"/><circle cx="200" cy="190" r="14" fill="#f6b41c"/></g></svg><div class="tonL"><b>–</b><small>čeká na strunu</small></div></div>`;
+  r.plocha.innerHTML = `<div class="ladicka"><svg viewBox="0 0 400 220"><path class="vys" d="M34 193A166 166 0 0 1 366 193" fill="none" stroke="#fff3da" stroke-width="46"/>${['#e0432b', '#f0822a', '#f6c02c', '#4faf3c', '#f6c02c', '#f0822a', '#e0432b'].map((f, i) => { const b = q => `${(200 - 164 * Math.cos(q)).toFixed(1)} ${(193 - 164 * Math.sin(q)).toFixed(1)}`, m = [0.02, 0.5, 0.98, 1.38, 1.762, 2.162, 2.642, 3.122]; return `<path d="M${b(m[i])}A164 164 0 0 1 ${b(m[i + 1] - 0.03)}" fill="none" stroke="${f}" stroke-width="32"/>`; }).join('')}<g class="rucka vys"><path d="M192 190L198 46Q200 40 202 46L208 190Z" fill="#fff3da"/><path d="M195 190L199 56h2L205 190Z" fill="#ec4630"/><circle cx="200" cy="190" r="19" fill="#fff3da"/><circle cx="200" cy="190" r="14" fill="#f6b41c"/></g></svg><div class="tonL"><b>–</b><small>čeká na strunu</small><div class="slysiL"><span>${ikona('ucho')}</span><i><u></u></i></div></div></div>`;
   r.pole.innerHTML = `<div class="struny4">${[0, 1, 2, 3].map(i => `<button data-s="${i}" style="--b:${barva(STRUNY[i])}"><b>${JMENA_STRUN[i]}</b><i>${ikona('fajfka')}</i></button>`).join('')}</div>${l.volne ? '' : `<button class="tl preskoc">Naladěno, pokračovat${ikona('dal')}</button>`}`;
-  let akt = l.volne ? null : 0, drz = 0, hl = 0; const ok = new Set(), R = $('.rucka', r.plocha), Tn = $('.tonL b', r.plocha), Tm = $('.tonL small', r.plocha), S = $$('.struny4 button', r.pole);
-  const vyber = i => { akt = i; S.forEach((b, j) => b.classList.toggle('ted', j === i)); if (i !== null) { ton('uke', STRUNY[i], cas(), 1.6); Tm.textContent = `struna ${JMENA_STRUN[i]}`; Tn.textContent = JMENA_STRUN[i]; } }; $('.struny4', r.pole).onclick = e => { const b = e.target.closest('[data-s]'); if (b) vyber(+b.dataset.s); };
+  let akt = l.volne ? null : 0, drz = 0, hl = 99, zkousi = false; mik.ladi = true; r.uklid.push(() => { mik.ladi = false; mik.ladeni = null; }); const SL = $('.slysiL', r.plocha), hla = $('.slysiL u', r.plocha); const ok = new Set(), R = $('.rucka', r.plocha), Tn = $('.tonL b', r.plocha), Tm = $('.tonL small', r.plocha), S = $$('.struny4 button', r.pole);
+  const vyber = i => { akt = i; S.forEach((b, j) => b.classList.toggle('ted', j === i)); if (i !== null) { cteni = []; hl = 99; ton('uke', STRUNY[i], cas(), 1.1); Tn.textContent = JMENA_STRUN[i]; } }; $('.struny4', r.pole).onclick = e => { const b = e.target.closest('[data-s]'); if (b) vyber(+b.dataset.s); };
   const pr = $('.preskoc', r.pole); if (pr) pr.onclick = () => konecKola(r, ok.size === 4 ? 3 : 2);
-  (async () => { await r.rada(l.volne ? 'Brnknout na strunu. Klepnutí na písmeno přehraje správný tón.' : POKYNY.ladeni, !l.volne); if (r.zije && akt === 0) vyber(0); if (!mik.zapnuty) Tm.textContent = 'mikrofon je vypnutý, ladit lze podle sluchu'; })();
+  (async () => { await r.rada(l.volne ? 'Brnknout na strunu. Klepnutí na písmeno přehraje správný tón.' : POKYNY.ladeni, !l.volne && poprve('ladeni')); if (r.zije && akt === 0) vyber(0); })();
+  // Bez mikrofonu se ladí podle sluchu, zapnout ho jde rovnou tady.
+  const zap = h(`<button class="tl zapM" hidden>${ikona('ucho')}Zapnout mikrofon</button>`); $('.tonL', r.plocha).append(zap); zap.onclick = async () => { zkousi = true; zap.disabled = true; const ano = await zapniMikrofon(); if (ano) { stav().mikrofon = true; uloz(); } zkousi = false; zap.disabled = false; };
+  /** Co ladička právě dělá, když žádnou strunu neslyší. */
+  const klid = () => { const hraje = mik.zapnuty && cas() < zvuk.hrajeDo, s = akt === null ? 'na strunu' : `strunu ${JMENA_STRUN[akt]}`; SL.className = 'slysiL ' + (!mik.zapnuty || mik.mrtvy ? 'ne' : hraje ? 'hraje' : 'ano'); Tm.textContent = zkousi ? 'mikrofon se zapíná' : !mik.zapnuty ? (mik.stav === 'zakazany' ? 'mikrofon není povolený v nastavení telefonu' : mik.stav === 'chybi' ? 'mikrofon nejde použít, možná ho používá jiná aplikace' : 'mikrofon je vypnutý, ladit lze podle sluchu') : mik.mrtvy ? 'z mikrofonu nejde žádný zvuk' : hraje ? 'zní ukázka, potom hra poslouchá' : `poslouchá, brnknout ${akt === null ? s : 'na ' + s}`; };
   // Jedno vadné čtení (výpadek zvuku, brnknutí) by na ladičce zůstalo viset, proto rozhoduje medián posledních čtení.
   let cteni = [], posledni = null;
   const iv = setInterval(() => {
-    const v = mik.vyska; if (!v) { hl++; if (hl > 25) cteni = []; if (hl > 25) R.style.transform = 'rotate(-58deg)'; drz = Math.max(0, drz - 1); return; } hl = 0;
+    zap.hidden = mik.zapnuty; SL.hidden = !mik.zapnuty; hla.style.transform = `scaleX(${mik.zapnuty ? mezi((Math.log10(mik.hladina + 1e-5) + 3.6) / 2.6, 0, 1) : 0})`;
+    const v = mik.ladeni; if (!v) { hl++; if (hl > 25) { cteni = []; R.style.transform = 'rotate(-58deg)'; r.plocha.classList.remove('sedi'); klid(); } drz = Math.max(0, drz - 1); return; } hl = 0; SL.className = 'slysiL ano';
     if (v !== posledni) { posledni = v; cteni.push(v.midi); if (cteni.length > 7) cteni.shift(); } if (cteni.length < 3) return; const midi = [...cteni].sort((a, b) => a - b)[cteni.length >> 1];
-    let s = akt; if (s === null) s = STRUNY.map((m, i) => [Math.abs(midi - m), i]).sort((a, b) => a[0] - b[0])[0][1]; let d = midi - STRUNY[s]; while (d > 7) d -= 12; while (d < -7) d += 12; const c = d * 100; R.style.transform = `rotate(${mezi(c, -58, 58)}deg)`; Tn.textContent = JMENA_STRUN[s];
+    let s = akt; if (s === null) s = STRUNY.map((m, i) => [Math.abs(midi - m), i]).sort((a, b) => a[0] - b[0])[0][1]; 
+    // Jiná struna, než která je na řadě: rada by vedla k přetažení struny, proto ji jen pojmenuje.
+    if (akt !== null && Math.abs(midi - STRUNY[akt]) > 1.2) { const j = STRUNY.findIndex((m, i) => i !== akt && Math.abs(midi - m) < 0.6); if (j >= 0) { drz = 0; r.plocha.classList.remove('sedi'); Tn.textContent = JMENA_STRUN[j]; Tm.textContent = `zní struna ${JMENA_STRUN[j]}, na řadě je ${JMENA_STRUN[akt]}`; R.style.transform = 'rotate(-58deg)'; return; } }
+    let d = midi - STRUNY[s]; while (d > 7) d -= 12; while (d < -7) d += 12; const c = d * 100; R.style.transform = `rotate(${mezi(c, -58, 58)}deg)`; Tn.textContent = JMENA_STRUN[s];
     const sedi = Math.abs(c) < 7; Tm.textContent = sedi ? 'naladěno' : c < 0 ? 'natáhnout, tón je nízko' : 'povolit, tón je vysoko'; r.plocha.classList.toggle('sedi', sedi); S.forEach((b, j) => b.classList.toggle('ted', j === s)); if (sedi) drz++; else drz = 0;
     if (drz > 14 && !ok.has(s)) { ok.add(s); S[s].classList.add('ma'); drz = 0; window.Android?.vibruj?.(30); if (!l.volne) { r.krok(ok.size - 1, true); if (ok.size === 4) { clearInterval(iv); konecKola(r, 3); return; } vyber([0, 1, 2, 3].find(i => !ok.has(i))); } }
   }, 40); r.uklid.push(() => clearInterval(iv)); R.style.transform = 'rotate(-58deg)';
