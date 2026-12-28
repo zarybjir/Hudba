@@ -69,7 +69,7 @@ export class Hrani {
       if (this.uprava === 'doprovod') plochaBrnkani($('.draha', this.el), nah => this.brnkni(nah));
     }
   }
-  brnkni(nahoru) { const a = this.g[this.i]?.akord; if (!a || !this.hraje) return; akord('uke', a, cas(), 1.3, { nahoru, hrac: true }); zvuk.hrajeDo = Math.max(zvuk.hrajeDo, cas() + 0.35); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk', uder: cas() }); }
+  brnkni(nahoru) { const a = this.g[this.i]?.akord; if (!a || !(this.hraje || (this.ukaz && this.rezim === 'spolu'))) return; akord('uke', a, cas(), 1.3, { nahoru, hrac: true }); zvuk.hrajeDo = Math.max(zvuk.hrajeDo, cas() + 0.35); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk', uder: cas() }); }
   async nactiSvet() { const [a, b] = await Promise.all([obrazSceny(this.scena, false), obrazSceny(this.scena, true)]); this.obr = [a, b]; this._sv = -1; }
   rozmer() {
     const d = $('.draha', this.el), r = d.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1); this.w = r.width; this.v = r.height; this.c.width = r.width * q; this.c.height = r.height * q; this.x.setTransform(q, 0, 0, q, 0, 0); this._sv = -1;
@@ -84,6 +84,7 @@ export class Hrani {
     const v = $('.vrstva', this.el), p = this.p;
     v.innerHTML = `<div class="karta start"><h2>${p.nazev}</h2><p class="puvod">${p.puvod}${this.uprava === 'doprovod' ? ' · akordy' : this.uprava === 'obe' ? ' · obě ruce' : ''}</p>
       <div class="volby"><button class="velka zelena" data-r="ceka">${ikona('snek')}<b>${pauza && this.rezim === 'ceka' ? 'Pokračovat' : 'Pomalu'}</b><small>hra čeká na každý tón</small></button>
+      <button class="velka fialova" data-r="spolu">${ikona('kapela')}<b>Hrát spolu</b><small>písnička zní nahlas</small></button>
       <button class="velka cervena" data-r="tempo">${ikona('metronom')}<b>V tempu</b><small>s odpočtem</small></button>
       <button class="velka modra" data-r="poslech">${ikona('ucho')}<b>Poslechnout</b><small>ukázka</small></button></div>
       <label class="tempo">Tempo <input type="range" min="40" max="120" step="5" value="${Math.round(this.tempo * 100)}"><output>${Math.round(p.bpm * this.tempo)} BPM</output></label></div>`;
@@ -93,6 +94,7 @@ export class Hrani {
   }
   zastav() { this.hraje = false; this.ukaz = false; if (this.beh) { this.beh.stop(); this.beh = null; ticho(); } }
   start(rezim) {
+    if (rezim === 'spolu') return this.spolu();
     this.zastav(); mlc(); this.rezim = rezim; this.nove(); this.hraje = true; this.deni = cas(); this.cilBarva = 0; const bpm = this.p.bpm * this.tempo; this.doba = 60 / bpm;
     if (rezim === 'ceka') { this.poz = -1.2; if (this.deti || !profil()?.vyber.pokyn) { rekni(POKYNY.pisen); if (profil()) { profil().vyber.pokyn = 1; uloz(); } } return; }
     // Kapela hraje jen tehdy, když ji neuslyší mikrofon. Jinak zní pouze tikot.
@@ -100,9 +102,21 @@ export class Hrani {
     this.beh = hrajPisen(this.p, { clenove: sKapelou ? profil()?.clenove.filter(c => this.uprava === 'doprovod' || !['racek', 'liska', 'veverka'].includes(c)) || [] : [], bpm, nastroj: this.uprava === 'doprovod' && sKapelou ? this.nastroj : null, melodie: true, odpocet: odp, hlidat: false, naKonec: () => {} });
     this.tiky = 0; this.odp = odp;
   }
+  /** Písnička zní nahlas po odpočtu a hráč hraje s ní. Mikrofon by slyšel i hru, proto se nehodnotí. */
+  spolu() {
+    this.zastav(); mlc(); this.nove(); this.rezim = 'spolu'; this.ukaz = true; this.zazni = 0; this.cilBarva = 0; const bpm = this.p.bpm * this.tempo, odp = this.p.takt[1] === 8 ? 2 : this.p.takt[0]; this.doba = 60 / bpm;
+    const beh = this.beh = hrajPisen(this.p, { bpm, nastroj: this.nastroj, melodie: true, akordy: this.uprava === 'doprovod' ? this.g : null, bas: this.uprava === 'obe', odpocet: odp, naKonec: () => { if (this.beh === beh && this.bezi) this.konecSpolu(); } });
+    this.poz = beh.pozice(); $('.divak .loutka', this.el).classList.add('hraje');
+  }
+  konecSpolu() {
+    this.zastav(); this.cilBarva = 1; $('.divak .loutka', this.el).classList.remove('hraje'); const v = $('.vrstva', this.el);
+    v.innerHTML = `<div class="karta konec"><h2>Dohráno spolu</h2><p>Bez hodnocení. Hvězdy se získávají v režimech Pomalu a V tempu.</p>
+      <div class="volby radek"><button class="tl" data-a="spolu">${ikona('znovu')}Znovu</button><button class="tl" data-a="ceka">${ikona('snek')}Pomalu</button><button class="tl" data-a="tempo">${ikona('metronom')}V tempu</button>${this.nej ? `<button class="tl hlavni" data-a="dal">${this.koncert ? 'Na pódium' : 'Pokračovat'}${ikona('dal')}</button>` : ''}</div></div>`;
+    v.classList.add('je'); v.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; papir(); v.classList.remove('je'); v.innerHTML = ''; v.onclick = null; if (b.dataset.a === 'dal') this.konec({ hvezdy: this.nej, presnost: this.nejP, rezim: 'spolu' }); else this.start(b.dataset.a); };
+  }
   ukazka() {
     this.zastav(); this.rezim = null; this.nove(); this.ukaz = true; this.poz = -0.2; const bpm = this.p.bpm * this.tempo; this.doba = 60 / bpm;
-    const beh = this.beh = hrajPisen(this.p, { bpm, nastroj: this.nastroj, melodie: true, doprovod: this.uprava === 'doprovod', bas: this.uprava === 'obe', naKonec: () => { if (this.beh === beh && this.bezi) this.panelStart(); } });
+    const beh = this.beh = hrajPisen(this.p, { bpm, nastroj: this.nastroj, melodie: true, akordy: this.uprava === 'doprovod' ? this.g : null, bas: this.uprava === 'obe', naKonec: () => { if (this.beh === beh && this.bezi) this.panelStart(); } });
   }
   ukazCil() {
     const s = this.g[this.i]; mik.cekane = null;
@@ -175,6 +189,10 @@ export class Hrani {
         for (const s of this.g) if (s.ok === null && s.t < this.poz - okno) { s.ok = false; this.serie = 0; $('.divak .loutka', this.el).classList.remove('hraje'); }
         const j = this.g.findIndex(s => s.ok === null && s.t > this.poz - okno); if (j !== this.i) { this.i = j < 0 ? this.g.length : j; this.ukazCil(); }
         if (this.poz > this.p.delka + 0.6) { this.hraje = false; this.beh = null; this.vysledek(); }
+      } else if (this.rezim === 'spolu') {
+        while (this.zazni < this.g.length && this.g[this.zazni].t <= this.poz) { const s = this.g[this.zazni++]; s.tony.forEach(m => this.n?.stisk(m, true, s.struna)); }
+        // Hned po zaznění tónu se ukáže další, aby byl čas přichystat prsty.
+        const j = this.g.findIndex(s => s.t > this.poz - 0.12 / this.doba); if (j !== this.i && j >= 0) { this.i = j; this.ukazCil(); mik.cekane = null; } this.cilBarva = mezi(this.poz / this.p.delka, 0, 1);
       } else { const j = this.g.findIndex(s => s.t + s.d > this.poz + 0.02); if (j >= 0 && j !== this.i && this.g[j].t <= this.poz + 0.05) { this.i = j; this.ukazCil(); mik.cekane = null; this.g[j].tony.forEach(m => this.n?.stisk(m, true, this.g[j].struna)); } }
     }
     this.barevnost += (this.cilBarva - this.barevnost) * Math.min(1, dt * 3); this.kresliSvet(); this.kresli(dt); this.pruh();
@@ -211,7 +229,7 @@ export class Hrani {
     if (this.uprava === 'doprovod' && this.nastroj === 'uke') for (let s = 0; s < 4; s++) { const y = this.v * (0.2 + s * 0.2); c.strokeStyle = 'rgba(251,241,218,.4)'; c.lineWidth = [2, 3.4, 2.8, 2][s]; c.beginPath(); c.moveTo(0, y); c.lineTo(this.w, y); c.stroke(); c.fillStyle = 'rgba(251,241,218,.85)'; c.font = '15px Bagel'; c.textAlign = 'center'; c.fillText('GCEA'[s], 13, y - 9); }
     if (!k) { if (this.n) for (let s = 0; s < 4; s++) { const q = this.n.kdeStruna(s, this.c); c.strokeStyle = 'rgba(251,241,218,.6)'; c.lineWidth = [2, 3.4, 2.8, 2][s]; c.beginPath(); c.moveTo(0, q.y); c.lineTo(this.w, q.y); c.stroke(); } c.fillStyle = 'rgba(249,213,107,.9)'; c.beginPath(); c.roundRect(this.hrana - 3, 4, 6, this.v - 8, 3); c.fill(); }
     for (let i = 0; i < this.g.length; i++) {
-      const s = this.g[i], q = (s.t - this.poz) * this.pxd; if (s.ok === true || q > (k ? this.v : this.w) + 40 || q + s.d * this.pxd < -60) continue; const ted = i === this.i && this.hraje;
+      const s = this.g[i], q = (s.t - this.poz) * this.pxd; if (s.ok === true || q > (k ? this.v : this.w) + 40 || q + s.d * this.pxd < -60) continue; const ted = i === this.i && (this.hraje || this.rezim === 'spolu');
       if (s.akord && !k) { const w = Math.min(this.pxd * s.d * 0.86, 96), v = this.v * 0.74, x = this.hrana + q - (ted ? 6 : 0), m = 60 + akordTridy(s.akord)[0]; this.blok(x, this.v * 0.13, w, v, m, '', s.ok); c.fillStyle = [2, 4].includes(trida(m)) ? '#1a2138' : '#fff'; c.font = `${Math.min(40, w * 0.5)}px Bagel`; c.fillText(nazevAkordu(s.akord), x + w / 2, this.v * 0.42); c.strokeStyle = c.fillStyle; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); const X = x + w / 2, Y = this.v * 0.56, Z = this.v * 0.76; c.moveTo(X, Y); c.lineTo(X, Z); c.moveTo(X - 10, Z - 11); c.lineTo(X, Z); c.lineTo(X + 10, Z - 11); c.stroke(); continue; }
       s.tony.forEach((m, j) => {
         if (k) { const z = this.n.kde(m, this.c); if (!z) return; const d = j && s.basD ? s.basD : s.d, v = Math.max(16, d * this.pxd - 5), y = this.v - q - v; this.blok(z.x + 2, y, z.w - 4, v, m, s.ma.has(m) ? '✓' : nazev(m), s.ok); if (ted) { c.strokeStyle = '#FBE08C'; c.lineWidth = 4; c.beginPath(); c.roundRect(z.x, y - 2, z.w, v + 4, 11); c.stroke(); } }

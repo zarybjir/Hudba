@@ -21,7 +21,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Druhy lekcí: názorné karty, ladění, ozvěna, rytmus, sluch, hledání tónů, čtení not, akordy a jejich výměny, dynamika, prstoklad, vázaná a krátká hra, písničky.
 - 40 skladeb: lidové a volné písně a vlastní cvičení, podle nástroje melodie, akordy nebo obě ruce.
 - Hra poslouchá skutečný nástroj mikrofonem. Bez mikrofonu se hraje na nástroj na obrazovce.
-- Písnička běží pomalu (hra čeká na každý tón, nejvýš 2 hvězdy), v tempu (až 3 hvězdy), nebo jako ukázka.
+- Písnička běží pomalu (hra čeká na každý tón, nejvýš 2 hvězdy), v tempu (až 3 hvězdy), nebo jako ukázka. V režimu Hrát spolu zní po odpočtu nahlas ve zvoleném tempu a hráč hraje s ní, bez hvězd (mikrofon by slyšel i hru).
 - Režim Dítě (mluvené pokyny, kratší a pomalejší úkoly) a Dospělý (podrobný výklad, noty, lekce uvnitř kapitoly v libovolném pořadí).
 - Trénink: denní rutina podle toho, kdy vybraný hráč naposledy hrál. Základy z dřívějších větví, techniky nejnovější větve, teorie, nová lekce a písnička ze známých tónů a akordů. Každá větev (kapitola) má 5 až 6 technik, každá technika 4 až 5 druhů cvičení s obměnou.
 - Další kapitola se otevře až po zvládnutí celé větve: všech 7 lekcí a každá technika třikrát v různých cvičeních aspoň na dvě hvězdy.

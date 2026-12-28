@@ -9,6 +9,19 @@ const dvojklep = async () => {
   await p.evaluate(() => { const z = document.querySelector('.zastavka.ted'); z.click(); z.click(); }); await p.waitForTimeout(1200);
   ok('dvojklep spustí lekci jednou', await p.evaluate(() => document.querySelectorAll('.akt, .hrani').length) === 1 && !p.chyby.length, (p.chyby[0] || '').slice(0, 300)); await b.close();
 };
+const spolu = async () => {
+  const { b, p } = await prohlizec(s.url); await hrac(p); await pocitejZvuky(p);
+  for (const [n, u] of [['uke', 'melodie'], ['uke', 'doprovod'], ['klavir', 'obe']]) {
+    await p.evaluate(async n => { (await import('/js/stav.js')).profil().nastroj = n; (await import('/js/obrazovky.js')).zpevnik(n); }, n);
+    await p.evaluate(u => document.querySelector(`.upravy [data-a^="h:"][data-a$=":${u}"]`).click(), u); await p.waitForSelector('[data-r=spolu]');
+    await p.$eval('.tempo input', e => { e.value = 120; e.dispatchEvent(new Event('input')); }); const z = await p.evaluate(() => window.__z); await p.click('[data-r=spolu]'); await p.waitForTimeout(3500);
+    const v = await p.evaluate(async () => { const { zvuk, cas } = await import('/js/zvuk.js'); return { z: window.__z, hluchy: zvuk.hrajeDo - cas() }; });
+    ok(`hrát spolu ${n} ${u}: písnička zní a mikrofon ji nehodnotí`, v.z - z > 5 && v.hluchy > 2, JSON.stringify([v.z - z, v.hluchy]));
+    await p.waitForSelector('.vrstva.je [data-a=spolu]', { timeout: 60000 }); ok(`hrát spolu ${n} ${u}: na konci nabídne další režimy bez hvězd`, !!await p.$('.konec [data-a=tempo]') && !await p.$('.konec .hvezdy'));
+    await p.click('.konec [data-a=ceka]'); await p.waitForTimeout(300); ok(`hrát spolu ${n} ${u}: potom jde hrát pomalu`, !await p.$('.vrstva.je')); await p.click('.zpet'); await p.waitForSelector('.zpevnikO');
+  }
+  ok('hrát spolu: bez zápisu hvězd a chyb', await p.evaluate(async () => !Object.keys((await import('/js/stav.js')).profil().pisne).length) && !p.chyby.length, (p.chyby[0] || '').slice(0, 300)); await b.close();
+};
 const pauza = async () => {
   const { b, p } = await prohlizec(s.url); await hrac(p, { nastroj: 'klavir' }); await pocitejZvuky(p); await pisen(p, 'k1-7'); await p.click('[data-r=poslech]'); await p.waitForTimeout(3500);
   const z0 = await p.evaluate(() => window.__z); await p.click('.pauza'); await p.waitForTimeout(600); const z1 = await p.evaluate(() => window.__z); await p.waitForTimeout(3000); const z2 = await p.evaluate(() => window.__z);
@@ -48,4 +61,4 @@ const dotaz = async () => {
   });
   ok('povolení mikrofonu přežije systémový dotaz', v.povoleno && !v.ve && v.po, JSON.stringify(v)); await b.close();
 };
-await Promise.all([dvojklep(), pauza(), prst(), dotaz(), displej(640, 360), displej(915, 412), displej(1280, 800)]); s.konec(); console.log(chyb ? `Chyb: ${chyb}` : 'Ovládání v pořádku'); process.exit(chyb ? 1 : 0);
+await Promise.all([dvojklep(), spolu(), pauza(), prst(), dotaz(), displej(640, 360), displej(915, 412), displej(1280, 800)]); s.konec(); console.log(chyb ? `Chyb: ${chyb}` : 'Ovládání v pořádku'); process.exit(chyb ? 1 : 0);
