@@ -123,7 +123,7 @@ class MainActivity : Activity() {
         if (cekaMikrofon.size == 1) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
     }
     override fun onRequestPermissionsResult(kod: Int, prava: Array<out String>, vysledky: IntArray) {
-        if (kod == 2) { cekaNahravani = false; if (vysledky.firstOrNull() == PackageManager.PERMISSION_GRANTED) spustNahravani() else ohlas("naNahravani", "zakazano"); return }
+        if (kod == 2) { cekaNahravani = false; if (smi(Manifest.permission.RECORD_AUDIO)) spustNahravani() else ohlas("naNahravani", "zakazano"); return }
         val zadosti = cekaMikrofon.toList()
         cekaMikrofon.clear()
         val smi = vysledky.firstOrNull() == PackageManager.PERMISSION_GRANTED
@@ -131,6 +131,7 @@ class MainActivity : Activity() {
     }
 
     // ── nahrávání písničky ──
+    private fun smi(pravo: String) = checkSelfPermission(pravo) == PackageManager.PERMISSION_GRANTED
     private fun ohlas(fce: String, vararg co: String) = runOnUiThread { web.evaluateJavascript("window.$fce&&$fce(${co.joinToString(",") { JSONObject.quote(it) }})", null) }
     private fun spustNahravani() {
         if (Nahravac.bezi) { ohlas("naNahravani", "ok"); return }
@@ -205,8 +206,11 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun mlc() { tts?.stop() }
         @JavascriptInterface fun nahravej() = runOnUiThread {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) spustNahravani()
-            else if (!cekaNahravani) { cekaNahravani = true; requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) }
+            // Oznámení s tlačítkem Zastavit je jen pohodlí: ptá se na ně jednou a nahrává se i bez něj.
+            val pamet = getPreferences(MODE_PRIVATE); val chce = mutableListOf<String>()
+            if (!smi(Manifest.permission.RECORD_AUDIO)) chce += Manifest.permission.RECORD_AUDIO
+            if (Build.VERSION.SDK_INT >= 33 && !smi(Manifest.permission.POST_NOTIFICATIONS) && !pamet.getBoolean("oznameni", false)) { chce += Manifest.permission.POST_NOTIFICATIONS; pamet.edit().putBoolean("oznameni", true).apply() }
+            if (chce.isEmpty()) spustNahravani() else if (!cekaNahravani) { cekaNahravani = true; requestPermissions(chce.toTypedArray(), 2) }
         }
         @JavascriptInterface fun dostNahravat() { Nahravac.dost = true }
         @JavascriptInterface fun stavNahravky(): String = JSONObject().put("bezi", Nahravac.bezi).put("s", Nahravac.sekund.toDouble()).put("h", Nahravac.hladina.toDouble()).put("hotova", Nahravac.soubor(this@MainActivity).exists()).toString()

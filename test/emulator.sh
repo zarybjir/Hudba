@@ -43,6 +43,7 @@ for _ in $(seq 30); do if adb shell 'toybox nc -w 2 10.0.2.2 8000 < /dev/null &&
 
 adb install dvojice/stara.apk
 adb shell pm grant "$B" android.permission.RECORD_AUDIO
+adb shell pm grant "$B" android.permission.POST_NOTIFICATIONS
 adb shell appops set "$B" REQUEST_INSTALL_PACKAGES allow
 adb logcat -c
 adb shell am start -W -n "$B/.MainActivity"
