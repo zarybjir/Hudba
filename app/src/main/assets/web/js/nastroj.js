@@ -40,7 +40,7 @@ export class Klavir {
 const PRST = ['', 'ukazováček', 'prostředníček', 'prsteníček', 'malíček'];
 /** Struny leží jako při hraní: nahoře G, dole A, pražce ubíhají od hlavy nástroje doprava. */
 export class Ukulele {
-  constructor(el, { prazcu = 5, volnaG = false } = {}) {
+  constructor(el, { prazcu = 5, volnaG = false, prejezd = false } = {}) {
     this.typ = 'uke'; this.prazcu = prazcu; this.volnaG = volnaG; this.akt = null;
     this.el = h('<div class="ukulele"><div class="krk"></div></div>'); const k = this.el.firstChild; this.bunky = {}; this.radky = [];
     k.style.setProperty('--n', prazcu);
@@ -51,7 +51,14 @@ export class Ukulele {
     }
     this.co = h('<span class="jenS" hidden></span>'); this.krk = k;
     k.append(h(`<div class="cisla">${Array.from({ length: prazcu + 1 }, (_, i) => `<i>${i || ''}</i>`).join('')}</div>`));
-    this.el.addEventListener('pointerdown', e => { const b = e.target.closest('[data-m]'); if (!b) return; e.preventDefault(); if (this.akt) { this.brnkni(); return; } zahraj('uke', +b.dataset.m, +b.dataset.s); });
+    this.el.addEventListener('pointerdown', e => { const b = e.target.closest('[data-m]'); if (!b) return; e.preventDefault(); if (this.akt) { this.brnkni(); return; } zahraj('uke', +b.dataset.m, +b.dataset.s); if (prejezd) prsty.set(e.pointerId, { b, x: e.clientX, y: e.clientY }); });
+    // Přejetí prstem rozezní struny po řadě. Rychlý pohyb displej hlásí po skocích, proto se projde i místo mezi nimi.
+    const prsty = new Map(); if (prejezd) {
+      this.el.addEventListener('pointermove', e => { const p = prsty.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y, k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
+        for (let i = 1; i <= k; i++) { const x = p.x + dx * i / k, y = p.y + dy * i / k, b = document.elementFromPoint(x, y)?.closest?.('[data-m]'); if (!b || b === p.b || !this.el.contains(b)) continue; const r = b.getBoundingClientRect(), o = r.height * 0.2, v = Math.min(12, r.width * 0.2); if (y < r.top + o || y > r.bottom - o || x < r.left + v || x > r.right - v) continue; p.b = b; zahraj('uke', +b.dataset.m, +b.dataset.s); }
+        p.x = e.clientX; p.y = e.clientY; });
+      for (const u of ['pointerup', 'pointercancel', 'pointerleave']) this.el.addEventListener(u, e => prsty.delete(e.pointerId));
+    }
     el.append(this.el);
   }
   misto(t) { return t.struna !== undefined && t.prazec === undefined ? { struna: t.struna, prazec: t.m - STRUNY[t.struna] } : t.struna !== undefined ? t : naHmatnik(t.m, this.volnaG); }

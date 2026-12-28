@@ -5,7 +5,7 @@
 - Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
 - Průvodkyně straka: `node test/pruvodce.mjs [šířkaxvýška]`
 - Ovládání a displeje: `node test/ovladani.mjs`
-- Volné hraní: `node test/volne.mjs [složka pro snímky]`
+- Volné hraní: `node test/volne.mjs [složka pro snímky]`, zvuk z reproduktoru zpátky v mikrofonu: `node test/ozvena.mjs`
 - Tlačítko Zpět na každé obrazovce: `node test/zpet.mjs [složka pro snímky]`. Nová obrazovka bez záhlaví dostane `ZPET` z `obrazovky.js`.
 - Trénink: `node test/trenink.mjs` (dva tréninky a otevření další větve, asi 2 minuty), `node test/trenink.mjs cviceni u3 k5-rozklady` odehraje všechny druhy cvičení daných větví nebo technik
 - Lekce dotykem: `node test/lekce.mjs u1 k3-7` (bez parametrů všech 84, asi 5 minut)

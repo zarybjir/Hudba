@@ -197,9 +197,10 @@ function akordyK(n = st.profil().nastroj, a = 'C') {
 async function volne(n = st.profil().nastroj) {
   mik.dolni = DOLNI[n];
   if (st.stav().mikrofon && !mik.zapnuty) await zapniMikrofon(); const e = obr(`<canvas class="svet"></canvas>${lista('Volné hraní', `<div class="prepinac">${['uke', 'klavir'].map(x => `<button data-a="n:${x}" class="${x === n ? 'je' : ''}">${ikona(x)}${JM[x]}</button>`).join('')}</div>`)}<div class="nebe"></div><div class="nastrojPole"></div>`, 'volneO ' + n);
-  pozadi(e, n === 'uke' ? 'plaz' : 'louka'); $('.zpet', e).onclick = () => dilna(); klik(e, a => volne(a.slice(2))); const t = vytvorNastroj(n, $('.nastrojPole', e), n === 'uke' ? { prazcu: 7 } : { od: 55, po: 79 }), N = $('.nebe', e);
+  pozadi(e, n === 'uke' ? 'plaz' : 'louka'); $('.zpet', e).onclick = () => dilna(); klik(e, a => volne(a.slice(2))); const t = vytvorNastroj(n, $('.nastrojPole', e), n === 'uke' ? { prazcu: 7, prejezd: true } : { od: 55, po: 79 }), N = $('.nebe', e); let dotyk = -9;
   // Motýl vylétne přesně z klávesy nebo políčka, které zaznělo. Tón mimo zobrazený rozsah vyletí u kraje, na jehož straně leží.
   uklid.push(bus.na('ton', x => {
+    if (x.zdroj === 'dotyk') dotyk = performance.now(); else if (performance.now() - dotyk < 2500) return; // hraje se na obrazovce, mikrofon slyší jen reproduktor
     t.stisk(x.m, true, x.struna); const r = N.getBoundingClientRect(), q = t.prvek(x.m, x.struna)?.getBoundingClientRect(), vlevo = x.m < (n === 'uke' ? 60 : t.od), X = q ? q.left + q.width / 2 - r.left : r.width * (vlevo ? 0.04 : 0.96), Y = q ? r.bottom - q.top - q.height * (n === 'uke' ? 0.5 : 0.25) : 0;
     const b = h(`<div class="ptacek" style="--b:${barva(x.m)};left:${X}px;bottom:${Y}px;--o:${(Math.random() - 0.5) * 60}px"><svg viewBox="0 0 60 50"><path d="M30 26Q14 2 4 12Q10 24 24 28L30 46L36 28Q50 24 56 12Q46 2 30 26Z"/></svg><b></b></div>`); $('b', b).textContent = nazev2(x.m); N.append(b); setTimeout(() => b.remove(), 3200);
   }));
