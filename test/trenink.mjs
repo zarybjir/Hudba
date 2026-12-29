@@ -66,15 +66,16 @@ async function pruchod(po, n, rezim, odmena) {
   await vypniRobota(p); await p.click('[data-a=domu]'); await p.waitForSelector('.domov'); over(`${n}: domov nabízí další trénink`, (await text(p, '[data-a=trenink]')).includes('Další trénink'));
   over(`${n}: bez chyb v konzoli`, !p.chyby.length, p.chyby[0] || ''); await b.close();
 }
+// Chybí cvičení, které robot zahraje. Poslechová cvičení jen hádá a na dvě hvězdy by někdy nedosáhl.
 async function vetev() {
   const { b, p } = await prohlizec(s.url); await hrac(p, {});
-  const techniky = await p.evaluate(async () => { const { TECHNIKY } = await import('/js/trenink.js'); return Object.fromEntries(TECHNIKY.u1.map(q => [q.id, { ok: q.cv.slice(0, q.id === 'u1-ucho' ? 2 : 3).map(c => c.id), hist: [] }])); });
+  const techniky = await p.evaluate(async () => { const { TECHNIKY } = await import('/js/trenink.js'); return Object.fromEntries(TECHNIKY.u1.map(q => [q.id, { ok: q.cv.slice(0, q.id === 'u1-struny' ? 2 : 3).map(c => c.id), hist: [] }])); });
   await pripravHrace(p, 'u1-7', { techniky, vetve: {} });
   await p.evaluate(async () => (await import('/js/obrazovky.js')).mapa('uke', 1));
   over('další kapitola je zamčená', !!await p.$('button.zavreno') && await p.$eval('.zastavka', e => e.disabled));
   await p.click('button.zavreno'); await p.waitForSelector('.treninkO'); await robot(p);
   for (let i = 0; i < 6 && !await p.$('.slavnost'); i++) {
-    await p.waitForSelector('[data-a="t:u1-ucho"]'); await p.evaluate(() => document.querySelector('[data-a="t:u1-ucho"]').click());
+    await p.waitForSelector('[data-a="t:u1-struny"]'); await p.evaluate(() => document.querySelector('[data-a="t:u1-struny"]').click());
     await p.waitForSelector('.akt', { timeout: 9000 }); await p.waitForSelector('.treninkO', { timeout: 90000 }); await p.waitForTimeout(300);
   }
   const oslava = !!await p.$('.slavnost'); over('poslední list otevře oslavu větve', oslava);
