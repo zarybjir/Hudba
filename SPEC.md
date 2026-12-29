@@ -32,7 +32,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Za první celý trénink dne je odměna: dětem bonbon, v dospělém režimu pivo.
 - Motivace: hvězdy, rozkvétající větve, odměny za trénink, vybarvování krajiny, 12 hudebníků, lampiony týdne, odznaky, osobní rekordy, minuty hraní.
 - Dílna: ladička ukulele, metronom, hmaty akordů, volné hraní. Zpěvník, Kapela s možností ztišit hudebníky, Pokrok, Nastavení.
-- Víc hráčů na jednom zařízení.
+- Víc hráčů na jednom zařízení. Jméno, postavička, režim i nástroj jdou kdykoli změnit, postup zůstane.
 - Vlastní písničky: ruční zápis tónů, akordů a slov, návrh not z hrajícího videa nebo zpěvu přes mikrofon, z nahrávky nebo videa v zařízení, import PDF s tištěnými notami, MusicXML, MXL, MIDI, ABC a MuseScore. Ve zpěvníku se hrají jako ostatní.
 - Automatické aktualizace z vydání na GitHubu.
 

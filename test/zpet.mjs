@@ -14,7 +14,14 @@ await Promise.all([[640, 360], [915, 412], [1180, 820]].map(async ([sirka, vyska
   await p.click('[data-a=zacit]'); await je('.hrac'); await zpet('první hráč', '.uvodni', true); await p.click('[data-a=zacit]'); await je('.hrac'); await p.click('.hrac [type=submit]'); await je('.dotaz'); await zpet('dotaz na mikrofon', '.domov', true);
   await hrac(p); await O('domov');
   for (const a of ['zpevnik', 'kapela', 'dilna', 'pokrok', 'nastaveni', 'hraci', 'trenink']) { await A(a); await zpet(a, '.domov'); }
-  await A('hraci'); await A('novy'); await zpet('nový hráč', '.nastav'); await O('domov'); await A('svet:uke'); await zpet('mapa', '.domov');
+  await A('hraci'); await A('novy'); await zpet('nový hráč', '.hraci');
+  await p.click('.hracO .tuzka'); await je('.hrac'); await zpet('úprava hráče', '.hraci', true); await O('nastaveni'); await A('uprav'); await zpet('úprava z nastavení', '.nastav');
+  // Úprava změní jen údaje hráče, postup zůstane a karta v seznamu ji hned ukáže.
+  const pred = await p.evaluate(async () => { const st = await import('/js/stav.js'), P = st.profil(); P.hvezdy['u1-1'] = 3; st.uloz(); return { id: P.id, n: st.stav().profily.length }; }); await O('domov'); await A('hraci'); await p.click('.hracO:has(.je) .tuzka'); T('úprava má původní jméno', await p.inputValue('.hrac input') === 'Test' && await p.locator('.hrac .je').count() === 3);
+  await p.fill('.hrac input', '<b>Eva & Jan'); await A('t:jezek'); await A('r:dospely'); await A('n:klavir'); if (snimky) await p.screenshot({ path: `${snimky}/${sirka}-uprava.png` }); await p.click('.hrac [type=submit]'); await je('.hraci'); if (snimky) { await p.waitForTimeout(400); await p.screenshot({ path: `${snimky}/${sirka}-hraci.png` }); }
+  const po = await p.evaluate(async () => { const st = await import('/js/stav.js'), P = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => (localStorage.getItem(k) || '').includes('"profily"')))).profily, q = P.find(x => x.id === st.profil().id); return { id: q.id, n: P.length, j: q.jmeno, r: q.rezim, i: q.nastroj, t: q.tvar, h: q.hvezdy['u1-1'], text: document.querySelector('.hracK.je b').textContent, akt: st.profil().id }; });
+  T('úprava se uloží a postup zůstane', po.id === pred.id && po.akt === pred.id && po.n === pred.n && po.j === '<b>Eva & Jan' && po.text === po.j && po.r === 'dospely' && po.i === 'klavir' && po.t === 'jezek' && po.h === 3, JSON.stringify(po));
+  await p.evaluate(async () => { const st = await import('/js/stav.js'), P = st.profil(); Object.assign(P, { rezim: 'dite', nastroj: 'uke' }); delete P.hvezdy['u1-1']; st.uloz(); }); await O('domov'); await A('svet:uke'); await zpet('mapa', '.domov');
   for (const a of ['ladicka', 'metronom', 'akordyK', 'volne']) { await O('domov'); await A('dilna'); await A(a); await zpet(a, '.dilnaO'); }
   // Písnička: nabídka před hraním, pauza a výsledek. Hvězdy získané před odchodem zůstanou.
   const pisen = async () => { await O('zpevnik', 'uke'); await p.evaluate(() => document.querySelector('.upravy [data-a^="h:"]').click()); await je('.vrstva.je [data-r=ceka]'); };

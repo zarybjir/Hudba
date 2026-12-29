@@ -32,6 +32,7 @@
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
 - Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.
+- Založení i úprava hráče je jeden formulář (`formularHrace` v `obrazovky.js`).
 - Rozbor, úseky a rytmy počítá `js/rozbor.js` (bez obrazovky). Při procvičování jsou v `Hrani` `p` a `g` jen výřez, celou písničku vrátí `priprav()`. Druhá sloka je pole `sloka2` v `pisne.js`, slabik musí být stejně jako tónů.
 - Slabá místa (`p.slabiny`) zapisuje `zapisSlabiny`, čte je `trenink.js`. Rada k hmatu je událost `hmat` z mikrofonu.
 - Po dotyku se volá `poDotyku()`, doznívající vlastní tóny jsou v `zvuk.vlastni`.

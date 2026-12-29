@@ -301,3 +301,6 @@ textarea { font: inherit; color: inherit; width: 100%; border: .13rem solid #d9c
 .filtr { grid-column: 1 / -1; justify-self: start; } .filtr button { min-height: 2.8rem; } .filtr .ik { width: 1.2rem; height: 1.2rem; } .upravy .fajf { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; margin-left: .35rem; border-radius: 50%; background: #2f8f5b; color: #fff; vertical-align: -.2rem; } .upravy .fajf .ik { width: .85rem; height: .85rem; } .upravy .chybi { font-weight: 600; font-size: .85rem; opacity: .8; }
 .coJde { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; } .coJde ul { display: grid; gap: .4rem; padding: 0; margin: 0; list-style: none; } .coJde li { display: flex; align-items: center; gap: .6rem; min-height: 2.9rem; font-weight: 700; } .coJde li span { flex: 1; } .coJde li .ik { width: 1.4rem; height: 1.4rem; flex: none; } .coJde li > .ik:last-child { color: #2f8f5b; } .coJde .tl { min-height: 2.7rem; font-size: 1rem; }
 .brnkadlo i.mlci { background: #ec8571 !important; opacity: .55; } .brnkadlo i.mlci b { outline: .2rem solid #ec8571; }
+
+/* Tužka na kartě hráče */
+.hracO { position: relative; } .hracO .tuzka { position: absolute; top: .4rem; right: .4rem; margin: 0; }
