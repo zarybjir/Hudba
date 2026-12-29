@@ -23,7 +23,7 @@ export function diagram(a, { sirka = 200 } = {}) {
   for (let i = 0; i < 4; i++) s += `<path d="M${x(i)} 52V${y(P)}" stroke="#5B6484" stroke-width="${[2.6, 4, 3.4, 2.6][i]}"/>`;
   const bar = u.prsty.map((p, i) => [p, i]).filter(([p, i], _, v) => p && v.filter(q => q[0] === p && u.hmat[q[1]] === u.hmat[i]).length > 1);
   if (bar.length) { const i = bar.map(q => q[1]), p = u.hmat[i[0]]; s += `<rect x="${x(Math.min(...i)) - 15}" y="${y(p) - 37}" width="${(Math.max(...i) - Math.min(...i)) * 40 + 30}" height="30" rx="15" fill="${barva(STRUNY[i[0]] + p)}" opacity=".6"/>`; }
-  u.hmat.forEach((p, i) => { const m = STRUNY[i] + p; if (p) s += puntik(x(i), y(p) - 22, 15.500, barva(m), u.prsty[i]); else s += `<circle cx="${x(i)}" cy="32" r="8" fill="none" stroke="#5B6484" stroke-width="3"/>`; s += T(x(i), y(P) + 24, nazev(m), 17, '#5B6484'); });
+  u.hmat.forEach((p, i) => { const m = STRUNY[i] + p; if (p) s += puntik(x(i), y(p) - 22, 15.500, barva(m), u.prsty[i]); else s += `<circle cx="${x(i)}" cy="32" r="8" fill="none" stroke="#5B6484" stroke-width="3"/>`; s += T(x(i), y(P) + 24, JMENA_STRUN[i], 17, '#5B6484'); });
   return `<svg class="diagram" viewBox="14 14 172 250" width="${sirka}" aria-hidden="true">${s}</svg>`;
 }
 const vlozSvg = (svg, x, y, w, hh) => svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${hh}" `);

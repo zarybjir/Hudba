@@ -1,8 +1,8 @@
 // Mikrofon: z nahrávaného zvuku dělá události tónů, úderů a akordů. Zvuk neopouští zařízení.
 import { mlc } from './hlas.js';
-import { vyska, spektrum, vrcholy, zni, jeAkord, novyTon, rms } from './dsp.js';
+import { vyska, spektrum, vrcholy, zni, jeAkord, novyTon, rms, radaAkordu } from './dsp.js';
 import { kontext, zvuk, spustZvuk } from './zvuk.js';
-import { akordTridy, kmitocet } from './nauka.js';
+import { akordTridy, kmitocet, UKE_AKORDY, STRUNY } from './nauka.js';
 import { bus } from './util.js';
 
 const N = 8192, NV = 32768, NT = 2048, NL = 4096;
@@ -138,6 +138,7 @@ function rozhodni(sr, t) {
     if (od > 0.22 && mpm !== null && mpm !== c) zkus(mpm);
   }
 }
+let hmat = null, uznany = -9;
 /** Jeden krok rozboru nad posledními vzorky. Oddělený od smyčky kvůli testům. */
 export function krokRozboru(b, sr, t) {
   pripis(b);
@@ -163,11 +164,15 @@ export function krokRozboru(b, sr, t) {
   rozhodni(sr, t);
   // Víc tónů najednou: ověřuje se jen to, na co se čeká.
   const od = t - uderCas;
+  // Rada k hmatu na ukulele: posuzuje se akord, který se čekal při úderu, až když doběhly všechny struny.
+  if (mik.cekane?.uke && mik.cekane.akord && od < 0.1) hmat = { a: mik.cekane.akord, u: uderCas };
+  if (hmat && hmat.u !== uderCas) hmat = null;
+  if (hmat && od > 0.45) { const { a } = hmat; hmat = null; if (!zvuk.vlastni?.some(v => t - 0.5 < v.do) && UKE_AKORDY[a]) { const r = radaAkordu(spektrum(b, sr), UKE_AKORDY[a].hmat.map((p, i) => STRUNY[i] + p)); if (r) bus.vysli('hmat', { ...r, a, uder: uderCas, uznan: uznany === uderCas }); } }
   if (mik.cekane && od > 0.09 && od < 0.75) {
     const ted = Math.floor(od / 0.07);
     if (ted !== mik._k) {
       mik._k = ted; const sp = spektrum(b, sr);
-      if (mik.cekane.akord) { const r = jeAkord(sp, akordTridy(mik.cekane.akord), (mik.cekane.ostatni || []).map(akordTridy)); if (r.ano && !akordTridy(mik.cekane.akord).every(x => zvuk.vlastni?.some(v => t < v.do && v.m % 12 === x)) && novyAkord(akordTridy(mik.cekane.akord), sr)) bus.vysli('akord', { a: mik.cekane.akord, t: uderCas, zdroj: 'mik', uder: uderCas }); }
+      if (mik.cekane.akord) { const r = jeAkord(sp, akordTridy(mik.cekane.akord), (mik.cekane.ostatni || []).map(akordTridy)); if (r.ano && !akordTridy(mik.cekane.akord).every(x => zvuk.vlastni?.some(v => t < v.do && v.m % 12 === x)) && novyAkord(akordTridy(mik.cekane.akord), sr)) { uznany = uderCas; bus.vysli('akord', { a: mik.cekane.akord, t: uderCas, zdroj: 'mik', uder: uderCas }); } }
       else if (mik.cekane.tony?.length > 1) { const w = vrcholy(sp); for (const m of mik.cekane.tony) if (zni(w, m) > 0.62 && !vysl.includes(m) && posud(m, sr) && vysl.push(m) && !ozvena(m, t)) bus.vysli('ton', { m, t: uderCas, sila: uderSila, zdroj: 'mik', soucasne: true }); }
     }
   } else mik._k = -1;

@@ -143,6 +143,18 @@ export function jeAkord(sp, tridy, ostatni = []) {
   return { ano: uplny && s >= 0.56 && s >= nej - 0.04, shoda: s, nej };
 }
 
+/**
+ * Proč akord na ukulele nesedí? tony = čtyři tóny hmatu (G C E A).
+ * Vrací { nezni: struna } když jedna struna mlčí, { jiny: true } když zní tón mimo akord, jinak null (radši nic než špatná rada).
+ */
+export function radaAkordu(sp, tony) {
+  const v = vrcholy(sp), sila = m => { let a = 0; for (const x of v) if (Math.abs(x.m - m) < 0.42) a = Math.max(a, x.a); return a; }, L = tony.map(sila), max = Math.max(...L); if (!max) return null;
+  const tridy = tony.map(trida), alikvota = x => v.some(y => { const p = x.f / y.f, h = Math.round(p); return h > 1 && h < 9 && y.a > x.a * 0.12 && Math.abs(12 * Math.log2(p / h)) < 0.35; });
+  if (v.some(x => x.m > 54.5 && x.m < 77.5 && x.a > max * 0.3 && Math.abs(x.m - Math.round(x.m)) < 0.4 && !tridy.includes(trida(Math.round(x.m))) && !alikvota(x))) return { jiny: true };
+  const zni = L.map(a => a > max * 0.16), ne = L.map((a, i) => i).filter(i => L[i] < max * 0.035);
+  return ne.length === 1 && zni.every((z, i) => z || i === ne[0]) && !tony.some((m, i) => i !== ne[0] && m === tony[ne[0]]) ? { nezni: ne[0] } : null;
+}
+
 // ── Nový tón přes doznívající struny ─────────────────────
 /** Složka zvuku na kmitočtu f v úseku x[od, od + n), s Hannovým oknem. Vrací [re, im]. */
 function slozka(x, od, n, f, sr) {

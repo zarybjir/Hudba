@@ -48,6 +48,8 @@ export function dnesniTrenink(n, znovu = false) {
 }
 /** Zapíše krok tréninku a vrátí, co na větvi povyrostlo. */
 export function zapisKrok(kr, h) { const p = profil(); zapisDen('cviceni'); const o = kr.tech ? tr.zapis(p, kr, h, den()) : null, od = noveOdznaky(); uloz(); return { ...o, odznaky: od }; }
+/** Slabá místa z hraní, viz trenink.js. */
+export function zapisSlabiny(n, o) { const p = profil(); if (p) { tr.pripisSlabiny(p, n, o); uloz(); } }
 /** Posune plán o krok. První celý trénink dne přinese odměnu: dětem bonbon, v dospělém režimu pivo. */
 export const posunTrenink = t => { t.i++; if (t.i >= t.kroky.length) { const p = profil(); p.treninku = (p.treninku || 0) + 1; if (!treninkDnes()) { const c = dite() ? 'bonbon' : 'pivo', o = p.odmeny ||= {}; o[c] = (o[c] || 0) + 1; t.odmena = c + ((o[c] - 1) % DRUHU[c] + 1); } zapisDen('trenink'); } const o = noveOdznaky(); uloz(); return o; };
 const DRUHU = { bonbon: 4, pivo: 3 };
@@ -68,7 +70,7 @@ export const ODZNAKY = [
   { id: 'obojzivelnik', nazev: 'Dva nástroje', popis: 'Lekce na ukulele i na klavír', ma: p => ['u', 'k'].every(x => Object.keys(p.hvezdy).some(i => i[0] === x)) },
   { id: 'hvezdy', nazev: 'Sto hvězd', popis: 'Straka má sto hvězd', ma: p => hvezdCelkem(p) >= 100 },
   { id: 'trenink', nazev: 'Pilné prsty', popis: 'Deset dokončených tréninků', ma: p => (p.treninku || 0) >= 10 },
-  { id: 'kvet', nazev: 'Rozkvetlá větev', popis: 'Všechny techniky jedné větve zvládnuté', ma: p => Object.entries(tr.TECHNIKY).some(([, ts]) => ts.every(q => tr.uroven(p, q.id) >= tr.CIL)) },
+  { id: 'kvet', nazev: 'Rozkvetlá větev', popis: 'Všechny techniky jedné kapitoly zvládnuté', ma: p => Object.entries(tr.TECHNIKY).some(([, ts]) => ts.every(q => tr.uroven(p, q.id) >= tr.CIL)) },
   { id: 'ucho', nazev: 'Dobré ucho', popis: 'Tři hvězdy ve sluchové hře', ma: p => Object.entries(p.hvezdy).some(([i, h]) => h >= 3 && VSECHNY_LEKCE[i]?.typ === 'sluch') },
 ];
 export const minut = p => Object.values(p.dny).reduce((a, d) => a + (d.s || 0), 0) / 60;

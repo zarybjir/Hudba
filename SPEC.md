@@ -22,6 +22,10 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 40 skladeb: lidové a volné písně a vlastní cvičení, podle nástroje melodie, akordy nebo obě ruce.
 - Hra poslouchá skutečný nástroj mikrofonem. Bez mikrofonu se hraje na nástroj na obrazovce.
 - Písnička běží pomalu (hra čeká na každý tón, nejvýš 2 hvězdy), v tempu (až 3 hvězdy), nebo jako ukázka. V režimu Hrát spolu zní po odpočtu nahlas ve zvoleném tempu a hráč hraje s ní, bez hvězd (mikrofon by slyšel i hru).
+- Po písničce rozbor: pruh taktů ukáže, co drhlo, a hra řekne, zda tóny chodí dřív nebo později než tikání. Těžké místo jde opakovat samostatně, nejdřív pomalu a po čistém zahrání rychleji.
+- Doprovod na ukulele ve třech rytmech, delší podoba písničky (předehra, dvě sloky, závěr) a nápověda, která s hvězdami ubývá.
+- U akordů na ukulele hra řekne, která struna mlčí. Tóny a výměny, které opakovaně drhnou, se objeví v tréninku a na obrazovce Pokrok.
+- Zpěvník značí, na co už stačí naučené tóny a akordy.
 - Režim Dítě (mluvené pokyny, kratší a pomalejší úkoly) a Dospělý (podrobný výklad, noty, lekce uvnitř kapitoly v libovolném pořadí).
 - Trénink: denní rutina podle toho, kdy vybraný hráč naposledy hrál. Základy z dřívějších větví, techniky nejnovější větve, teorie, nová lekce a písnička ze známých tónů a akordů. Každá větev (kapitola) má 5 až 6 technik, každá technika 4 až 5 druhů cvičení s obměnou.
 - Další kapitola se otevře až po zvládnutí celé větve: všech 7 lekcí a každá technika třikrát v různých cvičeních aspoň na dvě hvězdy.
@@ -48,6 +52,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - [x] Každý druh cvičení i každá otázka z teorie jde dohrát (`node test/trenink.mjs cviceni`).
 - [x] Průvodkyně straka vítá, radí a komentuje hraní, každá její věta má nahrávku a jde vypnout (`node test/pruvodce.mjs`, `test/obsah.test.mjs`).
 - [x] Nahrávání v telefonu pokračuje po přepnutí do jiné aplikace a zvuk videa jde rozpoznat (`test/emulator.sh`).
+- [x] Rozbor najde takt, který drhl, úsek projde od pomalého hraní k plnému tempu, start písničky se vejde na malý displej (`test/rozbor.test.mjs`, `node test/usek.mjs`).
 - [x] Aplikace na Androidu naběhne, hraje zvuk a slyší mikrofon (`test/emulator.sh`).
 - [x] Starší verze se sama aktualizuje na novější a postup hráče zůstane (`test/emulator.sh`).
 
@@ -86,6 +91,10 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 28. 12. 2026: Ladička má vlastní citlivý poslech v pásmu strun a rozhoduje podle pravidelnosti kmitů, ne podle hlasitosti. Při hraní se práh přizpůsobí tichému mikrofonu po prvním jistém tónu. Ladička vždy ukazuje, zda poslouchá, a mikrofon jde zapnout přímo z ní.
 - 28. 12. 2026: Struny se kreslí tak, jak je vidí hráč při držení: nahoře G, dole A (dřív jako v tištěné tabulatuře, A nahoře). Každé cvičení i písnička má v záhlaví štítek, zda se hraje jedna struna, nebo všechny, a u jednoho tónu se rozsvítí celá struna s popisem.
 - 28. 12. 2026: Noty z PDF čte hra sama přímo v zařízení. Stránku vykreslí pdf.js, noty se rozpoznají z obrazu, název, akordy a slova se berou z textu souboru. Když jsou noty v PDF jen jako obrázek (sken, noty vložené do Wordu), přečte písmo Tesseract s češtinou, také přímo v zařízení. Aplikace je kvůli tomu asi o 4 MB větší. Takty s nesprávným počtem dob hra ohlásí.
+- 29. 12. 2026: Rada, která struna mlčí, se dává jen tehdy, když ostatní tři struny zní zřetelně. Na nahrávkách skutečných strun pak vždy ukázala správnou strunu a u čistého akordu nic netvrdila. Nahlas zazní až napodruhé.
+- 29. 12. 2026: Straka na výsledku sedí uvnitř karty a na ostatních obrazovkách v pásu pod obsahem, protože dřív zakrývala texty a tlačítka.
+- 29. 12. 2026: Zpoždění mikrofonu se rychle měří jen při prvních písničkách, potom se mění pomalu. Jinak by zakrylo, že hráč spěchá.
+- 29. 12. 2026: Druhé sloky jsou lidové nebo vlastní. Začátečník hraje jednu sloku, celá písnička je volba.
 
 ## Později
 - Připojení přes MIDI, režim pro leváky, ladění s nízkým G.

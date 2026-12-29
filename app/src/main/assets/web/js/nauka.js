@@ -32,6 +32,8 @@ export const stupen = m => Math.floor(m / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 
 // Struny v pořadí G C E A (4. až 1.), jak se čtou v diagramu zleva doprava.
 export const STRUNY = [67, 60, 64, 69];
 export const JMENA_STRUN = ['G', 'C', 'E', 'A'];
+/** Jméno tónu s oktávou, jak ho čte midi(): 60 → C4. */
+export const jmeno = m => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'][trida(m)] + (Math.floor(m / 12) - 1);
 /** hmat: pražce strun G C E A; prsty: 1 ukazováček až 4 malíček, 0 prázdná. */
 export const UKE_AKORDY = {
   C: { hmat: [0, 0, 0, 3], prsty: [0, 0, 0, 3] },

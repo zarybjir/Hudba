@@ -2,6 +2,7 @@
 // Větev = kapitola. Technika má několik druhů cvičení a každé se pokaždé poskládá znovu.
 import { OSNOVA, VSECHNY_LEKCE } from './obsah.js';
 import { PISNE, pisen } from './pisne.js';
+import { jmeno } from './nauka.js';
 
 /** Kolik různých cvičení se musí povést (aspoň 2 hvězdy), aby byla technika zvládnutá. */
 export const CIL = 3;
@@ -178,7 +179,27 @@ const krok = (p, cast, q, cv, o) => ({ cast, tech: q.id, cv: cv.id, l: sestav(p,
 export function umi(p, n) {
   const h = id => hotova(p, id), a = new Set(); for (const k of OSNOVA[n]) for (const l of k.lekce) if (h(l.id)) (l.typ === 'akord' ? l.akordy : []).forEach(x => a.add(x)); if (n === 'uke' && h('u4-7')) a.add('C7'); if (n === 'uke' && h('u6-5')) a.add('E7');
   const m = n === 'uke' ? (h('u6-7') ? [60, 81] : h('u5-2') ? [60, 72] : h('u4-5') ? [60, 69] : h('u2-4') ? [60, 67] : h('u2-2') ? [60, 64] : null) : (h('k5-2') ? [48, 81] : h('k3-5') ? [48, 69] : h('k2-1') ? [60, 69] : null);
-  return { akordy: a, tony: m, cerne: n === 'uke' ? h('u6-3') : h('k5-5') };
+  return { akordy: a, tony: m, cerne: n === 'uke' ? h('u6-7') : h('k5-5') };
+}
+/** Zvládne hráč písničku s tím, co už umí? Vrací { jde, chybi: akordy, které ještě nezná }. */
+export function zvladne(p, n, id, uprava = 'melodie', u = umi(p, n)) {
+  const q = pisen(id, n), mel = q.noty.every(x => u.tony && x.m >= u.tony[0] && x.m <= u.tony[1] && (u.cerne || ![1, 3, 6, 8, 10].includes(x.m % 12))), chybi = [...new Set(q.akordy.map(x => x.a))].filter(a => !u.akordy.has(a));
+  if (uprava === 'doprovod') return { jde: !!q.akordy.length && !chybi.length, chybi }; if (n === 'uke' && q.otevrena) return { jde: hotova(p, 'u1-3'), chybi: [] };
+  return { jde: mel && (uprava !== 'obe' || hotova(p, 'k3-6')), chybi: [] };
+}
+
+// ── Slabá místa ──────────────────────────────────────────
+// p.slabiny[nástroj][klíč] = { e: podíl potíží 0–1, n: kolikrát }. Klíč 't:64' je tón, 'a:C>G7' výměna akordů.
+export function pripisSlabiny(p, n, o) { const S = (p.slabiny ||= {})[n] ||= {}; for (const [k, x] of Object.entries(o)) { const s = S[k] ||= { e: 0, n: 0 }; s.n++; s.e = Math.round((s.e + (x - s.e) * Math.max(0.25, 1 / s.n)) * 1000) / 1000; } }
+export function slabiny(p, n) { return Object.entries(p.slabiny?.[n] || {}).filter(([, s]) => s.n >= 3 && s.e >= 0.3).sort((a, b) => b[1].e - a[1].e).map(([k]) => k); }
+export const jistoty = (p, n) => Object.entries(p.slabiny?.[n] || {}).filter(([, s]) => s.n >= 6 && s.e < 0.08).sort((a, b) => b[1].n - a[1].n).map(([k]) => k);
+/** Krátké cvičení na jedno slabé místo: tón se sousedy, nebo výměna dvou akordů. */
+export function naSlabinu(p, n, k, { r = Math.random } = {}) {
+  const [d, x] = k.split(':'), spol = { nastroj: n, vetev: OSNOVA[n][vetev(p, n)].id, trenink: true, id: 'slabina-' + k };
+  if (d === 'a') return { cast: 'slabina', slab: k, l: { ...spol, typ: 'akord', opak: 1, vymeny: true, cas: 40, akordy: x.split('>'), nazev: 'Výměna, která drhne' } };
+  const m = +x, z = umi(p, n).tony || [m - 2, m + 2], bile = []; for (let i = Math.min(z[0], m); i <= Math.max(z[1], m); i++) if (i === m || ![1, 3, 6, 8, 10].includes(i % 12)) bile.push(i);
+  const j = bile.indexOf(m), okoli = [j - 1, j + 1, j - 2, j + 2].map(i => bile[i]).filter(v => v !== undefined).slice(0, 3), kola = okoli.flatMap(o => [[o, m, o], [m, o, m, o]]); if (!kola.length) kola.push([m, m]);
+  return { cast: 'slabina', slab: k, l: { ...spol, typ: 'ozvena', tony: michej(r, kola).slice(0, 5).map(t => t.map(jmeno)), nazev: 'Tón, který zlobí' } };
 }
 export function pisne(p, n) {
   const { akordy, tony, cerne } = umi(p, n), i = vetev(p, n), o = [];
@@ -208,6 +229,8 @@ export function naplanuj(p, n, dnes, { r = Math.random, deti = false } = {}) {
   if (n === 'uke' && pz !== 0 && hotova(p, 'u1-2')) kroky.push({ cast: 'zaklady', l: { ...VSECHNY_LEKCE['u1-2'], karty: undefined, nazev: 'Naladit struny', trenink: true } });
   let zakladu = pz === null || pz === 0 ? 0 : pz < 2 ? 1 : pz < 7 ? 2 : pz < 21 ? 3 : 4; if (deti) zakladu = Math.min(3, zakladu);
   const zpet = podle((drive.length ? drive : mam.filter(q => !jeT(q))).filter(q => !jsou.has(q)), q => -Math.min(60, stari(q))); zpet.slice(0, zakladu).forEach(q => pridej('zaklady', q, 1, { lehce: pz >= 7 }));
+  // Co minule drhlo
+  const sl = slabiny(p, n)[0]; if (sl) kroky.push(naSlabinu(p, n, sl, { r }));
   // Techniky: víc cvičení po sobě, děti o jedno méně
   dvojice.forEach((q, j) => pridej('technika', q, deti && j ? 1 : 2));
   if (dvojice.length === 1 && zpet.length > zakladu) pridej('technika', zpet[zakladu], 1);

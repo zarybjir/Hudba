@@ -35,7 +35,7 @@ export const RECI = {
   },
   cast: {
     zaklady: ['Nejdřív rozehřát prsty a uši.', 'Trocha základů, ať se ruce probudí.'], technika: ['Teď pilovat techniku. Pokaždé trochu jinak.', 'Tady se brousí technika. Pomalu a přesně.'], teorie: ['Chvilka pro hlavu. Co všechny ty značky znamenají?', 'Prsty si odpočinou a přemýšlet bude hlava.'],
-    lekce: ['A teď něco nového!', 'Tohle tu ještě nebylo.'], pisen: ['A na závěr písnička, za odměnu.', 'Všechno dohromady zní nejlíp v písničce.'],
+    lekce: ['A teď něco nového!', 'Tohle tu ještě nebylo.'], slabina: ['Něco minule drhlo. Podíváme se tomu na zoubek.', 'Kousek, který minule zlobil. Dnes to bude lepší.'], pisen: ['A na závěr písnička, za odměnu.', 'Všechno dohromady zní nejlíp v písničce.'],
   },
   list: ['Na větvi povyrostl list!', 'List je o kousek zelenější.'], kvet: ['Rozkvetlo to! Tahle technika už sedí.', 'Další květ. Větev voní až sem.'], jeste: ['Tohle zatím ne. Příště to půjde jinou cestou.', 'Nevadí. List na větvi počká.'],
   vetevHotova: 'Celá větev kvete! Cesta do další kapitoly je volná.', treninkHotov: ['Trénink je hotový. Zítra bude zase jiný.', 'Hotovo pro dnešek! Lampion už svítí.'], odmena: { bonbon: ['Za poctivý trénink patří bonbon!', 'Sladká odměna za pilné prsty.'], pivo: ['Za poctivý trénink patří pivo!', 'Dobrá práce. Na zdraví!'] },
@@ -43,6 +43,10 @@ export const RECI = {
   // Po hraní, podle počtu hvězd
   hvezdy: [['Některé tóny ulétly. Pochytáme je pomaleji.', 'Skoro! V pomalejším tempu to půjde.'], ['Zahráno až do konce, a to se počítá.', 'Dobrý začátek. Teď to samé, jen o chlup pomaleji.', 'První hvězda je doma.'], ['Pěkné! Melodie drží pohromadě.', 'Dvě hvězdy svítí. Třetí už vykukuje.', 'Hezky to zní. Ještě kousek a bude to celé.'], ['Tři hvězdy! Ty se mi do hnízda ani nevejdou.', 'Každý tón dosedl na své místo.', 'Čisté jako sklo!', 'Přesně takovou kapelu jsem hledala.']],
   tempo: 'Teď stejnou písničku v tempu. Tam čeká třetí hvězda.', odznak: 'Nový odznak! Leskne se víc než lžička.', rekord: 'Nový rekord! To si zapíšu.',
+  // Rozbor písničky a procvičení těžkého místa
+  usek: ['Tohle místo zkusíme samo. Nejdřív pomalu.', 'Kousek písničky dokola, až ho prsty chytí.'], usekHotov: ['Těžké místo už drží!', 'Vida, a je z toho lehké místo.'],
+  rozbor: { spech: 'Prsty trochu předbíhají. Pomůže poslouchat tikání.', zpozdeni: 'Tóny chodí o chvilku později. Pomůže chystat prst už předem.', misto: 'Jedno místo ještě drhne. Vyplatí se zahrát ho samostatně.' },
+  rytmus: 'Písnička jde zahrát i v rytmu. Šipka nahoru znamená brnknout zpátky.', napoveda: 'Názvy tónů se schovaly. Prsty už cestu znají.',
   // Během činnosti
   pulka: ['Polovina je za námi.', 'Jde to jako po strunách.', 'Pěkně to souzní.'], klid: ['Nevadí. Pomalu a v klidu.', 'Tóny neutečou. Jde to i pomalu.'],
   neslysim: 'Nástroj není slyšet. Pomůže hrát blíž k mikrofonu.', kdeUke: 'Barevné kolečko na strunách ukazuje, kam položit prst.', kdeKlavir: 'Barevná klávesa ukazuje, který tón je na řadě.', kdeAkord: 'Hmat je nakreslený na kartičce vlevo.',

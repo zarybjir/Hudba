@@ -1,10 +1,11 @@
 # Příkazy
 - Hra v prohlížeči: `python3 -m http.server -d app/src/main/assets/web 8000` (mikrofon funguje na localhost)
-- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs test/poslech.test.mjs`
+- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs test/poslech.test.mjs test/rozbor.test.mjs`
 - Mikrofon: `node test/mikrofon.mjs` (běží v reálném čase, na vytíženém stroji hlásí falešné omyly)
 - Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
 - Průvodkyně straka: `node test/pruvodce.mjs [šířkaxvýška]`
 - Ovládání a displeje: `node test/ovladani.mjs`
+- Rozbor, procvičení úseku, volby na startu, zpěvník a Pokrok: `node test/usek.mjs`
 - Volné hraní: `node test/volne.mjs [složka pro snímky]`, zvuk z reproduktoru zpátky v mikrofonu: `node test/ozvena.mjs`
 - Tlačítko Zpět na každé obrazovce: `node test/zpet.mjs [složka pro snímky]`. Nová obrazovka bez záhlaví dostane `ZPET` z `obrazovky.js`.
 - Trénink: `node test/trenink.mjs` (dva tréninky a otevření další větve, asi 2 minuty), `node test/trenink.mjs cviceni u3 k5-rozklady` odehraje všechny druhy cvičení daných větví nebo technik
@@ -31,6 +32,8 @@
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
 - Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.
+- Rozbor, úseky a rytmy počítá `js/rozbor.js` (bez obrazovky). Při procvičování jsou v `Hrani` `p` a `g` jen výřez, celou písničku vrátí `priprav()`. Druhá sloka je pole `sloka2` v `pisne.js`, slabik musí být stejně jako tónů.
+- Slabá místa (`p.slabiny`) zapisuje `zapisSlabiny`, čte je `trenink.js`. Rada k hmatu je událost `hmat` z mikrofonu.
 - Po dotyku se volá `poDotyku()`, doznívající vlastní tóny jsou v `zvuk.vlastni`.
 - Každý zvuk aplikace musí posunout `zvuk.hrajeDo`, jinak ho mikrofon vyhodnotí jako hru.
 - Vlastní písničky: `navrh.js` drží návrh v dobách `{m, t, d, s}`, `naPisen` z něj dělá stejný tvar jako `pisne.js`. Texty z cizích souborů ošetřuje právě `naPisen`, jinde ve hře se vkládají rovnou do HTML.

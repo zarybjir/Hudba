@@ -65,12 +65,12 @@ const uke = [
       K('Akord se drží celou dobu. Struny znějí jedna po druhé.', 'pima') ] },
     { nazev: 'Vesluj, vesluj', typ: 'pisen', pisen: 'vesluj', karty: [ K('Šestiosminový takt se houpe jako loďka na vlnách.', 'houpani', 'V taktu jsou dvě těžké doby, každá má tři osminky: 1 2 3 4 5 6.') ] },
     { nazev: 'Který akord to byl', typ: 'sluch', druh: 'akord', akordy: ['C', 'F', 'G7', 'Am'] },
-    { nazev: 'Koncert: Vlnobití', typ: 'pisen', pisen: 'vlnobiti', koncert: true } ] },
+    { nazev: 'Koncert: Holka modrooká', typ: 'pisen', pisen: 'holka', uprava: 'doprovod', rytmus: 'ostrov', koncert: true, karty: [ K('Ostrovní rytmus teď doprovodí písničku. Ruka se houpe pořád stejně, mění se jen akordy.', 'ostrovni', 'Hranice akordů padne vždy na těžkou dobu. Prsty se přesouvají, zatímco ruka jede naprázdno.') ] } ] },
 
   { id: 'u6', nazev: 'Slavnost u ohně', scena: 'nocplaz', clen: 'plamenak', lekce: [
     { nazev: 'Akordy A a D', typ: 'akord', akordy: ['A', 'D'], vymeny: true, karty: [ K('U akordu D se tři prsty vejdou do jednoho pražce těsně vedle sebe.', 'akordObr:D', 'Když se prsty nevejdou, jde akord D zahrát i jedním položeným prstem přes tři struny.') ] },
     { nazev: 'Malé barré', typ: 'akord', akordy: ['Bb', 'F'], vymeny: true, karty: [ K('Ukazováček se položí přes dvě struny najednou. Tomu se říká barré.', 'akordObr:Bb', 'V české notaci se tón o půltón nižší než H jmenuje B. Tlačí hrana ukazováčku, loket je blízko těla.') ] },
-    { nazev: 'Hodně štěstí, zdraví', typ: 'pisen', pisen: 'narozeniny' },
+    { nazev: 'Hodně štěstí, zdraví', typ: 'pisen', pisen: 'narozeniny', uprava: 'doprovod', rytmus: 'houpave', karty: [ K('Narozeninová písnička má tři akordy: F, C7 a B.', 'akordObr:Bb', 'Takt má tři doby. Úder dolů padne na každou dobu, úder nahoru mezi ně.') ] },
     { nazev: 'Hlasitě a potichu', typ: 'dynamika', karty: [ K('Hudba umí šeptat i volat. Potichu je piano, hlasitě forte.', 'dynamika', 'V notách se píše p a f. Postupnému zesílení se říká crescendo, zeslabení decrescendo.') ] },
     { nazev: 'U ohně', typ: 'pisen', pisen: 'ohen', karty: [ K('Akord E7 má ukazováček, prostředníček a prsteníček. Struna E zůstává prázdná.', 'akordObr:E7') ] },
     { nazev: 'Úžasná milost', typ: 'pisen', pisen: 'milost' },
@@ -115,7 +115,7 @@ const klavir = [
     { nazev: 'Osminky a pomlky', typ: 'rytmus', vzory: ['1 1 .5 .5 1', '.5 .5 .5 .5 1 1', '1 R:1 .5 .5 1', '.5 .5 1 R:1 1'], bpm: 80, karty: [ K('Dvě osminky se vejdou do jedné doby.', 'osminky', 'Počítá se 1 a 2 a 3 a 4 a. Osminové noty jsou spojené trámcem.') ] },
     { nazev: 'Ozvěna v houbách', typ: 'pisen', pisen: 'houbyozvena', karty: [ K('Pravá ruka zavolá a levá jí odpoví.', 'oberuce') ] },
     { nazev: 'Hlasitě a potichu', typ: 'dynamika', karty: [ K('Hudba umí šeptat i volat. Potichu je piano, hlasitě forte.', 'dynamika', 'Odtud pochází jméno pianoforte. Sílu tónu určuje rychlost, s jakou klávesa klesne, ne tlak po dopadu.') ] },
-    { nazev: 'Koncert: Kočka leze dírou', typ: 'pisen', pisen: 'kocka', koncert: true } ] },
+    { nazev: 'Koncert: Kočka leze dírou', typ: 'pisen', pisen: 'kocka', uprava: 'obe', koncert: true, karty: [ K('Pravá hraje melodii, levá přidá jeden hluboký tón na začátku taktu.', 'oberuce', 'Levá ruka hraje základní tóny akordů: C, F a G. Nejdřív každou ruku zvlášť, potom dohromady.') ] } ] },
 
   { id: 'k4', nazev: 'Barvy akordů', scena: 'podzim', clen: 'sova', lekce: [
     { nazev: 'Akord C', typ: 'akord', akordy: ['C'], karty: [ K('Tři klávesy najednou jsou akord. C, E a G hrají prsty 1, 3 a 5.', 'akordK:C', 'Akord ze tří tónů se jmenuje kvintakord. Všechny tři klávesy mají klesnout ve stejný okamžik.') ] },
@@ -132,16 +132,16 @@ const klavir = [
     { nazev: 'Stupnice C dur', typ: 'pisen', pisen: 'stupnice', karty: [ K('Stupnice jsou schody z tónů. Prsty jdou 1 2 3, 1 2 3 4 5.', 'schody', 'Mezi E a F a mezi H a C je půltón, ostatní kroky jsou celé tóny.') ] },
     { nazev: 'Svítí hvězdička', typ: 'pisen', pisen: 'hvezda', uprava: 'obe' },
     { nazev: 'Černá klávesa Fis', typ: 'pisen', pisen: 'stupniceG', karty: [ K('Křížek zvýší tón o půltón. Z F se stane Fis, černá klávesa vpravo.', 'krizek', 'Stupnice G dur má jeden křížek. Píše se na začátek osnovy a platí pro všechna F.') ] },
-    { nazev: 'Hodně štěstí, zdraví', typ: 'pisen', pisen: 'narozeniny', karty: [ K('Béčko sníží tón o půltón. Z H se stane B, černá klávesa vlevo.', 'becko', 'Písnička je v F dur, která má jedno béčko. V anglických notách se české H značí B a české B jako B flat.') ] },
+    { nazev: 'Hodně štěstí, zdraví', typ: 'pisen', pisen: 'narozeniny', uprava: 'obe', karty: [ K('Béčko sníží tón o půltón. Z H se stane B, černá klávesa vlevo.', 'becko', 'Písnička je v F dur, která má jedno béčko. V anglických notách se české H značí B a české B jako B flat.') ] },
     { nazev: 'Který akord to byl', typ: 'sluch', druh: 'akord', akordy: ['C', 'F', 'G7', 'Am'] },
-    { nazev: 'Koncert: Tichá noc', typ: 'pisen', pisen: 'ticha', koncert: true, karty: [ K('Tichá noc se houpe na tři. Tečka za notou ji o polovinu prodlouží.', 'houpani') ] } ] },
+    { nazev: 'Koncert: Tichá noc', typ: 'pisen', pisen: 'ticha', uprava: 'obe', koncert: true, karty: [ K('Tichá noc se houpe na tři. Tečka za notou ji o polovinu prodlouží.', 'houpani') ] } ] },
 
   { id: 'k6', nazev: 'Noční divadlo', scena: 'divadlo', clen: 'jelen', lekce: [
     { nazev: 'Stupnice a moll', typ: 'pisen', pisen: 'stupniceAm', karty: [ K('A moll má stejné klávesy jako C dur, ale začíná na A. Zní tajemněji.', 'schody', 'Říká se jí aiolská neboli přirozená. Paralelní durová stupnice leží o tři půltóny výš.') ] },
     { nazev: 'Pedál', karty: [
       K('Pravý pedál nechá tóny znít dál, i když prsty klávesy pustí.', 'pedal', 'Pedál se vymění těsně po stisku nového akordu, aby se harmonie neslily. Patou se stojí na zemi.'),
       K('Zahrát C, E a G s pedálem a poslechnout, jak se tóny spojí.', 'pedal', '', { tony: ['C4', 'E4', 'G4'] }) ] },
-    { nazev: 'Zelené rukávy', typ: 'pisen', pisen: 'rukavy' },
+    { nazev: 'Zelené rukávy', typ: 'pisen', pisen: 'rukavy', uprava: 'obe' },
     { nazev: 'Noty bez nápovědy', typ: 'noty', tony: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5'], karty: [ K('Noty na linkách jsou E, G, H, D, F. V mezerách F, A, C, E.', 'osnova:E4 G4 B4 D5 F5') ] },
     { nazev: 'Korobuška', typ: 'pisen', pisen: 'korobuska' },
     { nazev: 'Úžasná milost oběma rukama', typ: 'pisen', pisen: 'milost', uprava: 'obe' },
@@ -169,5 +169,9 @@ export const POKYNY = {
   smer: 'Jde melodie nahoru, nebo dolů?', stejne: 'Jsou oba tóny stejné, nebo jiné?', pocet: 'Kolik tónů zaznělo?', notyRadek: 'Zahrát noty jednu po druhé zleva doprava.',
   brnkani: 'Držet akord a brnkat struny jednu po druhé.', brnkaniPrazdne: 'Brnkat struny palcem jednu po druhé.', rozklad: 'Zahrát tóny akordu jeden po druhém.', rytmusAkord: 'Držet akord a zopakovat jeho rytmus.',
   legato2: 'Zahrát vyznačené tóny vázaně, bez mezer.', staccato2: 'Zahrát vyznačené tóny krátce a odskočit.',
+  // Rada k akordu na ukulele: struna 0–3, prst na pražci (nezni) nebo prázdná struna (prazdna)
+  nezni0: 'Struna G nezní. Prst patří těsně k pražci a musí přitlačit.', nezni1: 'Struna C nezní. Prst patří těsně k pražci a musí přitlačit.', nezni2: 'Struna E nezní. Prst patří těsně k pražci a musí přitlačit.', nezni3: 'Struna A nezní. Prst patří těsně k pražci a musí přitlačit.',
+  prazdna0: 'Struna G má znít prázdná. Nejspíš se jí dotýká vedlejší prst.', prazdna1: 'Struna C má znít prázdná. Nejspíš se jí dotýká vedlejší prst.', prazdna2: 'Struna E má znít prázdná. Nejspíš se jí dotýká vedlejší prst.', prazdna3: 'Struna A má znít prázdná. Nejspíš se jí dotýká vedlejší prst.',
+  jinyAkord: 'Zní jiný akord. Prsty zkontrolovat podle obrázku.',
   vitej: 'Hledám hudebníky do papírové kapely. Svět nám zešedl a barvy se vracejí, když někdo hraje.',
 };

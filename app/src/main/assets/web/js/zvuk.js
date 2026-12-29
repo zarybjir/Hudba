@@ -160,7 +160,7 @@ export function hrajPisen(p, { clenove = [], bpm = p.bpm, nastroj = null, melodi
   if (nastroj && bas) p.akordy.forEach(a => ud.push([a.t, () => ton(nastroj, 48 + akordTridy(a.a)[0], z + a.t * doba, a.d * doba, 0.6, !hlidat)]));
   if (nastroj && doprovod) p.akordy.forEach(a => { for (let t = 0; t < a.d - 1e-6; t += p.takt[1] === 8 ? 1.5 : 1) ud.push([a.t + t, () => akord(nastroj, a.a, z + (a.t + t) * doba, doba * 0.95, { sila: 0.42, hrac: !hlidat })]); });
   // Akordy přesně tak, jak je ukazují papírky na dráze.
-  if (nastroj && akordy) for (const s of akordy) ud.push([s.t, () => akord(nastroj, s.akord, z + s.t * doba, Math.max(doba, s.d * doba) * 0.95, { sila: 0.42, hrac: !hlidat })]);
+  if (nastroj && akordy) for (const s of akordy) ud.push([s.t, () => akord(nastroj, s.akord, z + s.t * doba, Math.max(doba, s.d * doba) * 0.95, { sila: 0.42, hrac: !hlidat, nahoru: !!s.nahoru })]);
   for (const c of clenove) for (const [t, m, d, s] of part(c, p)) ud.push([t, m === null ? () => bici(c, z + t * doba, s) : () => hlas(c, m, z + t * doba, d * doba, s, PAN[c])]);
   ud.sort((a, b) => a[0] - b[0]);
   if (hlidat && (clenove.length || nastroj)) hlidej(z + p.delka * doba + 0.3);

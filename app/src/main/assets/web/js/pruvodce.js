@@ -23,13 +23,19 @@ export async function bublina(kotva, text, smer = 'vlevo', vzdy = false) {
   await rekni(t); const zbyva = 1200 + t.length * 55 - (performance.now() - t0); await cekej(Math.max(500, zbyva));
   if (me !== poradi) return; b.classList.add('pryc'); await cekej(250); b.remove();
 }
+/** Pás se strakou pod obsahem: obrazovka se o něj zmenší, takže nic nezakryje. Klepnutím nebo po domluvení zmizí. */
+export async function pas(text, kam = $('#app > .obr')) {
+  if (!mluvi() || !kam) return; $('.pasStraky', kam)?.remove(); const t = obmena(text), e = h(`<button class="pasStraky" aria-label="Zavřít radu">${loutka('straka')}<p role="status">${vazba(t)}</p></button>`), me = ++poradi; kam.append(e);
+  let pryc = false; const zavri = () => { if (pryc) return; pryc = true; e.remove(); }; e.onclick = () => { mlc(); zavri(); };
+  const t0 = performance.now(); await cekej(250); if (pryc || me !== poradi) return zavri(); await rekni(t); await cekej(Math.max(900, 2200 + t.length * 60 - (performance.now() - t0))); zavri();
+}
 /** Straka vykoukne zdola na obrazovku, která ji sama nemá. Klepnutím odejde. */
 export async function vykoukni(text, { kam = $('#app > .obr'), smer = 'vpravo', zustan = false } = {}) {
   if (!mluvi() || !kam) return; $('.pruvodce', kam)?.remove(); const e = h(`<div class="pruvodce p-${smer}"><button aria-label="Zavřít radu">${loutka('straka')}</button></div>`); kam.append(e);
   const pryc = async () => { if (e.dataset.pryc) return; e.dataset.pryc = 1; e.classList.add('pryc'); await cekej(320); e.remove(); }; $('button', e).onclick = ev => { ev.stopPropagation(); mlc(); $('.bublina', e)?.remove(); pryc(); };
   await cekej(320); if (!e.isConnected || e.dataset.pryc) return; await bublina(e, text, smer); if (!zustan) pryc();
 }
-export const vykoukniPoprve = klic => { if (mluvi() && poprve(klic)) vykoukni(RECI[klic]); };
+export const vykoukniPoprve = klic => { if (mluvi() && poprve(klic)) pas(RECI[klic]); };
 
 /** Přivítání podle toho, kdy se hrálo naposled, kolik je hodin a co svítí. */
 export function uvitani(p = profil(), ted = new Date(), vseHotovo = false) {
