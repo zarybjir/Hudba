@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const W = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/web'); let ulozeno = null; globalThis.localStorage = { getItem: () => ulozeno, setItem(_, v) { ulozeno = v; } };
 const js = f => import(path.join(W, 'js', f));
-const tr = await js('trenink.js'), { OSNOVA, VSECHNY_LEKCE, POKYNY } = await js('obsah.js'), { OTAZKY, pro, zasoba } = await js('teorie.js'), { AKTIVITY } = await js('aktivity.js'), { UKE_AKORDY, KLAVIR_AKORDY, midi, naHmatnik } = await js('nauka.js'), { PISNE } = await js('pisne.js'), { otisk } = await js('hlas.js'), { ikona } = await js('ikony.js'), st = await js('stav.js');
+const tr = await js('trenink.js'), { OSNOVA, VSECHNY_LEKCE, POKYNY } = await js('obsah.js'), { OTAZKY, pro, zasoba } = await js('teorie.js'), { AKTIVITY } = await js('aktivity.js'), { UKE_AKORDY, KLAVIR_AKORDY, midi, mistoTonu, strunyVzoru, akordyNastroje, STRUNNE, NASTROJE } = await js('nauka.js'), { PISNE } = await js('pisne.js'), { otisk } = await js('hlas.js'), { ikona } = await js('ikony.js'), st = await js('stav.js');
 const nahoda = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }, hrac = (x = {}) => ({ hvezdy: {}, dny: {}, pisne: {}, techniky: {}, vetve: {}, repertoar: [], ...x }), D = i => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
 const T = Object.values(tr.VSECHNY_TECHNIKY), delka = v => v.split(' ').reduce((a, q) => a + Number(q.replace('R:', '')), 0);
 
@@ -14,12 +14,12 @@ test('techniku odemyká lekce ze stejné nebo dřívější větve', () => { for
 test('všechna vygenerovaná cvičení jdou zahrát', () => {
   for (const q of T) for (const c of q.cv) for (const vse of [false, true]) for (let s = 0; s < 40; s++) {
     const p = hrac(); for (const l of Object.values(VSECHNY_LEKCE)) if (l.id <= q.po || vse && l.id[0] === q.id[0]) p.hvezdy[l.id] = 1; if (s % 3) p.techniky[q.id] = { ok: q.cv.slice(0, s % 3).map(x => x.id) };
-    const l = tr.sestav(p, q, c, { r: nahoda(s * 7919 + 13) }), kde = `${l.id} ${s}`, uke = q.nastroj === 'uke'; assert.ok(AKTIVITY[l.typ], kde); assert.deepEqual(JSON.parse(JSON.stringify(l)), Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined)), kde);
-    const tony = (l.tony || []).flat(); for (const t of tony) { const m = midi(t); assert.ok(m >= 48 && m <= 84, `${kde}: ${t}`); if (uke) { const h = naHmatnik(m, l.volnaG); assert.ok(h && h.prazec <= 7, `${kde}: ${t}`); } }
+    const l = tr.sestav(p, q, c, { r: nahoda(s * 7919 + 13) }), kde = `${l.id} ${s}`, n0 = q.nastroj, uke = n0 !== 'klavir', S = STRUNNE[n0]; assert.ok(AKTIVITY[l.typ], kde); assert.deepEqual(JSON.parse(JSON.stringify(l)), Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined)), kde);
+    const tony = (l.tony || []).flat(); for (const t of tony) { const m = midi(t); assert.ok(m >= (n0 === 'kytara' ? 40 : 48) && m <= 84, `${kde}: ${t}`); if (uke) { const h = mistoTonu(n0, m, l.volnaG); assert.ok(h && h.prazec <= 7, `${kde}: ${t}`); } }
     if (l.typ === 'ozvena') for (const k of l.tony) assert.ok(k.length >= 2 && k.length <= 8, `${kde}: ${k}`);
-    for (const a of l.akordy || []) assert.ok((uke ? UKE_AKORDY : KLAVIR_AKORDY)[a], `${kde}: ${a}`); if (l.typ === 'akord') { assert.ok(l.akordy.length >= 2 || !l.vymeny, kde); if (l.vymeny) l.akordy.forEach((a, i) => assert.notEqual(a, l.akordy[(i + 1) % l.akordy.length], `${kde}: ${l.akordy}`)); }
+    for (const a of l.akordy || []) assert.ok(akordyNastroje(n0)[a], `${kde}: ${a}`); if (l.typ === 'akord') { assert.ok(l.akordy.length >= 2 || !l.vymeny, kde); if (l.vymeny) l.akordy.forEach((a, i) => assert.notEqual(a, l.akordy[(i + 1) % l.akordy.length], `${kde}: ${l.akordy}`)); }
     if (l.typ === 'rytmus') { assert.equal(l.vzory.length, 4); for (const v of l.vzory) { assert.ok([3, 4].includes(delka(v)), `${kde}: ${v}`); assert.ok(v.split(' ').some(x => !x.startsWith('R')), kde); } if (l.akordy) assert.equal(l.akordy.length, 4); }
-    if (l.typ === 'brnkani') for (const { a, v } of l.kola) { const n = uke ? 4 : KLAVIR_AKORDY[a].tony.length; assert.ok(a ? (uke ? UKE_AKORDY : KLAVIR_AKORDY)[a] : uke, kde); assert.ok(v.length >= 3 && v.length <= 8 && v.every(x => x < n), kde); }
+    if (l.typ === 'brnkani') for (const { a, v } of l.kola) { const n = uke ? S.struny.length : KLAVIR_AKORDY[a].tony.length; assert.ok(a ? akordyNastroje(n0)[a] : uke, kde); assert.ok(v.length >= 3 && v.length <= 8 && (n0 === 'kytara' ? strunyVzoru(n0, a, v) : v).every(x => x >= 0 && x < n), kde); }
     if (l.typ === 'dynamika') assert.match(l.sily, /^[pf]{6,8}$/); if (l.typ === 'sluch' && l.druh === 'ton') assert.equal(l.tony.length, 5);
   }
 });
@@ -32,7 +32,7 @@ test('otázky mají právě jednu správnou odpověď, obrázek a namluvené zn�
     for (const n of Object.keys(q.od)) for (let i = q.od[n]; i < 6; i++) for (let k = 0; k < 40; k++) { const o = q.gen({ n, i, r: nahoda(k * 101 + i) }), t = o.volby.map(v => String(v.t)); assert.equal(o.volby.filter(v => v.ok).length, 1, `${q.id}: ${t}`); assert.equal(new Set(t).size, t.length, `${q.id}: ${t}`); assert.ok(t.length >= 2 && t.length <= 5, q.id); assert.doesNotMatch(o.obr, /undefined|NaN/, q.id); }
   }
 });
-test('teorie je v každé větvi pestrá a otázky se hned neopakují', () => { for (const n of ['uke', 'klavir']) for (let i = 0; i < 6; i++) { assert.ok(pro(n, i).length >= 3, `${n} ${i}: ${pro(n, i).map(q => q.id)}`); const d = zasoba(n, i, true, nahoda(i + 1)), v = Array.from({ length: 6 }, d); assert.equal(new Set(v.map(o => o.id + o.obr)).size, 6, `${n} ${i}`); for (let k = 1; k < 6; k++) assert.notEqual(v[k].id, v[k - 1].id); } });
+test('teorie je v každé větvi pestrá a otázky se hned neopakují', () => { for (const n of NASTROJE) for (let i = 0; i < 6; i++) { assert.ok(pro(n, i).length >= 3, `${n} ${i}: ${pro(n, i).map(q => q.id)}`); const d = zasoba(n, i, true, nahoda(i + 1)), v = Array.from({ length: 6 }, d); assert.equal(new Set(v.map(o => o.id + o.obr)).size, 6, `${n} ${i}`); for (let k = 1; k < 6; k++) assert.notEqual(v[k].id, v[k - 1].id); } });
 
 test('základů je víc po delší pauze', () => {
   const p = hrac({ vetve: { u1: D(0), u2: D(0) }, dny: { [D(0)]: { lekce: 1 } } }); for (const l of Object.values(VSECHNY_LEKCE)) if (l.id < 'u3-6' && l.id[0] === 'u') p.hvezdy[l.id] = 2;
@@ -49,7 +49,7 @@ test('trénink zůstává v nejnovější větvi, dokud není zvládnutá celá'
 });
 test('stejné cvičení se nepočítá dvakrát', () => { const p = hrac(); for (let i = 0; i < 5; i++) tr.zapis(p, { tech: 'u1-tep', cv: 'pomlky' }, 3, D(i)); assert.equal(tr.uroven(p, 'u1-tep'), 1); });
 test('celou cestu jde projít, plány se neopakují a písničky odpovídají tomu, co hráč umí', () => {
-  for (const n of ['uke', 'klavir']) for (const deti of [true, false]) {
+  for (const n of NASTROJE) for (const deti of [true, false]) {
     const p = hrac(), r = nahoda(n.length + deti); let d = 0, predtim = [], opak = 0, cvic = 0; const vet = [];
     for (; d < 400 && !tr.vseZvladnuto(p, n); d++) {
       const pl = tr.naplanuj(p, n, D(d), { r, deti }), ted = pl.kroky.filter(k => k.tech && k.cast === 'technika').map(k => k.l.id); assert.ok(pl.kroky.length >= 3 && pl.kroky.length <= 11, `${n} den ${d}: ${pl.kroky.length}`); assert.ok(tr.minut(pl.kroky) <= 18, `${tr.minut(pl.kroky)} min`);

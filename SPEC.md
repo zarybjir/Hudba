@@ -1,7 +1,7 @@
 # Papírová kapela
 
 ## Účel
-Aplikace učí hrát na ukulele a na klavír formou hry. Je pro děti od 6 let i pro dospělé začátečníky, kteří mají skutečný nástroj. Učí držení nástroje, techniku, rytmus, noty, akordy, sluch a písničky.
+Aplikace učí hrát na ukulele, na kytaru a na klavír formou hry. Je pro děti od 6 let i pro dospělé začátečníky, kteří mají skutečný nástroj. Učí držení nástroje, techniku, rytmus, noty, akordy, sluch a písničky.
 
 Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí kousek krajiny do barev a koncert na konci kapitoly přivede do kapely dalšího hudebníka.
 
@@ -17,21 +17,21 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Žádné účty, reklamy ani měření.
 
 ## První verze
-- Dva světy (ukulele, klavír), v každém 6 kapitol po 7 lekcích, celkem 84 lekcí. Každá kapitola končí koncertem.
+- Tři světy (ukulele, kytara, klavír), v každém 6 kapitol po 7 lekcích, celkem 126 lekcí. Každá kapitola končí koncertem.
 - Druhy lekcí: názorné karty, ladění, ozvěna, rytmus, sluch, hledání tónů, čtení not, akordy a jejich výměny, dynamika, prstoklad, vázaná a krátká hra, písničky.
 - 40 skladeb: lidové a volné písně a vlastní cvičení, podle nástroje melodie, akordy nebo obě ruce.
 - Hra poslouchá skutečný nástroj mikrofonem. Bez mikrofonu se hraje na nástroj na obrazovce.
 - Písnička běží pomalu (hra čeká na každý tón, nejvýš 2 hvězdy), v tempu (až 3 hvězdy), nebo jako ukázka. V režimu Hrát spolu zní po odpočtu nahlas ve zvoleném tempu a hráč hraje s ní, bez hvězd (mikrofon by slyšel i hru).
 - Po písničce rozbor: pruh taktů ukáže, co drhlo, a hra řekne, zda tóny chodí dřív nebo později než tikání. Těžké místo jde opakovat samostatně, nejdřív pomalu a po čistém zahrání rychleji.
-- Doprovod na ukulele ve třech rytmech, delší podoba písničky (předehra, dvě sloky, závěr) a nápověda, která s hvězdami ubývá.
-- U akordů na ukulele hra řekne, která struna mlčí. Tóny a výměny, které opakovaně drhnou, se objeví v tréninku a na obrazovce Pokrok.
+- Doprovod na ukulele a kytaře ve třech rytmech, delší podoba písničky (předehra, dvě sloky, závěr) a nápověda, která s hvězdami ubývá.
+- U akordů na ukulele a kytaře hra řekne, která struna mlčí. Tóny a výměny, které opakovaně drhnou, se objeví v tréninku a na obrazovce Pokrok.
 - Zpěvník značí, na co už stačí naučené tóny a akordy.
 - Režim Dítě (mluvené pokyny, kratší a pomalejší úkoly) a Dospělý (podrobný výklad, noty, lekce uvnitř kapitoly v libovolném pořadí).
 - Trénink: denní rutina podle toho, kdy vybraný hráč naposledy hrál. Základy z dřívějších větví, techniky nejnovější větve, teorie, nová lekce a písnička ze známých tónů a akordů. Každá větev (kapitola) má 5 až 6 technik, každá technika 4 až 5 druhů cvičení s obměnou.
 - Další kapitola se otevře až po zvládnutí celé větve: všech 7 lekcí a každá technika třikrát v různých cvičeních aspoň na dvě hvězdy.
 - Za první celý trénink dne je odměna: dětem bonbon, v dospělém režimu pivo.
-- Motivace: hvězdy, rozkvétající větve, odměny za trénink, vybarvování krajiny, 12 hudebníků, lampiony týdne, odznaky, osobní rekordy, minuty hraní.
-- Dílna: ladička ukulele, metronom, hmaty akordů, volné hraní. Zpěvník, Kapela s možností ztišit hudebníky, Pokrok, Nastavení.
+- Motivace: hvězdy, rozkvétající větve, odměny za trénink, vybarvování krajiny, 18 hudebníků, lampiony týdne, odznaky, osobní rekordy, minuty hraní.
+- Dílna: ladička ukulele a kytary, metronom, hmaty akordů, volné hraní. Zpěvník, Kapela s možností ztišit hudebníky, Pokrok, Nastavení.
 - Víc hráčů na jednom zařízení. Jméno, postavička, režim i nástroj jdou kdykoli změnit, postup zůstane.
 - Vlastní písničky: ruční zápis tónů, akordů a slov, návrh not z hrajícího videa nebo zpěvu přes mikrofon, z nahrávky nebo videa v zařízení, import PDF s tištěnými notami, MusicXML, MXL, MIDI, ABC a MuseScore. Ve zpěvníku se hrají jako ostatní.
 - Automatické aktualizace z vydání na GitHubu.
@@ -40,10 +40,10 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - iPhone, vlastní server, účty, sdílení výsledků.
 - Stahování videí nebo zvuku z YouTube a jiných služeb, čtení not z fotografií, rukopisu a tabulatury.
 - Připojení nástroje přes MIDI, režim pro leváky.
-- Ukulele s jiným laděním než G C E A.
+- Ukulele s jiným laděním než G C E A a kytara s jiným laděním než E A D G H E.
 
 ## Hotovo znamená
-- [x] Všech 84 lekcí jde dohrát dotykem a skončí hvězdami (`node test/lekce.mjs`).
+- [x] Všech 126 lekcí jde dohrát dotykem a skončí hvězdami (`node test/lekce.mjs`).
 - [x] Hra pozná melodii, akordy i obě ruce z nahrávky v mikrofonu a v tichu nic nehlásí (`node test/mikrofon.mjs`).
 - [x] Ladička rozliší nízko, správně a vysoko, tóny aplikace ladí na 3 centy (`test/mikrofon.mjs`, `test/obsah.test.mjs`).
 - [x] Písně sedí do taktů, jdou zahrát na daný nástroj a všechny pokyny jsou namluvené (`test/obsah.test.mjs`).
@@ -72,7 +72,10 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 29. 12. 2026: Procvičovaný úsek má aspoň 8 dob, 6 tónů a 3 různé tóny (2 akordy). Opakuje se nejvýš šestkrát, tlačítko Dost ho ukončí hned.
 - 29. 12. 2026: Prsty na klavír jsou zapnuté, dokud je hráč nevypne, volba se pamatuje. Čísla dopočítá výpočet pro všechny písničky včetně vlastních. Ukulele prst levé ruky ukazuje na hmatníku vždy.
 - 29. 12. 2026: Zpět při hraní vrací do nabídky písničky, teprve z ní do zpěvníku nebo na mapu.
-- 29. 12. 2026: Dráček, pejsek a kočička jsou postavičky pro hráče. Kapela má dál 12 hudebníků, protože každý patří k jedné kapitole.
+- 29. 12. 2026: Kytara je třetí samostatný nástroj se šesti kapitolami. Melodie začínají na prázdných strunách v první poloze, první akordy jsou E moll a A moll, protože stačí dva a tři prsty bez barré. F je až v šesté kapitole ve zkrácené podobě na čtyřech strunách.
+- 29. 12. 2026: Doprovod na kytaru se sám přeloží do tóniny s nejsnazšími hmaty. Noty jsou psané o oktávu výš, než kytara zní, jak je u kytary zvykem.
+- 29. 12. 2026: Dráček, pejsek a kočička přešli z postaviček hráče do kapely ke kytarovým kapitolám, přibyli zajíc, myška a vlk. Kapela má 18 hudebníků, každý patří k jedné kapitole a všichni jdou zvolit i jako postavička hráče.
+- 29. 12. 2026: Hluboké struny kytary mají v malém mikrofonu slabý základní tón. Poslech je proto pozná i podle vyšších složek a pracuje s delším úsekem zvuku.
 - 27. 12. 2026: Papírové divadlo jako jednotící motiv. Malé dítě vidí smysl postupu bez čtení, dospělý ho nevnímá jako dětinský.
 - 27. 12. 2026: Hodnotí se skutečný nástroj přes mikrofon, protože cílem je naučit se hrát, ne mačkat displej.
 - 27. 12. 2026: Ukulele má ladění G C E A s vysokým G. Tóny se jmenují česky (H, B), mezinárodní názvy jsou v nastavení.

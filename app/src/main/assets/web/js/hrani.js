@@ -1,6 +1,6 @@
 // Hraní písně: papírky plují k nástroji. Buď hra čeká na každý tón, nebo běží v tempu.
 import { h, $, bus, mezi } from './util.js';
-import { barva, tmava, JMENA_STRUN, nazev, nazevAkordu, naHmatnik, akordTridy, KLAVIR_AKORDY, UKE_AKORDY, trida, prstUke, zaklad } from './nauka.js';
+import { barva, tmava, nazev, nazevAkordu, akordTridy, KLAVIR_AKORDY, STRUNNE, jeStrunny, mistoTonu, trida, zaklad } from './nauka.js';
 import { pisen as dejPisen, delsi, maDelsi, zakladniTakt } from './pisne.js';
 import { takty, tezke, tendence, vyrez, znamka, usek, cisty, TEMPA, NEJVYS, RYTMY, rytmy, vzorRytmu, udery } from './rozbor.js';
 import { doplnPrsty } from './prstoklad.js';
@@ -20,7 +20,7 @@ import { ikona } from './ikony.js';
 
 /** Převede píseň na skupiny současných tónů podle úpravy. */
 export function skupiny(p, nastroj, uprava, deti, rytmus = 'dolu') {
-  if (uprava === 'doprovod' && nastroj === 'uke' && vzorRytmu(rytmus, p)) return udery(p, rytmus).map(u => ({ ...u, tony: [] }));
+  if (uprava === 'doprovod' && jeStrunny(nastroj) && vzorRytmu(rytmus, p)) return udery(p, rytmus).map(u => ({ ...u, tony: [] }));
   if (uprava === 'doprovod') {
     const krok = p.takt[1] === 8 ? 1.5 : deti ? (p.vTaktu === 3 ? 3 : 2) : 1, g = [];
     p.akordy.forEach(a => { for (let t = 0; t < a.d - 1e-6; t += krok) g.push({ t: a.t + t, d: Math.min(krok, a.d - t), akord: a.a, tony: nastroj === 'klavir' ? KLAVIR_AKORDY[a.a].tony : [], prsty: nastroj === 'klavir' ? KLAVIR_AKORDY[a.a].prsty : [] }); });
@@ -37,14 +37,14 @@ let zrno = null; if (globalThis.Image) { const i = new Image(); i.onload = () =>
 export class Hrani {
   /** Vrací slib s {hvezdy, presnost, rezim} nebo null při odchodu. */
   constructor(kam, { pisen, nastroj, uprava = 'melodie', koncert = false, scena = 'jeviste', nadpis, rytmus }) {
-    this.zakladP = dejPisen(pisen, nastroj); this.nastroj = nastroj; this.uprava = uprava; this.koncert = koncert; this.scena = scena; this.deti = dite();
+    this.zakladP = dejPisen(pisen, nastroj, uprava); this.nastroj = nastroj; this.strunny = STRUNNE[nastroj] || null; this.uprava = uprava; this.koncert = koncert; this.scena = scena; this.deti = dite();
     this.klic = `${nastroj}:${pisen}:${uprava}`; const v = profil()?.vyber || {}; this.umiRytmy = this.dostupneRytmy(rytmus); this.rytmus = [v['y:' + this.klic], rytmus].find(x => this.umiRytmy.includes(x)) || 'dolu'; this.dlouha = false;
     this.hvezd = Math.max(profil()?.pisne[this.klic]?.h || 0, ...Object.values(VSECHNY_LEKCE).filter(l => l.pisen === pisen && l.nastroj === nastroj && (l.uprava || 'melodie') === uprava).map(l => profil()?.hvezdy[l.id] || 0));
     this.napoveda = v['n:' + this.klic] ?? (this.hvezd >= 3 && !this.deti && uprava !== 'doprovod' ? 2 : this.hvezd >= (this.deti ? 3 : 2) ? 1 : 0); // čím líp písnička jde, tím méně nápovědy
     this.prsty = nastroj === 'klavir' && v.prsty !== 0; this.rezim = 'ceka'; this.tempo = this.deti ? 0.7 : 0.8; this.ukazNoty = !this.deti || this.napoveda > 1; this.priprav();
-    this.el = h(`<section class="obr hrani ${nastroj} ${uprava}">
+    this.el = h(`<section class="obr hrani ${nastroj} ${this.strunny ? 'strun' : ''} ${uprava}">
       <canvas class="svet"></canvas><div class="zatmeni"></div>
-      <header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${nadpis || this.p.nazev}</h1>${nastroj === 'uke' ? stitekCo(...(uprava === 'doprovod' ? ['vse', 'Všechny struny najednou'] : ['jedna', 'Po jedné struně']), true) : ''}<div class="divak">${loutka('straka')}</div><span class="mikst" title="Mikrofon"></span>${nastroj === 'klavir' ? `<button class="kulate maly prstyB" aria-label="Prsty">${ikona('ruka')}</button>` : ''}<button class="kulate maly odzacatku" aria-label="Od začátku">${ikona('znovu')}</button><button class="kulate maly noty" aria-label="Noty">${ikona('noty')}</button><button class="kulate maly pauza" aria-label="Pauza">${ikona('pauza')}</button></header>
+      <header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${nadpis || this.p.nazev}</h1>${this.strunny ? stitekCo(...(uprava === 'doprovod' ? ['vse', nastroj === 'uke' ? 'Všechny struny najednou' : 'Celý akord najednou'] : ['jedna', 'Po jedné struně']), nastroj) : ''}<div class="divak">${loutka('straka')}</div><span class="mikst" title="Mikrofon"></span>${nastroj === 'klavir' ? `<button class="kulate maly prstyB" aria-label="Prsty">${ikona('ruka')}</button>` : ''}<button class="kulate maly odzacatku" aria-label="Od začátku">${ikona('znovu')}</button><button class="kulate maly noty" aria-label="Noty">${ikona('noty')}</button><button class="kulate maly pauza" aria-label="Pauza">${ikona('pauza')}</button></header>
       <div class="osnovy"></div><div class="slova"></div>
       <div class="hriste"><div class="levak"></div><div class="draha"><div class="ruceH" aria-hidden="true"></div><canvas></canvas><div class="usekS" hidden></div><div class="hlaska"></div></div></div>
       <div class="dole-nastroj"></div>
@@ -64,20 +64,20 @@ export class Hrani {
     this.panelStart();
   }
   /** Rytmy, které už hráč zná z lekcí. Rytmus z lekce je k dispozici vždy. */
-  dostupneRytmy(zLekce) { if (this.uprava !== 'doprovod' || this.nastroj !== 'uke') return ['dolu']; const p = profil(), zna = { houpave: 'u3-4', ostrov: 'u5-1' }; return rytmy(this.zakladP).filter(x => x === 'dolu' || x === zLekce || stav().volno || p?.hvezdy[zna[x]]); }
+  dostupneRytmy(zLekce) { if (this.uprava !== 'doprovod' || !this.strunny) return ['dolu']; const p = profil(), zna = this.nastroj === 'uke' ? { houpave: 'u3-4', ostrov: 'u5-1' } : { houpave: 'g3-4', ostrov: 'g5-1' }; return rytmy(this.zakladP).filter(x => x === 'dolu' || x === zLekce || stav().volno || p?.hvezdy[zna[x]]); }
   /** Sestaví skladbu podle zvolené délky a rytmu. */
   priprav() { this.usek = null; this.p = this.dlouha ? delsi(this.zakladP) : this.zakladP; this.g = skupiny(this.p, this.nastroj, this.uprava, this.deti, this.rytmus); if (this.el) this.stitekUseku(); }
   postavNastroj() {
     if (this.nastroj === 'klavir') {
       const m = this.g.flatMap(s => s.tony); this.n = vytvorNastroj('klavir', $('.dole-nastroj', this.el), { od: Math.min(...m), po: Math.max(...m), min: this.deti ? 8 : 10 });
     } else {
-      const v = this.g.flatMap(s => s.tony).map(m => naHmatnik(m, this.p.otevrena)?.prazec || 0), max = Math.max(...v, 0);
+      const v = this.g.flatMap(s => s.tony).map(m => mistoTonu(this.nastroj, m, this.p.otevrena)?.prazec || 0), max = Math.max(...v, 0);
       if (this.uprava === 'doprovod') { this.el.classList.add('sakordy'); this.n = null; this.akt = this.g[0].akord; }
-      else { const sAk = !!this.p.struny; if (sAk) this.el.classList.add('vybrnk'); this.n = vytvorNastroj('uke', $('.levak', this.el), { prazcu: Math.max(4, max), volnaG: this.p.otevrena }); }
+      else { const sAk = !!this.p.struny; if (sAk) this.el.classList.add('vybrnk'); this.n = vytvorNastroj(this.nastroj, $('.levak', this.el), { prazcu: Math.max(4, max), volnaG: this.p.otevrena }); }
       if (this.uprava === 'doprovod') plochaBrnkani($('.draha', this.el), nah => this.brnkni(nah));
     }
   }
-  brnkni(nahoru) { const a = this.g[this.i]?.akord; if (!a || !(this.hraje || (this.ukaz && this.rezim === 'spolu'))) return; akord('uke', a, cas(), 1.3, { nahoru, hrac: true }); poDotyku(); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk', uder: cas() }); }
+  brnkni(nahoru) { const a = this.g[this.i]?.akord; if (!a || !(this.hraje || (this.ukaz && this.rezim === 'spolu'))) return; akord(this.nastroj, a, cas(), 1.3, { nahoru, hrac: true }); poDotyku(); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk', uder: cas() }); }
   async nactiSvet() { const [a, b] = await Promise.all([obrazSceny(this.scena, false), obrazSceny(this.scena, true)]); this.obr = [a, b]; this._sv = -1; }
   rozmer() {
     const d = $('.draha', this.el), r = d.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1); this.w = r.width; this.v = r.height; this.c.width = r.width * q; this.c.height = r.height * q; this.x.setTransform(q, 0, 0, q, 0, 0); this._sv = -1;
@@ -178,7 +178,7 @@ export class Hrani {
     const pokus = this.pokus; setTimeout(() => { if (this.usek === u && this.pokus === pokus && this.bezi && !$('.vrstva', this.el).classList.contains('je')) this.dalsiPruchod(); }, 1300);
   }
   /** Akord zazněl, ale nesedí: napoví, která struna mlčí. Jen když hra čeká, v tempu by to rušilo. */
-  naHmat(e) { if (!this.hraje || this.rezim !== 'ceka' || e.uznan || this.g[this.i]?.akord !== e.a) return; this.g[this.i].om++; this.odkryj(); this.hlaska(e.jiny ? 'Zní jiný akord' : `Struna ${JMENA_STRUN[e.nezni]} mlčí`, 'seda'); }
+  naHmat(e) { if (!this.hraje || this.rezim !== 'ceka' || e.uznan || this.g[this.i]?.akord !== e.a) return; this.g[this.i].om++; this.odkryj(); this.hlaska(e.jiny ? 'Zní jiný akord' : `Struna ${this.strunny.jmena[e.nezni]} mlčí`, 'seda'); }
   /** Zapamatuje si, které tóny a výměny akordů drhly. */
   zapisMista() {
     const o = {}; this.g.forEach((s, i) => { const x = this.rezim === 'ceka' ? (s.om || s.cek > (this.deti ? 6 : 4) ? 1 : 0) : s.ok === true ? 0 : 1, pr = this.g[i - 1]?.akord, k = s.akord ? (pr && pr !== s.akord ? `a:${pr}>${s.akord}` : null) : s.tony.length === 1 ? 't:' + s.tony[0] : null; if (k) (o[k] ||= []).push(x); });
@@ -225,17 +225,17 @@ export class Hrani {
   ukazCil(odkryt = false) {
     const s = this.g[this.i]; mik.cekane = null; this.ukazPrsty(s); if (!odkryt) this.odkryto = !this.napoveda || !!this.ukaz;
     if (!s) { this.n?.ukaz([]); return; }
-    if (s.akord && this.nastroj === 'uke') { this.akt = s.akord; const dal = this.g.slice(this.i).find(x => x.akord !== s.akord)?.akord; const kl = s.akord + '>' + (dal || '') + this.odkryto; if (this._dia !== kl) { this._dia = kl; $('.levak', this.el).innerHTML = `<div class="akordkarta" style="--b:${barva(60 + akordTridy(s.akord)[0])}"><b>${nazevAkordu(s.akord)}</b>${this.odkryto ? diagram(s.akord) : '<span class="schovano">?</span>'}</div>${dal ? `<div class="dalsi"><small>potom</small><b>${nazevAkordu(dal)}</b></div>` : ''}`; } }
+    if (s.akord && this.strunny) { this.akt = s.akord; const dal = this.g.slice(this.i).find(x => x.akord !== s.akord)?.akord; const kl = s.akord + '>' + (dal || '') + this.odkryto; if (this._dia !== kl) { this._dia = kl; $('.levak', this.el).innerHTML = `<div class="akordkarta" style="--b:${barva(60 + akordTridy(s.akord)[0])}"><b>${nazevAkordu(s.akord)}</b>${this.odkryto ? diagram(s.akord, this.nastroj) : '<span class="schovano">?</span>'}</div>${dal ? `<div class="dalsi"><small>potom</small><b>${nazevAkordu(dal)}</b></div>` : ''}`; } }
     else if (!this.odkryto) this.n?.ukaz([]);
     else this.n?.ukaz(s.tony.map((m, j) => ({ m, ...(this.prsty && s.prsty?.[j] ? { prst: s.prsty[j], bp: BARVY_PRSTU[s.prsty[j]] } : {}), ...(s.struna !== undefined ? { struna: s.struna } : {}) })));
     const ost = [...new Set(this.p.akordy.map(a => a.a).concat(['C', 'Am', 'F', 'G7', 'G', 'Dm', 'Em']))];
-    mik.cekane = s.akord ? { akord: s.akord, ostatni: ost, uke: this.nastroj === 'uke' } : { tony: s.tony };
+    mik.cekane = s.akord ? { akord: s.akord, ostatni: ost, strun: this.strunny ? this.nastroj : null } : { tony: s.tony };
   }
   naTon(e) {
     if (e.zdroj === 'mik') this.slysel = true;
     if (!this.hraje) return; const t = cas(), s = this.g[this.i];
     if (e.zdroj === 'dotyk' && this.uprava !== 'doprovod') this.n?.stisk(e.m, true);
-    if (s?.akord && this.nastroj === 'uke') return;
+    if (s?.akord && this.strunny) return;
     if (this.rezim === 'ceka') {
       if (!s) return;
       const m = s.tony.find(x => x === e.m) ?? (this.deti && e.zdroj === 'mik' ? s.tony.find(x => trida(x) === trida(e.m)) : undefined);
@@ -271,7 +271,7 @@ export class Hrani {
   }
   /** Když se dlouho nic neděje, straka poradí. Každou radu jednou za písničku. */
   porad() {
-    const nic = mik.zapnuty && !this.slysel, k = nic ? 'neslysim' : this.g[this.i]?.akord && this.nastroj === 'uke' ? 'kdeAkord' : this.nastroj === 'uke' ? 'kdeUke' : 'kdeKlavir'; this.deni = cas() + 6; this.radila ||= new Set();
+    const nic = mik.zapnuty && !this.slysel, k = nic ? 'neslysim' : this.g[this.i]?.akord && this.strunny ? 'kdeAkord' : { uke: 'kdeUke', kytara: 'kdeUke', klavir: 'kdeKlavir' }[this.nastroj]; this.deni = cas() + 6; this.radila ||= new Set();
     if (!mluvi() || this.radila.has(k)) return; this.radila.add(k); bublina($('.divak', this.el), RECI[k], 'pod');
   }
   omyl(m) { this.deni = cas(); this.chyb++; if (this.g[this.i]) this.g[this.i].om++; this.odkryj(); this.serie = 0; $('.divak .loutka', this.el).classList.remove('hraje'); this.n?.stisk(m, false); this.hlaska(`Zaznělo ${nazev(m)}`, 'seda'); }
@@ -279,7 +279,7 @@ export class Hrani {
   misto(s, j = 0) { // Střed místa dopadu ve hřišti.
     if (this.nastroj === 'klavir') { const k = this.n.kde(s.tony[j], this.c); return { x: k.x + k.w / 2, y: this.v - 6 }; }
     if (s.akord) return { x: this.hrana, y: this.v / 2 };
-    const q = s.struna !== undefined ? s.struna : naHmatnik(s.tony[j], this.p.otevrena).struna; return { x: this.hrana, y: this.n.kdeStruna(q, this.c).y };
+    const q = s.struna !== undefined ? s.struna : mistoTonu(this.nastroj, s.tony[j], this.p.otevrena).struna; return { x: this.hrana, y: this.n.kdeStruna(q, this.c).y };
   }
   konfety(s) { const n = 14; (s.tony.length ? s.tony : [60 + akordTridy(s.akord)[0]]).forEach((m, j) => { const q = this.misto(s, s.tony.length ? j : 0); for (let i = 0; i < n; i++) this.papirky.push({ x: q.x, y: q.y, vx: (Math.random() - 0.5) * 320, vy: -120 - Math.random() * 260, r: Math.random() * 6, vr: (Math.random() - 0.5) * 14, z: 1, b: i % 3 ? barva(m) : '#FBFBF7', s: 5 + Math.random() * 8 }); }); }
 
@@ -333,14 +333,15 @@ export class Hrani {
     const c = this.x, k = this.nastroj === 'klavir'; c.clearRect(0, 0, this.w, this.v);
     const T = this.p.vTaktu, y0 = Math.ceil(this.poz / T);
     c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; for (let b = y0; b * T < this.poz + 9; b++) { const q = (b * T - this.poz) * this.pxd; c.beginPath(); if (k) { c.moveTo(0, this.v - q); c.lineTo(this.w, this.v - q); } else { c.moveTo(this.hrana + q, 6); c.lineTo(this.hrana + q, this.v - 6); } c.stroke(); }
-    if (this.uprava === 'doprovod' && this.nastroj === 'uke') for (let s = 0; s < 4; s++) { const y = this.v * (0.2 + s * 0.2); c.strokeStyle = 'rgba(251,241,218,.4)'; c.lineWidth = [2, 3.4, 2.8, 2][s]; c.beginPath(); c.moveTo(0, y); c.lineTo(this.w, y); c.stroke(); c.fillStyle = 'rgba(251,241,218,.85)'; c.font = '15px Bagel'; c.textAlign = 'center'; c.fillText('GCEA'[s], 13, y - 9); }
-    if (!k) { if (this.n) for (let s = 0; s < 4; s++) { const q = this.n.kdeStruna(s, this.c); c.strokeStyle = 'rgba(251,241,218,.6)'; c.lineWidth = [2, 3.4, 2.8, 2][s]; c.beginPath(); c.moveTo(0, q.y); c.lineTo(this.w, q.y); c.stroke(); } c.fillStyle = 'rgba(249,213,107,.9)'; c.beginPath(); c.roundRect(this.hrana - 3, 4, 6, this.v - 8, 3); c.fill(); }
+    const N = this.strunny?.struny.length;
+    if (this.uprava === 'doprovod' && this.strunny) for (let s = 0; s < N; s++) { const y = this.v * (N > 4 ? 0.17 + s * 0.135 : 0.2 + s * 0.2); c.strokeStyle = 'rgba(251,241,218,.4)'; c.lineWidth = this.strunny.sily[s]; c.beginPath(); c.moveTo(0, y); c.lineTo(this.w, y); c.stroke(); c.fillStyle = 'rgba(251,241,218,.85)'; c.font = '15px Bagel'; c.textAlign = 'center'; c.fillText(this.strunny.jmena[s], 13, y - (N > 4 ? 7 : 9)); }
+    if (!k) { if (this.n) for (let s = 0; s < N; s++) { const q = this.n.kdeStruna(s, this.c); c.strokeStyle = 'rgba(251,241,218,.6)'; c.lineWidth = this.strunny.sily[s]; c.beginPath(); c.moveTo(0, q.y); c.lineTo(this.w, q.y); c.stroke(); } c.fillStyle = 'rgba(249,213,107,.9)'; c.beginPath(); c.roundRect(this.hrana - 3, 4, 6, this.v - 8, 3); c.fill(); }
     for (let i = 0; i < this.g.length; i++) {
       const s = this.g[i], q = (s.t - this.poz) * this.pxd; if (s.ok === true || q > (k ? this.v : this.w) + 40 || q + s.d * this.pxd < -60) continue; const ted = i === this.i && (this.hraje || this.rezim === 'spolu');
       if (s.akord && !k) { const w = Math.min(this.pxd * s.d * 0.86, 96), v = this.v * 0.74, x = this.hrana + q - (ted ? 6 : 0), m = 60 + akordTridy(s.akord)[0]; this.blok(x, this.v * 0.13, w, v, m, '', s.ok, false, false); c.fillStyle = [2, 4].includes(trida(m)) ? '#1a2138' : '#fff'; c.font = `${Math.min(40, w * 0.5)}px Bagel`; c.fillText(nazevAkordu(s.akord), x + w / 2, this.v * 0.42); c.strokeStyle = c.fillStyle; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); const X = x + w / 2, Y = this.v * 0.56, Z = this.v * 0.76; const S = Math.min(10, w * 0.22), [k1, k2] = s.nahoru ? [Z, Y] : [Y, Z], sm = s.nahoru ? 1 : -1; c.moveTo(X, k1); c.lineTo(X, k2); c.moveTo(X - S, k2 + sm * 11); c.lineTo(X, k2); c.lineTo(X + S, k2 + sm * 11); c.stroke(); continue; }
       s.tony.forEach((m, j) => {
         if (k) { const z = this.n.kde(m, this.c); if (!z) return; const d = j && s.basD ? s.basD : s.d, v = Math.max(16, d * this.pxd - 5), y = this.v - q - v; const f = this.prsty && !s.ma.has(m) && s.ok !== false && s.prsty?.[j], bezj = this.napoveda && !this.ukaz || f && v < 56; this.blok(z.x + 2, y, z.w - 4, v, m, s.ma.has(m) ? '✓' : bezj ? '' : nazev(m), s.ok); if (f) this.kolecko(z.x + z.w / 2, bezj ? y + v - Math.min(17, v / 2) : y + v - 45, Math.min(13, z.w * 0.36, v * 0.44), f); if (ted) { c.strokeStyle = '#FBE08C'; c.lineWidth = 4; c.beginPath(); c.roundRect(z.x, y - 2, z.w, v + 4, 11); c.stroke(); } }
-        else { const st = s.struna !== undefined ? s.struna : naHmatnik(m, this.p.otevrena).struna, y = this.n.kdeStruna(st, this.c), v = Math.min(46, y.h * 0.84), w = Math.max(v, s.d * this.pxd - 6), pr = m - [67, 60, 64, 69][st]; this.blok(this.hrana + q, y.y - v / 2, w, v, m, this.napoveda > 1 && !this.ukaz ? '' : String(pr), s.ok, true); if (w > v * 1.9 && (!this.napoveda || this.ukaz)) { c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `${v * 0.42}px Bagel`; c.fillText(nazev(m), this.hrana + q + v * 1.35, y.y + 1); } if (ted) { c.strokeStyle = '#FBE08C'; c.lineWidth = 4; c.beginPath(); c.roundRect(this.hrana + q - 2, y.y - v / 2 - 2, w + 4, v + 4, 11); c.stroke(); } }
+        else { const st = s.struna !== undefined ? s.struna : mistoTonu(this.nastroj, m, this.p.otevrena).struna, y = this.n.kdeStruna(st, this.c), v = Math.min(46, y.h * 0.84), w = Math.max(v, s.d * this.pxd - 6), pr = m - this.strunny.struny[st]; this.blok(this.hrana + q, y.y - v / 2, w, v, m, this.napoveda > 1 && !this.ukaz ? '' : String(pr), s.ok, true); if (w > v * 1.9 && (!this.napoveda || this.ukaz)) { c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `${v * 0.42}px Bagel`; c.fillText(nazev(m), this.hrana + q + v * 1.35, y.y + 1); } if (ted) { c.strokeStyle = '#FBE08C'; c.lineWidth = 4; c.beginPath(); c.roundRect(this.hrana + q - 2, y.y - v / 2 - 2, w + 4, v + 4, 11); c.stroke(); } }
       });
     }
     for (const p of this.papirky) { p.z -= dt * 1.1; p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; c.save(); c.globalAlpha = Math.max(0, p.z); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.b; c.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66 * Math.abs(Math.cos(p.r * 1.7)) + 1); c.restore(); }

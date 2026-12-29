@@ -1,7 +1,7 @@
 // Písně: lidové a volné (autoři zemřeli před více než 70 lety), vlastní cvičení je označené.
 // noty: TÓN:DOBY (čtvrťová = 1), R = pomlka, | taktová čára, první neúplný takt = předtaktí.
 // akordy: jeden na takt, C/F = půlka a půlka, C,F@2 = F od druhé doby. text: slabiky po notách, - na konci slabiky dělí slovo, _ drží předchozí.
-import { midi, akordTridy, UKE_AKORDY, KLAVIR_AKORDY } from './nauka.js';
+import { midi, akordTridy, UKE_AKORDY, KLAVIR_AKORDY, basStruna, tonyStrun } from './nauka.js';
 
 const D = [
   { id: 'vlny', nazev: 'Čtyři vlny', puvod: 'vlastní cvičení', takt: [4, 4], bpm: 84, uroven: 1, otevrena: true, jen: 'uke',
@@ -126,15 +126,21 @@ const D = [
 ];
 
 /** Rozklad akordů: vzor = pořadí tónů akordu, každý trvá krok dob. */
-function rozklad(id, nazev, akordy, vzor, krok, bpm, uroven, jen, tony) {
+function rozklad(id, nazev, akordy, vzor, krok, bpm, uroven, jen, tony, struny = null) {
   const takt = [4, 4], noty = akordy.split(' ').map(a => { const t = tony(a); return vzor.map(i => ({ m: t[i], d: krok })); });
-  return { id, nazev, puvod: 'vlastní cvičení', takt, bpm, uroven, jen, akordy, hotove: noty, struny: jen === 'uke' ? vzor : null };
+  return { id, nazev, puvod: 'vlastní cvičení', takt, bpm, uroven, jen, akordy, hotove: noty, struny: struny || (jen === 'uke' ? vzor : null) };
 }
+/** Vybrnkávání na kytaře: B ve vzoru je basová struna akordu, čísla jsou struny od nejtlustší. */
+const kytaraR = (id, nazev, akordy, vzor, ...x) => { const s = akordy.split(' ').flatMap(a => vzor.map(v => v === 'B' ? basStruna('kytara', a) : v)); let i = -1; return rozklad(id, nazev, akordy, vzor.map((_, j) => j), ...x, 'kytara', a => { i++; return vzor.map((v, j) => tonyStrun('kytara', a)[s[i * vzor.length + j]]); }, s); };
 const ukeT = a => UKE_AKORDY[a].hmat.map((p, i) => [67, 60, 64, 69][i] + p);
 D.push(
   rozklad('pima', 'Čtyři prsty na strunách', 'C C Am Am F F G7 C', [0, 1, 2, 3], 1, 84, 3, 'uke', ukeT),
   rozklad('vlnobiti', 'Vlnobití', 'C Am F G7 C Am F G7 C', [0, 1, 2, 3, 0, 1, 2, 3], 0.5, 72, 4, 'uke', ukeT),
   rozklad('ohen', 'U ohně', 'Am F C G7 Am F C E7 Am', [0, 1, 2, 3, 2, 1, 2, 3], 0.5, 76, 5, 'uke', ukeT),
+  { id: 'sestvln', nazev: 'Šest vln', puvod: 'vlastní cvičení', takt: [4, 4], bpm: 84, uroven: 1, jen: 'kytara', noty: 'E4:1 B3:1 G3:1 B3:1 | E4:1 B3:1 G3:2 | D3:1 G3:1 B3:1 G3:1 | A2:1 D3:1 G3:2 | E2:1 A2:1 D3:1 G3:1 | B3:1 E4:1 B3:1 G3:1 | E4:2 B3:2 | E2:4', akordy: 'Em Em G D Em Em Em Em' },
+  kytaraR('kytpima', 'Palec a tři prsty', 'Em Em Am Am C G D Em', ['B', 3, 4, 5], 1, 84, 3),
+  kytaraR('kytvlny', 'Struny ve větru', 'C Am Em G C Am D G', ['B', 3, 4, 5, 4, 3, 4, 3], 0.5, 66, 4),
+  kytaraR('kytohen', 'Noc u ohně', 'Am C G D Am E7 Am Am', ['B', 3, 4, 3, 5, 3, 4, 3], 0.5, 72, 5),
   rozklad('listi', 'Padá listí', 'C Am F G7 C Am F G7 C', [0, 1, 2, 1], 1, 88, 3, 'klavir', a => KLAVIR_AKORDY[a].tony),
 );
 
@@ -163,12 +169,20 @@ export const PISNE = {};
 export const pridej = p => { PISNE[p.id] = rozeber(p); };
 D.forEach(pridej);
 
-/** Píseň posunutá pro daný nástroj (některé jsou na ukulele níž). */
-export function pisen(id, nastroj) {
-  const p = PISNE[id], o = nastroj === 'uke' ? p.uke || 0 : 0;
+/** Jak těžko se akordy chytají na kytaru. Podle toho se vybírá tónina doprovodu. */
+const TEZKE = { Em: 0.5, E: 1, Am: 1, A: 1, D: 1, E7: 1, A7: 1, D7: 1, G: 1.2, C: 1.3, Dm: 1.6, G7: 1.7, C7: 2.4, B7: 2.4, F: 5, Bb: 7, Gm: 7 }, posunuty = (a, o) => J[(akordTridy(a)[0] + o + 24) % 12] + a.replace(/^[A-G][#b]?/, '');
+/** Posun pro kytaru: melodie zní v první poloze, doprovod v tónině se snadnými hmaty. */
+function proKytaru(p, uprava) {
+  if (p.hotove || p.jen) return 0; const ms = p.noty.map(n => n.m), min = Math.min(...ms), max = Math.max(...ms); if (uprava !== 'doprovod') return max <= 67 && min >= 59 ? 0 : min - 12 >= 40 ? -12 : 0;
+  let nej = null; for (let o = -6; o < 6; o++) { const c = p.akordy.reduce((a, x) => a + (TEZKE[posunuty(x.a, o)] ?? 99) * x.d, 0) / p.akordy.reduce((a, x) => a + x.d, 0) + Math.abs(o) * 0.02; if (!nej || c < nej.c) nej = { c, o }; }
+  while (max + nej.o > 71 && min + nej.o - 12 >= 40) nej.o -= 12; return nej.o;
+}
+const J = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+/** Píseň posunutá pro daný nástroj. Na kytaře má doprovod vlastní tóninu, proto je potřeba znát i úpravu. */
+export function pisen(id, nastroj, uprava = 'melodie') {
+  const p = PISNE[id], o = nastroj === 'uke' ? p.uke || 0 : nastroj === 'kytara' ? proKytaru(p, uprava) : 0;
   if (!o) return p;
-  const J = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
-  return { ...p, noty: p.noty.map(n => ({ ...n, m: n.m + o })), akordy: p.akordy.map(x => ({ ...x, a: J[(akordTridy(x.a)[0] + o + 24) % 12] + x.a.replace(/^[A-G][#b]?/, '') })) };
+  return { ...p, noty: p.noty.map(n => ({ ...n, m: n.m + o })), akordy: p.akordy.map(x => ({ ...x, a: posunuty(x.a, o) })) };
 }
 
 /** Delší podoba: předehra z posledních taktů, dvě sloky a dozvuk závěrečného akordu. Cvičení zůstávají krátká. */

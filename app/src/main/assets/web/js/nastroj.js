@@ -1,6 +1,6 @@
 // Hratelné nástroje na obrazovce. Dotyk vysílá stejné události jako mikrofon.
 import { h, bus, $$ } from './util.js';
-import { cerna, nazev, barva, tmava, STRUNY, JMENA_STRUN, naHmatnik } from './nauka.js';
+import { cerna, nazev, barva, tmava, STRUNNE, jeStrunny, mistoTonu, tonyStrun } from './nauka.js';
 import { ton, akord, cas, poDotyku } from './zvuk.js';
 import { ikona } from './ikony.js';
 
@@ -38,44 +38,44 @@ export class Klavir {
 }
 
 const PRST = ['', 'ukazováček', 'prostředníček', 'prsteníček', 'malíček'];
-/** Struny leží jako při hraní: nahoře G, dole A, pražce ubíhají od hlavy nástroje doprava. */
-export class Ukulele {
-  constructor(el, { prazcu = 5, volnaG = false, prejezd = false } = {}) {
-    this.typ = 'uke'; this.prazcu = prazcu; this.volnaG = volnaG; this.akt = null;
-    this.el = h('<div class="ukulele"><div class="krk"></div></div>'); const k = this.el.firstChild; this.bunky = {}; this.radky = [];
+/** Struny leží jako při hraní: nejblíž k očím nahoře (ukulele G, kytara tlusté E), pražce ubíhají od hlavy nástroje doprava. */
+export class Strunny {
+  constructor(el, n, { prazcu = 5, volnaG = false, prejezd = false } = {}) {
+    const { struny, jmena } = STRUNNE[n]; this.typ = n; this.struny = struny; this.jmenaS = jmena; this.prazcu = prazcu; this.volnaG = volnaG; this.akt = null;
+    this.el = h(`<div class="strunny ${n}"><div class="krk"></div></div>`); const k = this.el.firstChild; this.bunky = {}; this.radky = [];
     k.style.setProperty('--n', prazcu);
-    for (let r = 0; r < 4; r++) {
+    for (let r = 0; r < struny.length; r++) {
       const s = r, rad = h(`<div class="struna s${s}" data-s="${s}"><u></u></div>`);
-      for (let p = 0; p <= prazcu; p++) { const m = STRUNY[s] + p, b = h(`<div class="${p ? 'pole' : 'pole prazdna'}" data-m="${m}" data-s="${s}" data-p="${p}"><span class="tecka">${p ? '' : JMENA_STRUN[s]}</span></div>`); b.style.setProperty('--b', barva(m)); b.style.setProperty('--t', tmava(m)); rad.append(b); this.bunky[`${s}:${p}`] = b; }
+      for (let p = 0; p <= prazcu; p++) { const m = struny[s] + p, b = h(`<div class="${p ? 'pole' : 'pole prazdna'}" data-m="${m}" data-s="${s}" data-p="${p}"><span class="tecka">${p ? '' : jmena[s]}</span></div>`); b.style.setProperty('--b', barva(m)); b.style.setProperty('--t', tmava(m)); rad.append(b); this.bunky[`${s}:${p}`] = b; }
       k.append(rad); this.radky[s] = rad;
     }
     this.co = h('<span class="jenS" hidden></span>'); this.krk = k;
     k.append(h(`<div class="cisla">${Array.from({ length: prazcu + 1 }, (_, i) => `<i>${i || ''}</i>`).join('')}</div>`));
-    this.el.addEventListener('pointerdown', e => { const b = e.target.closest('[data-m]'); if (!b) return; e.preventDefault(); if (this.akt) { this.brnkni(); return; } zahraj('uke', +b.dataset.m, +b.dataset.s); if (prejezd) prsty.set(e.pointerId, { b, x: e.clientX, y: e.clientY }); });
+    this.el.addEventListener('pointerdown', e => { const b = e.target.closest('[data-m]'); if (!b) return; e.preventDefault(); if (this.akt) { this.brnkni(); return; } zahraj(n, +b.dataset.m, +b.dataset.s); if (prejezd) prsty.set(e.pointerId, { b, x: e.clientX, y: e.clientY }); });
     // Přejetí prstem rozezní struny po řadě. Rychlý pohyb displej hlásí po skocích, proto se projde i místo mezi nimi.
     const prsty = new Map(); if (prejezd) {
       this.el.addEventListener('pointermove', e => { const p = prsty.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y, k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
-        for (let i = 1; i <= k; i++) { const x = p.x + dx * i / k, y = p.y + dy * i / k, b = document.elementFromPoint(x, y)?.closest?.('[data-m]'); if (!b || b === p.b || !this.el.contains(b)) continue; const r = b.getBoundingClientRect(), o = r.height * 0.2, v = Math.min(12, r.width * 0.2); if (y < r.top + o || y > r.bottom - o || x < r.left + v || x > r.right - v) continue; p.b = b; zahraj('uke', +b.dataset.m, +b.dataset.s); }
+        for (let i = 1; i <= k; i++) { const x = p.x + dx * i / k, y = p.y + dy * i / k, b = document.elementFromPoint(x, y)?.closest?.('[data-m]'); if (!b || b === p.b || !this.el.contains(b)) continue; const r = b.getBoundingClientRect(), o = r.height * 0.2, v = Math.min(12, r.width * 0.2); if (y < r.top + o || y > r.bottom - o || x < r.left + v || x > r.right - v) continue; p.b = b; zahraj(n, +b.dataset.m, +b.dataset.s); }
         p.x = e.clientX; p.y = e.clientY; });
       for (const u of ['pointerup', 'pointercancel', 'pointerleave']) this.el.addEventListener(u, e => prsty.delete(e.pointerId));
     }
     el.append(this.el);
   }
-  misto(t) { return t.struna !== undefined && t.prazec === undefined ? { struna: t.struna, prazec: t.m - STRUNY[t.struna] } : t.struna !== undefined ? t : naHmatnik(t.m, this.volnaG); }
+  misto(t) { return t.struna !== undefined && t.prazec === undefined ? { struna: t.struna, prazec: t.m - this.struny[t.struna] } : t.struna !== undefined ? t : mistoTonu(this.typ, t.m, this.volnaG); }
   /** Rozsvítí místa, kam sáhnout. U jednoho tónu i celou strunu s popisem, ostatní ztmaví. prava: prst pravé ruky. */
   ukaz(tony = [], prava = '') {
     const jeden = tony.length === 1 ? this.misto(tony[0]) : null; this.krk.classList.toggle('jedna', !!jeden); this.radky.forEach((r, i) => r.classList.toggle('ta', jeden?.struna === i)); this.co.hidden = !jeden;
-    if (jeden) { const pr = tony[0].prst || Math.min(4, jeden.prazec); this.co.innerHTML = `<b>jen struna ${JMENA_STRUN[jeden.struna]}</b><span> ${jeden.prazec ? `${jeden.prazec}. pražec` : 'prázdná'}${prava ? `, brnká ${prava}` : jeden.prazec ? `, ${PRST[pr] || ''}` : ''}</span>`; this.co.classList.toggle('vlevo', jeden.prazec > this.prazcu / 2); this.radky[jeden.struna].append(this.co); }
+    if (jeden) { const pr = tony[0].prst || Math.min(4, jeden.prazec); this.co.innerHTML = `<b>jen struna ${this.jmenaS[jeden.struna]}</b><span> ${jeden.prazec ? `${jeden.prazec}. pražec` : 'prázdná'}${prava ? `, brnká ${prava}` : jeden.prazec ? `, ${PRST[pr] || ''}` : ''}</span>`; this.co.classList.toggle('vlevo', jeden.prazec > this.prazcu / 2); this.radky[jeden.struna].append(this.co); }
     for (const b of Object.values(this.bunky)) { b.classList.remove('svit'); if (+b.dataset.p) b.firstChild.textContent = ''; } for (const t of tony) { const q = this.misto(t), b = q && this.bunky[`${q.struna}:${q.prazec}`]; if (b) { b.classList.add('svit'); if (q.prazec) b.firstChild.textContent = t.prst || Math.min(4, q.prazec); } }
   }
-  stisk(m, ok = true, struna) { const q = struna !== undefined ? { struna, prazec: m - STRUNY[struna] } : naHmatnik(m, this.volnaG), b = q && this.bunky[`${q.struna}:${q.prazec}`]; if (!b) return; const c = ok ? 'dobre' : 'mimo'; b.classList.remove(c); void b.offsetWidth; b.classList.add(c); setTimeout(() => b.classList.remove(c), 420); this.radky[q.struna].classList.add('chveje'); setTimeout(() => this.radky[q.struna].classList.remove('chveje'), 350); }
+  stisk(m, ok = true, struna) { const q = struna !== undefined ? { struna, prazec: m - this.struny[struna] } : mistoTonu(this.typ, m, this.volnaG), b = q && this.bunky[`${q.struna}:${q.prazec}`]; if (!b) return; const c = ok ? 'dobre' : 'mimo'; b.classList.remove(c); void b.offsetWidth; b.classList.add(c); setTimeout(() => b.classList.remove(c), 420); this.radky[q.struna].classList.add('chveje'); setTimeout(() => this.radky[q.struna].classList.remove('chveje'), 350); }
   kdeStruna(s, vuci) { const a = this.radky[s].getBoundingClientRect(), r = vuci.getBoundingClientRect(); return { y: a.top - r.top + a.height / 2, h: a.height }; }
   /** Klávesa nebo políčko na hmatníku, kde tón leží. */
-  prvek(m, struna) { const q = struna !== undefined ? { struna, prazec: m - STRUNY[struna] } : naHmatnik(m, this.volnaG); return q && this.bunky[`${q.struna}:${q.prazec}`]; }
+  prvek(m, struna) { const q = struna !== undefined ? { struna, prazec: m - this.struny[struna] } : mistoTonu(this.typ, m, this.volnaG); return q && this.bunky[`${q.struna}:${q.prazec}`]; }
   jmena() {}
   /** V akordovém režimu zahraje dotyk celý akord. */
   akordDotykem(a) { this.akt = a; }
-  brnkni(nahoru = false) { if (!this.akt) return; akord('uke', this.akt, cas(), 1.4, { nahoru, hrac: true }); poDotyku(); this.radky.forEach(r => { r.classList.add('chveje'); setTimeout(() => r.classList.remove('chveje'), 350); }); bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk', nahoru }); bus.vysli('akord', { a: this.akt, t: cas(), zdroj: 'dotyk', nahoru, uder: cas() }); window.Android?.vibruj?.(10); }
+  brnkni(nahoru = false) { if (!this.akt) return; akord(this.typ, this.akt, cas(), 1.4, { nahoru, hrac: true }); poDotyku(); const zni = tonyStrun(this.typ, this.akt); this.radky.forEach((r, i) => { if (zni[i] === null) return; r.classList.add('chveje'); setTimeout(() => r.classList.remove('chveje'), 350); }); bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk', nahoru }); bus.vysli('akord', { a: this.akt, t: cas(), zdroj: 'dotyk', nahoru, uder: cas() }); window.Android?.vibruj?.(10); }
 }
 /** Přejetí nebo klepnutí na plochu jako brnknutí. */
 export function plochaBrnkani(el, fn) {
@@ -84,7 +84,7 @@ export function plochaBrnkani(el, fn) {
   el.addEventListener('pointermove', e => { if (ho && Math.abs(e.clientY - y0) > 46) { ho = false; fn(e.clientY < y0); } });
   el.addEventListener('pointerup', () => { if (ho) { ho = false; fn(false); } });
 }
-const obrCo = (k, uke) => k === 'nic' ? ikona('ucho') : uke ? `<svg viewBox="0 0 34 26">${[0, 1, 2, 3].map(i => `<path d="M2 ${4 + i * 6}H32" stroke="${k === 'vse' || i === 3 ? '#ffd45e' : 'rgba(255,255,255,.4)'}" stroke-width="${k === 'vse' || i === 3 ? 3.6 : 2}" stroke-linecap="round"/>`).join('')}</svg>` : `<svg viewBox="0 0 34 26">${[0, 1, 2, 3, 4].map(i => `<rect x="${1 + i * 6.6}" y="2" width="5.6" height="22" rx="1.4" fill="${k === 'vse' ? i % 2 ? 'rgba(255,255,255,.4)' : '#ffd45e' : i === 0 ? '#ffd45e' : 'rgba(255,255,255,.4)'}"/>`).join('')}</svg>`;
+const obrCo = (k, n) => k === 'nic' ? ikona('ucho') : jeStrunny(n) ? `<svg viewBox="0 0 34 26">${STRUNNE[n].struny.map((_, i, a) => `<path d="M2 ${a.length > 4 ? 2.5 + i * 4.2 : 4 + i * 6}H32" stroke="${k === 'vse' || i === a.length - 1 ? '#ffd45e' : 'rgba(255,255,255,.4)'}" stroke-width="${k === 'vse' || i === a.length - 1 ? a.length > 4 ? 2.6 : 3.6 : a.length > 4 ? 1.4 : 2}" stroke-linecap="round"/>`).join('')}</svg>` : `<svg viewBox="0 0 34 26">${[0, 1, 2, 3, 4].map(i => `<rect x="${1 + i * 6.6}" y="2" width="5.6" height="22" rx="1.4" fill="${k === 'vse' ? i % 2 ? 'rgba(255,255,255,.4)' : '#ffd45e' : i === 0 ? '#ffd45e' : 'rgba(255,255,255,.4)'}"/>`).join('')}</svg>`;
 /** Štítek v záhlaví: hraje se jedna struna, nebo všechny (k: jedna | vse | nic). */
-export const stitekCo = (k, t, uke) => `<div class="coHrat">${obrCo(k, uke)}<b>${t}</b></div>`;
-export const vytvorNastroj = (n, el, o) => n === 'uke' ? new Ukulele(el, o) : new Klavir(el, o);
+export const stitekCo = (k, t, n) => `<div class="coHrat">${obrCo(k, n)}<b>${t}</b></div>`;
+export const vytvorNastroj = (n, el, o) => jeStrunny(n) ? new Strunny(el, n, o) : new Klavir(el, o);

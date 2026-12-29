@@ -1,6 +1,6 @@
 # Papírová kapela
 
-Hra, která učí hrát na ukulele a na klavír. Pro děti od 6 let i pro dospělé. Android 8.0 a novější.
+Hra, která učí hrát na ukulele, na kytaru a na klavír. Pro děti od 6 let i pro dospělé. Android 8.0 a novější.
 
 ## Instalace
 1. V telefonu otevřít [poslední vydání](https://github.com/zarybjir/Hudba/releases/latest) a stáhnout `papirova-kapela.apk`.
@@ -43,4 +43,4 @@ Zvuk z mikrofonu zůstává v zařízení. Při hraní se neukládá, nahrávka 
 - Přepisy lidových písní: sbírky Rusalka a MelodicaTrainer, CC0, doplněné vlastními přepisy volných písní.
 - Obrázky jsou 3D scény vyrenderované pro tuto hru v Blenderu, skripty jsou v `tools/grafika`.
 - Model ruky: [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles), generic-hand, licence MIT, text je v `tools/grafika/ruce`.
-- Ukulele a ostatní nástroje kapely se syntetizují přímo v kódu aplikace.
+- Ukulele, kytara a ostatní nástroje kapely se syntetizují přímo v kódu aplikace.

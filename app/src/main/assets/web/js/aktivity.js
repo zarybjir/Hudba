@@ -1,27 +1,27 @@
 // Činnosti v lekcích. Každá vrací počet hvězd (1–3) nebo null, když hráč odejde.
 import { h, $, $$, bus, cekej, nahodne, zamichej, mezi, sklon, vazba } from './util.js';
-import { midi, nazev, nazevAkordu, barva, STRUNY, JMENA_STRUN, akordTridy, trida, stupen, kmitocet, UKE_AKORDY, KLAVIR_AKORDY, cerna, naHmatnik, prstUke, zKmitoctu } from './nauka.js';
+import { midi, nazev, nazevAkordu, barva, STRUNNE, jeStrunny, tonyStrun, strunyVzoru, prazcu, akordTridy, trida, stupen, kmitocet, KLAVIR_AKORDY, cerna, zKmitoctu } from './nauka.js';
 import { kresba, diagram, rukaSvg } from './kresby.js';
 import { osnova } from './noty.js';
 import { loutka } from './loutky.js';
-import { vytvorNastroj, plochaBrnkani, stitekCo, Ukulele } from './nastroj.js';
+import { vytvorNastroj, plochaBrnkani, stitekCo, Strunny } from './nastroj.js';
 import { ton, akord, ton as zahrajTon, akord as zahrajAkord, cas, zvuk, poDotyku, tik, cink, bici, papir, ticho } from './zvuk.js';
 import { mik, zapniMikrofon } from './mikrofon.js';
 import { rekni, mlc } from './hlas.js';
 import { mluvi, obmena, poprve } from './pruvodce.js';
 import { RECI } from './reci.js';
 import { ikona, IKONA_TYPU } from './ikony.js';
-import { POKYNY, POKYNY_UKE } from './obsah.js';
+import { POKYNY, POKYNY_UKE, radaStruna } from './obsah.js';
 import { dite, rekord, stav, uloz, zapisSlabiny } from './stav.js';
 import { zasoba } from './teorie.js';
 
 /** Společný rám činnosti: lišta, průběh, plocha a nástroj. */
 /** Co se v cvičení hraje: [jedna | vse | nic, text]. Ukazuje se v záhlaví po celou dobu. */
 function coHrat(typ, l, n) {
-  const uke = n === 'uke', jedna = uke ? 'Jen jedna struna' : 'Jen jedna klávesa';
+  const uke = jeStrunny(n), vse = n === 'kytara' ? 'Celý akord najednou' : 'Všechny struny najednou', jedna = uke ? 'Jen jedna struna' : 'Jen jedna klávesa';
   if (typ === 'ozvena' || typ === 'brnkani' || typ === 'artikulace') return ['jedna', uke ? 'Po jedné struně' : 'Po jedné klávese'];
-  if (typ === 'rytmus') return uke ? ['vse', 'Všechny struny najednou'] : l.akordy ? ['vse', 'Celý akord najednou'] : ['jedna', 'Jedna klávesa, třeba C'];
-  if (typ === 'akord') return ['vse', uke ? 'Všechny struny najednou' : 'Celý akord najednou'];
+  if (typ === 'rytmus') return uke ? ['vse', n === 'kytara' && !l.akordy ? 'Všechny struny najednou' : vse] : l.akordy ? ['vse', 'Celý akord najednou'] : ['jedna', 'Jedna klávesa, třeba C'];
+  if (typ === 'akord') return ['vse', uke ? vse : 'Celý akord najednou'];
   if (typ === 'noty' || typ === 'najdi') return ['jedna', jedna];
   if (typ === 'dynamika') return ['jedna', uke ? 'Stále stejná struna' : 'Stále stejná klávesa'];
   return typ === 'sluch' ? ['nic', 'Jen poslouchat'] : null;
@@ -29,7 +29,7 @@ function coHrat(typ, l, n) {
 class Ram {
   constructor(kam, nadpis, kroku) {
     this.zije = true; this.uklid = []; this.kroku = kroku;
-    this.el = h(`<section class="obr akt k-${Ram.typ || 'karty'}"><header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${nadpis}</h1>${Ram.co ? stitekCo(...Ram.co, Ram.uke) : ''}<div class="prubeh">${Array.from({ length: kroku }, () => '<i></i>').join('')}</div><span class="mikst"></span></header>
+    this.el = h(`<section class="obr akt k-${Ram.typ || 'karty'}"><header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${nadpis}</h1>${Ram.co ? stitekCo(...Ram.co, Ram.nastroj) : ''}<div class="prubeh">${Array.from({ length: kroku }, () => '<i></i>').join('')}</div><span class="mikst"></span></header>
       <main class="plocha"><div class="znak">${ikona(IKONA_TYPU[Ram.typ] || 'nota')}</div></main><div class="nastrojPole"></div><div class="rada"><div class="mluvi">${loutka('straka')}</div><p></p></div></section>`);
     kam.append(this.el); this.plocha = $('.plocha', this.el); this.pole = $('.nastrojPole', this.el); this.slib = new Promise(r => { this.vyres = r; });
     $('.zpet', this.el).onclick = () => this.konec(null);
@@ -37,7 +37,7 @@ class Ram {
   }
   krok(i, ok) { const b = $$('.prubeh i', this.el)[i]; if (b) b.className = ok ? 'ma' : 'nema'; $$('.prubeh i', this.el).forEach((x, j) => x.classList.toggle('ted', j === i + 1)); }
   rada(t, mluv = true, nahrada = '') { if (!this.zije) return; $('.rada p', this.el).textContent = t; if (mluv) return rekni(t, false, nahrada); }
-  /** Pokyn podle jména, pro ukulele v přesnějším znění. */
+  /** Pokyn podle jména, pro strunné nástroje v přesnějším znění. */
   pokyn(k) { const t = (Ram.uke && POKYNY_UKE[k]) || POKYNY[k]; return this.rada(t, true, POKYNY[k]); }
   /** V polovině činnosti dětem krátce řekne, jak to jde, a vrátí zpět pokyn. */
   async pulka(i, n, chyb, pokyn) { if (i !== Math.floor(n / 2) || n < 4 || !this.zije || !dite() || !mluvi()) return; this.tancuj(); await this.rada(obmena(chyb > i * 0.5 ? RECI.klid : RECI.pulka)); if (!this.zije) return; this.tancuj(false); if (pokyn) this.rada(pokyn, false); }
@@ -53,7 +53,7 @@ class Ram {
     });
   }
   naAkord(a, ostatni) {
-    return new Promise(r => { mik.cekane = { akord: a, ostatni, uke: Ram.uke }; const z = () => r(null), o = bus.na('akord', e => { if (e.a !== a || (e.uder && Math.abs(e.uder - (this.uder || -9)) < 0.05)) return; this.uder = e.uder; o(); this.uklid = this.uklid.filter(f => f !== z); r(e); }); this.uklid.push(o, z); });
+    return new Promise(r => { mik.cekane = { akord: a, ostatni, strun: Ram.uke ? Ram.nastroj : null }; const z = () => r(null), o = bus.na('akord', e => { if (e.a !== a || (e.uder && Math.abs(e.uder - (this.uder || -9)) < 0.05)) return; this.uder = e.uder; o(); this.uklid = this.uklid.filter(f => f !== z); r(e); }); this.uklid.push(o, z); });
   }
   /** Hořící svíčka jako časomíra. */
   svicka(s) { const e = h('<div class="svicka"><b></b><i></i></div>'); this.plocha.append(e); const t0 = performance.now(); return new Promise(r => { const f = () => { if (!this.zije) return r(); const z = 1 - (performance.now() - t0) / 1000 / s; e.style.setProperty('--z', Math.max(0, z)); if (z <= 0) { e.classList.add('zhasla'); r(); } else requestAnimationFrame(f); }; f(); }); }
@@ -74,9 +74,9 @@ export async function karty(kam, l, nastroj) {
       r.rada(k.t); $('.rada', r.el).hidden = true;
       const klik = new Promise(v => { r.plocha.onclick = e => { const b = e.target.closest('[data-a]')?.dataset.a; if (b === 'hlas') rekni(k.t, true); else if (b === 'dal') v(); }; pr.onclick = () => { papir(); i -= 2; v(); }; r.uklid.push(v); });
       let ukol = null;
-      if (k.akce?.brnk) { const u = $('.ukol', r.plocha); let n = 0; const p = () => { u.innerHTML = Array.from({ length: k.akce.brnk }, (_, j) => `<i class="${j < n ? 'ma' : ''}"></i>`).join(''); }; p(); const ob = $('.obrazek', r.plocha); plochaBrnkani(ob, na => { akord('uke', 'C', cas(), 1.2, { nahoru: na, hrac: true }); poDotyku(); bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk' }); }); ob.classList.add('hratelny');
+      if (k.akce?.brnk) { const u = $('.ukol', r.plocha); let n = 0; const p = () => { u.innerHTML = Array.from({ length: k.akce.brnk }, (_, j) => `<i class="${j < n ? 'ma' : ''}"></i>`).join(''); }; p(); const ob = $('.obrazek', r.plocha); plochaBrnkani(ob, na => { akord(nastroj, nastroj === 'uke' ? 'C' : 'Em', cas(), 1.2, { nahoru: na, hrac: true }); poDotyku(); bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk' }); }); ob.classList.add('hratelny');
         ukol = new Promise(v => { const o = r.na('uder', () => { n++; p(); ob.classList.remove('brnk'); void ob.offsetWidth; ob.classList.add('brnk'); if (n >= k.akce.brnk) { o(); v(); } }); }); }
-      if (k.akce?.tony) { const ts = k.akce.tony.map(midi), n = vytvorNastroj(nastroj, r.pole, nastroj === 'uke' ? { prazcu: 5 } : { od: 60, po: 72 }), u = $('.ukol', r.plocha); let j = 0; const p = () => { u.innerHTML = ts.map((m, q) => `<b style="--b:${barva(m)}" class="${q < j ? 'ma' : ''}">${nazev(m)}</b>`).join(''); n.ukaz(j < ts.length ? [{ m: ts[j] }] : []); }; p(); ukol = (async () => { for (; j < ts.length; j++, p()) if (await r.naTon(ts[j], { nastroj: n }) === null) return; p(); })(); }
+      if (k.akce?.tony) { const ts = k.akce.tony.map(midi), n = vytvorNastroj(nastroj, r.pole, jeStrunny(nastroj) ? { prazcu: 5 } : { od: 60, po: 72 }), u = $('.ukol', r.plocha); let j = 0; const p = () => { u.innerHTML = ts.map((m, q) => `<b style="--b:${barva(m)}" class="${q < j ? 'ma' : ''}">${nazev(m)}</b>`).join(''); n.ukaz(j < ts.length ? [{ m: ts[j] }] : []); }; p(); ukol = (async () => { for (; j < ts.length; j++, p()) if (await r.naTon(ts[j], { nastroj: n }) === null) return; p(); })(); }
       await Promise.race([klik, ...(ukol ? [ukol.then(() => cekej(700))] : [])]); if (!r.zije) return; mlc();
       r.uklid.splice(z0).forEach(f => f()); mik.cekane = null; // nedohraný úkol z karty už neposlouchá
     }
@@ -88,7 +88,7 @@ export async function karty(kam, l, nastroj) {
 /** Ozvěna: aplikace zahraje krátký úsek, hráč ho zopakuje. */
 export function ozvena(kam, l, nastroj) {
   const kola = (dite() ? l.tony.slice(0, 7) : l.tony).map(t => t.map(midi)), r = new Ram(kam, l.nazev, kola.length), vse = kola.flat();
-  const n = vytvorNastroj(nastroj, r.pole, nastroj === 'uke' ? { prazcu: Math.max(4, ...vse.map(m => naHmatnik(m, l.volnaG).prazec)), volnaG: l.volnaG } : { od: Math.min(...vse), po: Math.max(...vse) });
+  const n = vytvorNastroj(nastroj, r.pole, jeStrunny(nastroj) ? { prazcu: prazcu(nastroj, vse, l.volnaG), volnaG: l.volnaG } : { od: Math.min(...vse), po: Math.max(...vse) });
   // Prsty v pětiprstové poloze: pravá od C, levá zrcadlově.
   const prst = m => l.poloha && nastroj === 'klavir' ? (m < 60 ? 5 - (stupen(m) - stupen(48)) : stupen(m) - stupen(60) + 1) : undefined, sv = m => [{ m, prst: prst(m) }];
   (async () => {
@@ -110,13 +110,13 @@ export function ozvena(kam, l, nastroj) {
 const notka = d => `<svg viewBox="0 0 40 60" class="notka" aria-hidden="true"><ellipse cx="15" cy="48" rx="9" ry="6.500" transform="rotate(-20 15 48)" fill="${d >= 2 ? 'none' : 'currentColor'}" stroke="currentColor" stroke-width="3.500"/><path d="M23.500 45V8${d <= 0.5 ? 'q2 11 11 16q3 5-1 12' : ''}" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/>${d === 1.5 || d === 3 ? '<circle cx="33" cy="47" r="3" fill="currentColor"/>' : ''}</svg>`;
 
 /** Kartička s hmatem, na klavír s tóny a prsty. */
-const kartaAkordu = (a, nastroj, velka = '') => `<div class="akordkarta ${velka}" style="--b:${barva(60 + akordTridy(a)[0])}"><b>${nazevAkordu(a)}</b>${nastroj === 'uke' ? diagram(a) : `<div class="tonyA">${KLAVIR_AKORDY[a].tony.map(m => `<i style="--b:${barva(m)}">${nazev(m)}</i>`).join('')}</div>`}</div>`;
+const kartaAkordu = (a, nastroj, velka = '') => `<div class="akordkarta ${velka}" style="--b:${barva(60 + akordTridy(a)[0])}"><b>${nazevAkordu(a)}</b>${jeStrunny(nastroj) ? diagram(a, nastroj) : `<div class="tonyA">${KLAVIR_AKORDY[a].tony.map(m => `<i style="--b:${barva(m)}">${nazev(m)}</i>`).join('')}</div>`}</div>`;
 /** Rytmus: poslech vzoru a zopakování brnknutím, klávesou nebo tlesknutím. */
 export function rytmus(kam, l, nastroj) {
   const vz = l.vzory.map(v => { let t = 0; const o = []; v.split(' ').forEach(x => { const p = x.startsWith('R:'), d = Number(p ? x.slice(2) : x); o.push({ t, d, p }); t += d; }); return { u: o, delka: l.trenink ? Math.ceil(t) : Math.max(4, t) }; });
   const r = new Ram(kam, l.nazev, vz.length), doba = 60 / (l.bpm * (dite() ? 0.85 : 1));
-  const uke = nastroj === 'uke', levaR = a => a ? `Levá ruka drží akord ${nazevAkordu(a)}.` : 'Levá ruka nedrží nic, struny jsou prázdné.';
-  r.pole.innerHTML = `<button class="bubnuj ${uke ? 'pres' : ''}">${uke ? `<span class="ctyriS">${JMENA_STRUN.map(s => `<i><b>${s}</b></i>`).join('')}<u class="${l.smery ? 'obe' : ''}"></u></span>` : ikona('buben')}<span class="popisB"><b>${uke ? l.smery ? 'Přes všechny struny, směr podle šipek' : 'Palcem dolů přes všechny struny' : l.akordy ? 'Celý akord najednou' : 'Jedna klávesa, třeba C'}</b>${uke ? `<small class="levaR">${levaR(l.akordy?.[0])}</small>` : ''}<small>Bez nástroje stačí tlesknout nebo klepnout sem.</small></span></button>`;
+  const uke = jeStrunny(nastroj), S = STRUNNE[nastroj], levaR = a => a ? `Levá ruka drží akord ${nazevAkordu(a)}.` : 'Levá ruka nedrží nic, struny jsou prázdné.';
+  r.pole.innerHTML = `<button class="bubnuj ${uke ? 'pres' : ''}">${uke ? `<span class="ctyriS n${S.struny.length}">${S.jmena.map(s => `<i><b>${s}</b></i>`).join('')}<u class="${l.smery ? 'obe' : ''}"></u></span>` : ikona('buben')}<span class="popisB"><b>${uke ? l.smery ? 'Přes všechny struny, směr podle šipek' : 'Palcem dolů přes všechny struny' : l.akordy ? 'Celý akord najednou' : 'Jedna klávesa, třeba C'}</b>${uke ? `<small class="levaR">${levaR(l.akordy?.[0])}</small>` : ''}<small>Bez nástroje stačí tlesknout nebo klepnout sem.</small></span></button>`;
   $('.bubnuj', r.el).addEventListener('pointerdown', e => { e.preventDefault(); bici('zelva', cas(), 0.7); zvuk.hrajeDo = Math.max(zvuk.hrajeDo, cas() + 0.12); bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk' }); });
   (async () => {
     const kp = l.akordy ? 'rytmusAkord' : 'rytmus', pokyn = (uke && POKYNY_UKE[kp]) || POKYNY[kp]; let soucet = 0; await r.pokyn(kp);
@@ -128,7 +128,7 @@ export function rytmus(kam, l, nastroj) {
       let ok = false;
       for (let pokus = 0; pokus < 3 && !ok && r.zije; pokus++) {
         U.forEach(x => x.classList.remove('ma', 'nema')); F.textContent = 'Poslouchat'; let z = cas() + 0.35;
-        for (let k = 0; k < v.delka; k++) tik(z + k * doba, k === 0); v.u.forEach(u => { if (!u.p) uke && !ak ? STRUNY.forEach((m, q) => ton('uke', m, z + u.t * doba + (l.smery && u.t % 1 ? 3 - q : q) * 0.014, u.d * doba * 0.9, 0.55)) : ak ? akord(nastroj, ak, z + u.t * doba, u.d * doba * 0.9, { nahoru: l.smery && u.t % 1 > 0 }) : ton('klavir', 60, z + u.t * doba, u.d * doba * 0.9); }); await jezdi(z); if (!r.zije) return;
+        for (let k = 0; k < v.delka; k++) tik(z + k * doba, k === 0); v.u.forEach(u => { if (!u.p) uke && !ak ? S.struny.forEach((m, q) => ton(nastroj, m, z + u.t * doba + (l.smery && u.t % 1 ? S.struny.length - 1 - q : q) * 0.014, u.d * doba * 0.9, 0.55)) : ak ? akord(nastroj, ak, z + u.t * doba, u.d * doba * 0.9, { nahoru: l.smery && u.t % 1 > 0 }) : ton('klavir', 60, z + u.t * doba, u.d * doba * 0.9); }); await jezdi(z); if (!r.zije) return;
         F.textContent = 'Připravit'; z = cas() + 0.1; for (let k = 0; k < v.delka; k++) tik(z + k * doba, k === 0);
         // Poslouchá se už před první dobou, úder zahraný o chlup dřív platí.
         const z0 = z, zh = z + v.delka * doba, hity = [], o = r.na('uder', e => { const p = (e.t - zh - (e.zdroj === 'mik' ? stav().posun * 0.5 : 0)) / doba, okno = (dite() ? 0.3 : 0.22) / doba; if (p < -okno) return; hity.push(p); let nej = -1; v.u.forEach((u, k) => { if (!u.p && !U[k].classList.contains('ma') && Math.abs(u.t - p) < okno && (nej < 0 || Math.abs(u.t - p) < Math.abs(v.u[nej].t - p))) nej = k; }); if (nej >= 0) U[nej].classList.add('ma'); });
@@ -171,7 +171,7 @@ export function sluch(kam, l, nastroj) {
 /** Hledání tónů na čas. */
 export function najdi(kam, l, nastroj) {
   const r = new Ram(kam, l.nazev, 0), cerne = l.druh === 'cerne', ts = cerne ? null : l.tony.map(midi), s = l.cas || (dite() ? 60 : 45);
-  const n = vytvorNastroj(nastroj, r.pole, nastroj === 'uke' ? { prazcu: cerne ? 4 : Math.max(4, ...ts.map(m => naHmatnik(m, l.volnaG).prazec)), volnaG: l.volnaG } : { od: cerne ? 60 : Math.min(60, ...ts), po: cerne || (ts.every(m => m >= 60) && !l.trenink) ? 83 : Math.max(72, ...ts) }); if (cerne) n.jmena(false);
+  const n = vytvorNastroj(nastroj, r.pole, jeStrunny(nastroj) ? { prazcu: cerne ? 4 : prazcu(nastroj, ts, l.volnaG), volnaG: l.volnaG } : { od: cerne ? 60 : Math.min(60, ...ts), po: cerne || (ts.every(m => m >= 60) && !l.trenink) ? 83 : Math.max(72, ...ts) }); if (cerne) n.jmena(false);
   (async () => {
     r.plocha.innerHTML = `<div class="najdi"><div class="cilT"></div><div class="body"><b>0</b><small>nalezeno</small></div></div>`; await r.rada(cerne ? 'Najít skupinu černých kláves, která se ukáže.' : POKYNY.najdi); if (!r.zije) return;
     let b = 0, konec = false, posl = null; const C = $('.cilT', r.plocha), sv = r.svicka(s).then(() => { konec = true; });
@@ -188,7 +188,7 @@ export function najdi(kam, l, nastroj) {
 
 /** Čtení not. */
 export function noty(kam, l, nastroj) {
-  const ts = l.tony.map(midi), N = l.kol || (dite() ? 8 : 12), rad = l.radek || 1, r = new Ram(kam, l.nazev, N), n = vytvorNastroj(nastroj, r.pole, nastroj === 'uke' ? { prazcu: Math.max(4, ...ts.map(m => naHmatnik(m).prazec)) } : { od: Math.min(...ts), po: Math.max(...ts) });
+  const ts = l.tony.map(midi), N = l.kol || (dite() ? 8 : 12), rad = l.radek || 1, r = new Ram(kam, l.nazev, N), n = vytvorNastroj(nastroj, r.pole, jeStrunny(nastroj) ? { prazcu: prazcu(nastroj, ts) } : { od: Math.min(...ts), po: Math.max(...ts) });
   (async () => {
     let chyb = 0, posl = null, radek = []; await r.rada(rad > 1 ? POKYNY.notyRadek : POKYNY.noty);
     for (let i = 0; i < N && r.zije; i++) {
@@ -207,24 +207,24 @@ export function noty(kam, l, nastroj) {
 /** Výměny, které trvají výrazně déle než ostatní, se zapamatují pro trénink. */
 function pomale(nastroj, casy) { const vse = Object.values(casy).flat().sort((a, b) => a - b), med = vse[vse.length >> 1]; if (vse.length < 4) return; const o = {}; for (const [k, v] of Object.entries(casy)) o['a:' + k] = v.filter(x => x > Math.max(med * 1.5, 3500)).length / v.length; zapisSlabiny(nastroj, o); }
 export function akordy(kam, l, nastroj) {
-  const uke = nastroj === 'uke', opak = l.opak || (dite() ? 3 : 4), r = new Ram(kam, l.nazev, l.akordy.length * opak), vsechny = [...new Set(['C', 'Am', 'F', 'G7', 'G', 'Dm', 'Em', 'A', 'D', 'Bb', 'E7', ...l.akordy])];
+  const uke = jeStrunny(nastroj), St = STRUNNE[nastroj], opak = l.opak || (dite() ? 3 : 4), r = new Ram(kam, l.nazev, l.akordy.length * opak), vsechny = [...new Set(['C', 'Am', 'F', 'G7', 'G', 'Dm', 'Em', 'A', 'D', 'Bb', 'E7', ...l.akordy])];
   (async () => {
-    let chyb = 0, krok = 0, n, ak; const T = a => uke ? UKE_AKORDY[a].hmat.map((p, i) => STRUNY[i] + p) : KLAVIR_AKORDY[a].tony, vse = l.akordy.flatMap(T);
+    let chyb = 0, krok = 0, n, ak; const T = a => uke ? tonyStrun(nastroj, a) : KLAVIR_AKORDY[a].tony, vse = l.akordy.flatMap(T);
     if (!uke) { n = vytvorNastroj('klavir', r.pole, { od: Math.min(...vse), po: Math.max(...vse) }); const drz = new Set(); r.na('ton', e => { if (e.zdroj !== 'dotyk' || !ak) return; const t = T(ak); if (!t.includes(e.m)) return; drz.add(e.m); setTimeout(() => drz.delete(e.m), 900); if (t.every(m => drz.has(m))) { drz.clear(); bus.vysli('akord', { a: ak, t: cas(), zdroj: 'dotyk' }); } }); }
     const ukaz = (a, dalsi) => {
-      ak = a; r.plocha.innerHTML = `<div class="akordy"><div class="akordkarta velka" style="--b:${barva(60 + akordTridy(a)[0])}"><b>${nazevAkordu(a)}</b>${uke ? diagram(a) : `<div class="tonyA">${T(a).map(m => `<i style="--b:${barva(m)}">${nazev(m)}</i>`).join('')}</div>`}</div>${uke ? `<button class="brnkadlo" aria-label="Brnknout">${[0, 1, 2, 3].map(i => `<i style="--b:${barva(STRUNY[i] + UKE_AKORDY[a].hmat[i])}"><b>${JMENA_STRUN[i]}</b></i>`).join('')}<span>${ikona('dolu')}</span></button>` : ''}<button class="kulate velke" data-z aria-label="Poslechnout">${ikona('ucho')}</button>${dalsi ? `<div class="dalsi"><small>potom</small><b>${nazevAkordu(dalsi)}</b></div>` : ''}</div>`;
-      $('[data-z]', r.plocha).onclick = () => akord(nastroj, a, cas(), 1.6); if (uke) plochaBrnkani($('.brnkadlo', r.plocha), nah => { akord('uke', a, cas(), 1.3, { nahoru: nah, hrac: true }); poDotyku(); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk' }); }); else n.ukaz(T(a).map((m, i) => ({ m, prst: KLAVIR_AKORDY[a].prsty[i] })));
+      ak = a; r.plocha.innerHTML = `<div class="akordy"><div class="akordkarta velka" style="--b:${barva(60 + akordTridy(a)[0])}"><b>${nazevAkordu(a)}</b>${uke ? diagram(a, nastroj) : `<div class="tonyA">${T(a).map(m => `<i style="--b:${barva(m)}">${nazev(m)}</i>`).join('')}</div>`}</div>${uke ? `<button class="brnkadlo n${St.struny.length}" aria-label="Brnknout">${T(a).map((m, i) => m === null ? `<i class="nehrat"><b>×</b></i>` : `<i style="--b:${barva(m)}"><b>${St.jmena[i]}</b></i>`).join('')}<span>${ikona('dolu')}</span></button>` : ''}<button class="kulate velke" data-z aria-label="Poslechnout">${ikona('ucho')}</button>${dalsi ? `<div class="dalsi"><small>potom</small><b>${nazevAkordu(dalsi)}</b></div>` : ''}</div>`;
+      $('[data-z]', r.plocha).onclick = () => akord(nastroj, a, cas(), 1.6); if (uke) plochaBrnkani($('.brnkadlo', r.plocha), nah => { akord(nastroj, a, cas(), 1.3, { nahoru: nah, hrac: true }); poDotyku(); bus.vysli('akord', { a, t: cas(), zdroj: 'dotyk' }); }); else n.ukaz(T(a).map((m, i) => ({ m, prst: KLAVIR_AKORDY[a].prsty[i] })));
     };
     // Která struna mlčí: text hned, nahlas až napodruhé, aby straka nemluvila do každého brnknutí.
     let posl = '', kolikrat = 0, naposled = -99;
     r.na('hmat', e => {
-      const f = UKE_AKORDY[e.a].hmat[e.nezni], kl = e.jiny ? 'jinyAkord' : (f ? 'nezni' : 'prazdna') + e.nezni; const st = $$('.brnkadlo i', r.plocha)[e.nezni]; if (st && e.a === ak) { st.classList.add('mlci'); setTimeout(() => st.classList.remove('mlci'), 1600); }
-      if (e.uznan) { if (!e.jiny) r.rada(`Akord je poznat, jen struna ${JMENA_STRUN[e.nezni]} mlčí.`, false); return; }
-      kolikrat = posl === kl ? kolikrat + 1 : 1; posl = kl; const nahlas = kolikrat > 1 && !mereno && performance.now() - naposled > 12000; if (nahlas) naposled = performance.now(); r.rada(POKYNY[kl], nahlas);
+      const f = St.akordy[e.a].hmat[e.nezni], veta = e.jiny ? POKYNY.jinyAkord : radaStruna(nastroj, f ? 'nezni' : 'prazdna', e.nezni); const st = $$('.brnkadlo i', r.plocha)[e.nezni]; if (st && e.a === ak) { st.classList.add('mlci'); setTimeout(() => st.classList.remove('mlci'), 1600); }
+      if (e.uznan) { if (!e.jiny) r.rada(`Akord je poznat, jen struna ${St.jmena[e.nezni]} mlčí.`, false); return; }
+      kolikrat = posl === veta ? kolikrat + 1 : 1; posl = veta; const nahlas = kolikrat > 1 && !mereno && performance.now() - naposled > 12000; if (nahlas) naposled = performance.now(); r.rada(veta, nahlas);
     });
     let mereno = false; ukaz(l.akordy[0]); await r.pokyn('akord'); if (!r.zije) return;
     for (const a of l.akordy) {
-      ukaz(a); akord(nastroj, a, cas() + 0.1, 1.6); r.rada(uke ? `${nazevAkordu(a)}: položit prsty a brnknout přes všechny struny.` : `${nazevAkordu(a)}: položit prsty a zahrát.`, false);
+      ukaz(a); akord(nastroj, a, cas() + 0.1, 1.6); r.rada(uke ? `${nazevAkordu(a)}: ${nastroj === 'uke' ? 'položit prsty a brnknout přes všechny struny' : `položit prsty a brnknout od struny ${St.jmena[T(a).findIndex(m => m !== null)]}`}.` : `${nazevAkordu(a)}: položit prsty a zahrát.`, false);
       for (let i = 0; i < opak && r.zije; i++) { const t0 = performance.now(), e = await r.naAkord(a, vsechny); if (!e || !r.zije) return; if (performance.now() - t0 > 14000) chyb++; r.krok(krok++, true); const k = $('.akordkarta', r.plocha); k.classList.remove('ano'); void k.offsetWidth; k.classList.add('ano'); r.tancuj(); if (e.zdroj === 'mik') await cekej(350); else await cekej(120); r.rada(i < opak - 1 ? ['Zní to čistě. Zvednout prsty a položit znovu.', 'Ještě jednou.', 'A naposledy.'][opak - i === 2 && i ? 2 : Math.min(i, 1)] : 'Akord sedí.', false); }
       await cekej(500); r.tancuj(false);
     }
@@ -245,7 +245,7 @@ export function dynamika(kam, l, nastroj) {
   const sily = l.sily || 'pfpfpf', N = sily.length, r = new Ram(kam, l.nazev, N);
   (async () => {
     let ref = null, chyb = 0; r.plocha.innerHTML = `<div class="dynamika"><div class="balon"><b></b></div></div>`; const B = $('.balon', r.plocha);
-    r.pole.innerHTML = `<div class="silne"><button class="tl" data-s="0.15">${ikona('hlas')}potichu</button><button class="tl hlavni" data-s="0.7">${ikona('hlas')}hlasitě</button></div>`; $('.silne', r.pole).onclick = e => { const s = e.target.closest('[data-s]')?.dataset.s; if (!s) return; nastroj === 'uke' ? akord('uke', 'C', cas(), 1, { sila: s * 1.1, hrac: true }) : ton('klavir', 60, cas(), 1, +s, true); poDotyku(); bus.vysli('uder', { t: cas(), sila: +s, zdroj: 'dotyk' }); };
+    r.pole.innerHTML = `<div class="silne"><button class="tl" data-s="0.15">${ikona('hlas')}potichu</button><button class="tl hlavni" data-s="0.7">${ikona('hlas')}hlasitě</button></div>`; $('.silne', r.pole).onclick = e => { const s = e.target.closest('[data-s]')?.dataset.s; if (!s) return; jeStrunny(nastroj) ? akord(nastroj, nastroj === 'uke' ? 'C' : 'Em', cas(), 1, { sila: s * 1.1, hrac: true }) : ton('klavir', 60, cas(), 1, +s, true); poDotyku(); bus.vysli('uder', { t: cas(), sila: +s, zdroj: 'dotyk' }); };
     await r.rada('Nejdřív zahrát jeden tón běžnou silou.');
     const uder = () => new Promise(v => { let m = 0, c; const o = r.na('uder', e => { if (e.zdroj === 'dotyk') { o(); v(e); return; } m = e.sila; const t0 = performance.now(); c = setInterval(() => { m = Math.max(m, mik.hladina); if (performance.now() - t0 > 160) { clearInterval(c); o(); v({ ...e, sila: m }); } }, 15); }); r.uklid.push(() => { clearInterval(c); v(null); }); });
     const p = await uder(); if (!p) return; ref = p.zdroj === 'dotyk' ? 0.4 : p.sila;
@@ -290,13 +290,16 @@ export function artikulace(kam, l, nastroj) {
 }
 
 /** Ladička. V lekci projde čtyři struny, v dílně běží volně. */
-export function ladeni(kam, l) {
-  const r = new Ram(kam, l.nazev, l.volne ? 0 : 4); r.el.classList.add('ladeniO');
+export function ladeni(kam, l, nastroj = 'uke') {
+  if (!jeStrunny(nastroj)) nastroj = 'uke'; const { struny: STRUNY, jmena: JMENA_STRUN } = STRUNNE[nastroj], N = STRUNY.length; mik.dolni = STRUNNE[nastroj].dolni;
+  const r = new Ram(kam, l.nazev, l.volne ? 0 : N); r.el.classList.add('ladeniO');
   r.plocha.innerHTML = `<div class="ladicka"><svg viewBox="0 0 400 220"><path class="vys" d="M34 193A166 166 0 0 1 366 193" fill="none" stroke="#fff3da" stroke-width="46"/>${['#e0432b', '#f0822a', '#f6c02c', '#4faf3c', '#f6c02c', '#f0822a', '#e0432b'].map((f, i) => { const b = q => `${(200 - 164 * Math.cos(q)).toFixed(1)} ${(193 - 164 * Math.sin(q)).toFixed(1)}`, m = [0.02, 0.5, 0.98, 1.38, 1.762, 2.162, 2.642, 3.122]; return `<path d="M${b(m[i])}A164 164 0 0 1 ${b(m[i + 1] - 0.03)}" fill="none" stroke="${f}" stroke-width="32"/>`; }).join('')}<g class="rucka vys"><path d="M192 190L198 46Q200 40 202 46L208 190Z" fill="#fff3da"/><path d="M195 190L199 56h2L205 190Z" fill="#ec4630"/><circle cx="200" cy="190" r="19" fill="#fff3da"/><circle cx="200" cy="190" r="14" fill="#f6b41c"/></g></svg><div class="tonL"><b>–</b><small>čeká na strunu</small><div class="slysiL"><span>${ikona('ucho')}</span><i><u></u></i></div></div></div>`;
-  r.pole.innerHTML = `<div class="struny4">${[0, 1, 2, 3].map(i => `<button data-s="${i}" style="--b:${barva(STRUNY[i])}"><b>${JMENA_STRUN[i]}</b><i>${ikona('fajfka')}</i></button>`).join('')}</div>${l.volne ? '' : `<button class="tl preskoc">Naladěno, pokračovat${ikona('dal')}</button>`}`;
+  r.pole.innerHTML = `<div class="struny4 n${STRUNY.length}">${STRUNY.map((m, i) => `<button data-s="${i}" style="--b:${barva(m)}"><b>${JMENA_STRUN[i]}</b><i>${ikona('fajfka')}</i></button>`).join('')}</div>${l.volne ? '' : `<button class="tl preskoc">Naladěno, pokračovat${ikona('dal')}</button>`}`;
   let akt = l.volne ? null : 0, drz = 0, hl = 99, zkousi = false; mik.ladi = true; r.uklid.push(() => { mik.ladi = false; mik.ladeni = null; }); const SL = $('.slysiL', r.plocha), hla = $('.slysiL u', r.plocha); const ok = new Set(), R = $('.rucka', r.plocha), Tn = $('.tonL b', r.plocha), Tm = $('.tonL small', r.plocha), S = $$('.struny4 button', r.pole);
-  const vyber = i => { akt = i; S.forEach((b, j) => b.classList.toggle('ted', j === i)); if (i !== null) { cteni = []; hl = 99; ton('uke', STRUNY[i], cas(), 1.1); Tn.textContent = JMENA_STRUN[i]; } }; $('.struny4', r.pole).onclick = e => { const b = e.target.closest('[data-s]'); if (b) vyber(+b.dataset.s); };
-  const pr = $('.preskoc', r.pole); if (pr) pr.onclick = () => konecKola(r, ok.size === 4 ? 3 : 2);
+  const vyber = i => { akt = i; S.forEach((b, j) => b.classList.toggle('ted', j === i)); if (i !== null) { cteni = []; hl = 99; ton(nastroj, STRUNY[i], cas(), 1.1); Tn.textContent = JMENA_STRUN[i]; } }; $('.struny4', r.pole).onclick = e => { const b = e.target.closest('[data-s]'); if (b) vyber(+b.dataset.s); };
+  // Ladička v dílně: přepnutí nástroje ji otevře znovu.
+  if (l.volne) { const q = h(`<div class="prepinac">${Object.keys(STRUNNE).map(x => `<button data-n="${x}" class="${x === nastroj ? 'je' : ''}">${ikona(x)}${x === 'uke' ? 'Ukulele' : 'Kytara'}</button>`).join('')}</div>`); $('.prubeh', r.el).replaceWith(q); q.onclick = e => { const x = e.target.closest('[data-n]')?.dataset.n; if (x && x !== nastroj) r.konec({ nastroj: x }); }; }
+  const pr = $('.preskoc', r.pole); if (pr) pr.onclick = () => konecKola(r, ok.size === N ? 3 : 2);
   (async () => { await r.rada(l.volne ? 'Brnknout na strunu. Klepnutí na písmeno přehraje správný tón.' : POKYNY.ladeni, !l.volne && poprve('ladeni')); if (r.zije && akt === 0) vyber(0); })();
   // Bez mikrofonu se ladí podle sluchu, zapnout ho jde rovnou tady.
   const zap = h(`<button class="tl zapM" hidden>${ikona('ucho')}Zapnout mikrofon</button>`); $('.tonL', r.plocha).append(zap); zap.onclick = async () => { zkousi = true; zap.disabled = true; const ano = await zapniMikrofon(); if (ano) { stav().mikrofon = true; uloz(); } zkousi = false; zap.disabled = false; };
@@ -313,7 +316,7 @@ export function ladeni(kam, l) {
     if (akt !== null && Math.abs(midi - STRUNY[akt]) > 1.2) { const j = STRUNY.findIndex((m, i) => i !== akt && Math.abs(midi - m) < 0.6); if (j >= 0) { drz = 0; r.plocha.classList.remove('sedi'); Tn.textContent = JMENA_STRUN[j]; Tm.textContent = `zní struna ${JMENA_STRUN[j]}, na řadě je ${JMENA_STRUN[akt]}`; R.style.transform = 'rotate(-58deg)'; return; } }
     let d = midi - STRUNY[s]; while (d > 7) d -= 12; while (d < -7) d += 12; const c = d * 100; R.style.transform = `rotate(${mezi(c, -58, 58)}deg)`; Tn.textContent = JMENA_STRUN[s];
     const sedi = Math.abs(c) < 7; Tm.textContent = sedi ? 'naladěno' : c < 0 ? 'natáhnout, tón je nízko' : 'povolit, tón je vysoko'; r.plocha.classList.toggle('sedi', sedi); S.forEach((b, j) => b.classList.toggle('ted', j === s)); if (sedi) drz++; else drz = 0;
-    if (drz > 14 && !ok.has(s)) { ok.add(s); S[s].classList.add('ma'); drz = 0; window.Android?.vibruj?.(30); if (!l.volne) { r.krok(ok.size - 1, true); if (ok.size === 4) { clearInterval(iv); konecKola(r, 3); return; } vyber([0, 1, 2, 3].find(i => !ok.has(i))); } }
+    if (drz > 14 && !ok.has(s)) { ok.add(s); S[s].classList.add('ma'); drz = 0; window.Android?.vibruj?.(30); if (!l.volne) { r.krok(ok.size - 1, true); if (ok.size === N) { clearInterval(iv); konecKola(r, 3); return; } vyber(STRUNY.findIndex((_, i) => !ok.has(i))); } }
   }, 40); r.uklid.push(() => clearInterval(iv)); R.style.transform = 'rotate(-58deg)';
   return r.slib;
 }
@@ -321,19 +324,19 @@ export function ladeni(kam, l) {
 /** Brnkání a rozklady: tóny akordu jeden po druhém podle vzorku. Bez akordu se hrají prázdné struny. */
 const PIMA = ['p', 'p', 'i', 'm'];
 export function brnkani(kam, l, nastroj) {
-  const uke = nastroj === 'uke', r = new Ram(kam, l.nazev, l.kola.length * 2), T = a => uke ? STRUNY.map((s, i) => s + (a ? UKE_AKORDY[a].hmat[i] : 0)) : KLAVIR_AKORDY[a].tony, vse = l.kola.flatMap(k => T(k.a));
+  const uke = jeStrunny(nastroj), St = STRUNNE[nastroj], r = new Ram(kam, l.nazev, l.kola.length * 2), T = a => uke ? tonyStrun(nastroj, a) : KLAVIR_AKORDY[a].tony, vse = l.kola.flatMap(k => T(k.a)), Pr = nastroj === 'kytara' ? ['palec', 'palec', 'palec', 'ukazováček', 'prostředníček', 'prsteníček'] : ['palec', 'palec', 'ukazováček', 'prostředníček'], ZN = { palec: 'p', ukazováček: 'i', prostředníček: 'm', prsteníček: 'a' };
   const n = vytvorNastroj(nastroj, r.pole, uke ? { prazcu: 4, volnaG: true } : { od: Math.min(...vse), po: Math.max(...vse) });
   (async () => {
     let chyb = 0, vsech = 0; const pokyn = uke ? (l.kola[0].a ? POKYNY.brnkani : POKYNY.brnkaniPrazdne) : POKYNY.rozklad; await r.rada(pokyn);
     for (let i = 0; i < l.kola.length && r.zije; i++) {
-      await r.pulka(i, l.kola.length, chyb, pokyn); if (!r.zije) return; const { a, v } = l.kola[i], t = T(a), kde = q => uke ? { struna: q, prazec: a ? UKE_AKORDY[a].hmat[q] : 0, m: t[q], prst: a ? UKE_AKORDY[a].prsty[q] : 0 } : { m: t[q], prst: KLAVIR_AKORDY[a].prsty[q] };
-      r.plocha.innerHTML = `<div class="brnkani">${a ? kartaAkordu(a, nastroj) : ''}<div class="vzorek">${v.map(q => `<span class="kapka" style="--b:${barva(t[q])};--v:${q}"><b>${uke ? JMENA_STRUN[q] : nazev(t[q])}</b><small>${uke ? PIMA[q] : KLAVIR_AKORDY[a].prsty[q]}</small></span>`).join('')}</div><button class="kulate velke" data-z aria-label="Poslechnout">${ikona('ucho')}</button></div>`;
+      await r.pulka(i, l.kola.length, chyb, pokyn); if (!r.zije) return; const { a } = l.kola[i], v = strunyVzoru(nastroj, a, l.kola[i].v), t = T(a), kde = q => uke ? { struna: q, prazec: a ? St.akordy[a].hmat[q] : 0, m: t[q], prst: a ? St.akordy[a].prsty[q] : 0 } : { m: t[q], prst: KLAVIR_AKORDY[a].prsty[q] };
+      r.plocha.innerHTML = `<div class="brnkani">${a ? kartaAkordu(a, nastroj) : ''}<div class="vzorek">${v.map(q => `<span class="kapka" style="--b:${barva(t[q])};--v:${q}"><b>${uke ? St.jmena[q] : nazev(t[q])}</b><small>${uke ? ZN[Pr[q]] : KLAVIR_AKORDY[a].prsty[q]}</small></span>`).join('')}</div><button class="kulate velke" data-z aria-label="Poslechnout">${ikona('ucho')}</button></div>`;
       const K = $$('.kapka', r.plocha), hlavni = { stisk: (m, ok) => n.stisk(m, ok, uke ? t.indexOf(m) : undefined) }; let hr = false;
       const ukazka = async () => { if (hr) return; hr = true; for (let j = 0; j < v.length && r.zije; j++) { ton(nastroj, t[v[j]], cas(), 0.9); K[j].classList.add('zni'); await cekej(330); K[j].classList.remove('zni'); } hr = false; }; $('[data-z]', r.plocha).onclick = ukazka;
       r.rada(a ? `${nazevAkordu(a)}: poslouchat…` : 'Poslouchat…', false); await cekej(350); await ukazka(); if (!r.zije) return;
       for (let kolo = 0; kolo < 2; kolo++) {
         r.rada(kolo ? 'Ještě jednou, pravidelně.' : uke ? 'Teď brnkat zleva doprava, vždy jen jednu strunu.' : 'Teď zahrát zleva doprava, vždy jen jednu klávesu.', false); K.forEach(x => x.classList.remove('ma')); let ok = true; const casy = [];
-        for (let j = 0; j < v.length; j++) { K[j].classList.add('ceka'); n.ukaz([kde(v[j])], uke ? ['palec', 'palec', 'ukazováček', 'prostředníček'][v[j]] : ''); vsech++; const o = await r.naTon(t[v[j]], { nastroj: hlavni, naOmyl: m => r.rada(`Zaznělo ${nazev(m)}, hledá se ${nazev(t[v[j]])}.`, false) }); if (o === null) return; if (o) { chyb++; ok = false; } casy.push(cas()); K[j].classList.remove('ceka'); K[j].classList.add('ma'); await cekej(60); }
+        for (let j = 0; j < v.length; j++) { K[j].classList.add('ceka'); n.ukaz([kde(v[j])], uke ? Pr[v[j]] : ''); vsech++; const o = await r.naTon(t[v[j]], { nastroj: hlavni, naOmyl: m => r.rada(`Zaznělo ${nazev(m)}, hledá se ${nazev(t[v[j]])}.`, false) }); if (o === null) return; if (o) { chyb++; ok = false; } casy.push(cas()); K[j].classList.remove('ceka'); K[j].classList.add('ma'); await cekej(60); }
         r.krok(i * 2 + kolo, ok); const d = casy.slice(1).map((x, j) => x - casy[j]), pr = d.reduce((x, y) => x + y, 0) / d.length, kolis = Math.sqrt(d.reduce((x, y) => x + (y - pr) ** 2, 0) / d.length) / pr;
         if (ok) r.rada(kolis < 0.28 ? 'Pravidelné jako hodiny.' : 'Tóny sedí. Pomůže počítat v duchu, ať jdou pravidelně.', false); await cekej(kolo ? 500 : 750);
       }
@@ -365,4 +368,4 @@ export function teorie(kam, l, nastroj) {
   return r.slib;
 }
 const VSE = { brnkani, teorie, ozvena, rytmus, sluch, najdi, noty, akord: akordy, dynamika, prsty, artikulace, ladeni };
-export const AKTIVITY = Object.fromEntries(Object.entries(VSE).map(([typ, f]) => [typ, (kam, l, n) => { Ram.typ = typ; Ram.uke = n === 'uke'; Ram.co = coHrat(typ, l, n); return f(kam, l, n); }]));
+export const AKTIVITY = Object.fromEntries(Object.entries(VSE).map(([typ, f]) => [typ, (kam, l, n) => { Ram.typ = typ; Ram.nastroj = n; Ram.uke = jeStrunny(n); Ram.co = coHrat(typ, l, n); return f(kam, l, n); }]));

@@ -9,7 +9,7 @@
 - Volné hraní: `node test/volne.mjs [složka pro snímky]`, zvuk z reproduktoru zpátky v mikrofonu: `node test/ozvena.mjs`
 - Tlačítko Zpět na každé obrazovce: `node test/zpet.mjs [složka pro snímky]`. Nová obrazovka bez záhlaví dostane `ZPET` z `obrazovky.js`.
 - Trénink: `node test/trenink.mjs` (dva tréninky a otevření další větve, asi 2 minuty), `node test/trenink.mjs cviceni u3 k5-rozklady` odehraje všechny druhy cvičení daných větví nebo technik
-- Lekce dotykem: `node test/lekce.mjs u1 k3-7` (bez parametrů všech 84, asi 5 minut)
+- Lekce dotykem: `node test/lekce.mjs u1 k3-7` (`g2` je kytara, bez parametrů všech 126, asi 8 minut)
 - Namluvení nových vět: `python3 tools/namluv.py` (Gemini TTS, bezplatná vrstva má 10 žádostí denně na model; `--plan` vypíše dávky, zbytek je v hlavičce skriptu)
 - Grafika (Blender z PyPI: `pip install bpy scipy`, Python 3.13, výstupy mimo repozitář):
   `krajiny.py vse K`, `obrysy.mjs o.json` + `loutky.py o.json L`, `predmety.py V pismo.ttf`, `vyvoz.py K L V`. Obrázky k výkladu: `node zadani.mjs > zadani.json`, `vyklad.py O 0/1` nebo `vyklad.py O drzeni,akordObr:C`, náhled přidá třetí parametr, potom `vyvoz-vyklad.py O` (vše v `tools/grafika/`). Ikona: `node tools/ikona.mjs`.
@@ -32,6 +32,8 @@
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
 - Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.
+- Ukulele a kytara sdílejí kód. Vše, čím se liší (struny, jména, hmaty, prsty, rozsah poslechu), je v `nauka.js: STRUNNE`, podmínka je `jeStrunny(n)`, ne `n === 'uke'`. V hmatu kytary znamená -1 strunu, která se nehraje. Vzorek brnkání u kytary má 0 = basová struna akordu, 1 až 3 = G, H, e (`strunyVzoru`).
+- V `modely.py` drží míry nástroje `NAS`, kytarové scény ve `vyklad.py` obaluje `ky(...)`. Struna 0 je vždy ta nejblíž k očím.
 - Založení i úprava hráče je jeden formulář (`formularHrace` v `obrazovky.js`).
 - Prsty na klavír počítá `js/prstoklad.js` (bez obrazovky) pro celou písničku, `n.prst` v datech má přednost. V `Hrani` jsou ve skupině pole `prsty` a `ruce`, volba hráče je `vyber.prsty`.
 - Zpět při hraní vede o krok (`Hrani.krokZpet`): hraní, výsledek i úsek do nabídky, z nabídky pryč. Nové okno ve `Hrani` musí nastavit `this.nabidka = false`.

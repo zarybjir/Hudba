@@ -5,7 +5,7 @@ import { ikona } from './ikony.js';
 import * as st from './stav.js';
 import { spustZvuk, hrajPisen, ticho, ton, akord, kontext } from './zvuk.js';
 import { vypniMikrofon } from './mikrofon.js';
-import { barva, tmava, nazev, nazevAkordu, akordTridy } from './nauka.js';
+import { barva, tmava, nazev, nazevAkordu, akordTridy, jeStrunny } from './nauka.js';
 import { vytvorNastroj } from './nastroj.js';
 import { SR } from './prepis.js';
 import * as N from './navrh.js';
@@ -97,9 +97,9 @@ export function editor(n) {
   const e = obr(`<canvas class="svet"></canvas><header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><input class="jmenoP" maxlength="60" placeholder="Název písničky" autocomplete="off" aria-label="Název písničky"><button class="tl" data-a="text">${ikona('text')}Text</button><button class="tl" data-a="vic">${ikona('nastaveni')}Úpravy</button><button class="kulate" data-a="hraj" aria-label="Přehrát">${ikona('hraj')}</button></header>
     <div class="papirE"><div class="pasE"></div></div>
     <div class="nastrE"><div class="sk delky">${D.map(([x, t]) => `<button data-a="d:${x}" aria-label="Délka ${t}">${t}</button>`).join('')}<button data-a="tecka" aria-label="S tečkou, o polovinu delší">+½</button></div><div class="sk"><button data-a="pomlka">Pomlka</button><button data-a="smaz" aria-label="Smazat tón">${ikona('smazat')}</button></div><div class="sk posun" title="Posunout zbytek písně"><button data-a="s:-1" aria-label="Zbytek písně dřív">${ikona('zpet')}</button><small>zbytek</small><button data-a="s:1" aria-label="Zbytek písně později">${ikona('dal')}</button></div><div class="sk"><button data-a="krok" aria-label="Vrátit poslední změnu">${ikona('vratit')}</button></div>${nas === 'klavir' ? `<div class="sk"><button data-a="o:-1" aria-label="Klávesnice níž">${ikona('dolu')}</button><button data-a="o:1" aria-label="Klávesnice výš">${ikona('nahoru')}</button></div>` : ''}</div>
-    <div class="nastrojPole"></div><div class="vrstva"><div class="karta"></div></div>`, 'editO ' + nas);
+    <div class="nastrojPole"></div><div class="vrstva"><div class="karta"></div></div>`, `editO ${nas} ${jeStrunny(nas) ? 'strun' : ''}`);
   pozadi(e, 'houby'); const papirE = $('.papirE', e), pas = $('.pasE', e), V = $('.vrstva', e), J = $('.jmenoP', e); J.value = n.nazev; let U;
-  const nastroj = () => { $('.nastrojPole', e).replaceChildren(); U = nas === 'uke' ? vytvorNastroj('uke', $('.nastrojPole', e), { prazcu: 9 }) : vytvorNastroj('klavir', $('.nastrojPole', e), { od: 55 + okt * 12, po: 79 + okt * 12 }); };
+  const nastroj = () => { $('.nastrojPole', e).replaceChildren(); U = jeStrunny(nas) ? vytvorNastroj(nas, $('.nastrojPole', e), { prazcu: 9 }) : vytvorNastroj('klavir', $('.nastrojPole', e), { od: 55 + okt * 12, po: 79 + okt * 12 }); };
   const zmen = f => { stop(); const p = N.kopie(n); hist.push({ n: p, k, vyb }); if (hist.length > 80) hist.shift(); f(); n = N.uklid(n); uloz(); };
   const uloz = () => { if (!ulozPisen(n)) oznam('Úložiště zařízení je plné, písnička se neuložila.'); };
   const S = () => parseFloat(getComputedStyle(document.documentElement).fontSize) * 3.1; // šířka doby

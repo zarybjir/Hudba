@@ -131,8 +131,8 @@ export function shoda(chr, tridy) {
  * Zahrál se očekávaný akord? Porovná se s ostatními akordy, se kterými se dá splést,
  * proto stačí být nejlepší nebo těsně za nejlepším a mít dost energie uvnitř akordu.
  */
-export function jeAkord(sp, tridy, ostatni = []) {
-  const chr = chroma(vrcholy(sp)), s = shoda(chr, tridy);
+export function jeAkord(sp, tridy, ostatni = [], fmin = 110) {
+  const chr = chroma(vrcholy(sp, fmin)), s = shoda(chr, tridy);
   // Při pomalém brnknutí zní nejdřív jen část strun: dokud některý tón chybí, akord to není.
   const uplny = tridy.every(t => chr[t] > 0.1);
   let nej = 0;
@@ -144,15 +144,15 @@ export function jeAkord(sp, tridy, ostatni = []) {
 }
 
 /**
- * Proč akord na ukulele nesedí? tony = čtyři tóny hmatu (G C E A).
+ * Proč akord na strunách nesedí? tony = tóny hmatu od první struny, null u struny, která se nehraje.
  * Vrací { nezni: struna } když jedna struna mlčí, { jiny: true } když zní tón mimo akord, jinak null (radši nic než špatná rada).
  */
-export function radaAkordu(sp, tony) {
-  const v = vrcholy(sp), sila = m => { let a = 0; for (const x of v) if (Math.abs(x.m - m) < 0.42) a = Math.max(a, x.a); return a; }, L = tony.map(sila), max = Math.max(...L); if (!max) return null;
+export function radaAkordu(sp, vsechny, fmin = 110) {
+  const kde = vsechny.map((m, i) => i).filter(i => vsechny[i] !== null), tony = kde.map(i => vsechny[i]), v = vrcholy(sp, fmin), sila = m => { let a = 0; for (const x of v) if (Math.abs(x.m - m) < 0.42) a = Math.max(a, x.a); return a; }, L = tony.map(sila), max = Math.max(...L); if (!max) return null;
   const tridy = tony.map(trida), alikvota = x => v.some(y => { const p = x.f / y.f, h = Math.round(p); return h > 1 && h < 9 && y.a > x.a * 0.12 && Math.abs(12 * Math.log2(p / h)) < 0.35; });
   if (v.some(x => x.m > 54.5 && x.m < 77.5 && x.a > max * 0.3 && Math.abs(x.m - Math.round(x.m)) < 0.4 && !tridy.includes(trida(Math.round(x.m))) && !alikvota(x))) return { jiny: true };
   const zni = L.map(a => a > max * 0.16), ne = L.map((a, i) => i).filter(i => L[i] < max * 0.035);
-  return ne.length === 1 && zni.every((z, i) => z || i === ne[0]) && !tony.some((m, i) => i !== ne[0] && m === tony[ne[0]]) ? { nezni: ne[0] } : null;
+  return ne.length === 1 && zni.every((z, i) => z || i === ne[0]) && !tony.some((m, i) => i !== ne[0] && m === tony[ne[0]]) ? { nezni: kde[ne[0]] } : null;
 }
 
 // ── Nový tón přes doznívající struny ─────────────────────
@@ -171,11 +171,12 @@ function vrchol(x, od, n, f0, sr) {
  * Kolik z tónu m přibylo mezi úsekem před úderem a po něm. Znějící struna kmitá dál ve stejné fázi, takže její
  * pokračování jde předpovědět a odečíst. Znovu rozeznělá struna začne v jiné fázi, i když není hlasitější.
  * pred, po: začátky úseků o n vzorcích ve společné historii x, pred může chybět (null). Vrací { sila, podil, zaklad, a } (a = síla základního tónu) nebo null, když tón nezní.
+ * hlubina: hluboká struna, jejíž základní tón mikrofon telefonu skoro neslyší. Stačí pak druhá a třetí složka.
  */
-export function novyTon(x, pred, po, n, m, sr) {
-  const f0 = kmitocet(m); let E = 0, R = 0, sl = 0, nov = 0, a1 = 0, r1 = 0, max = 0;
+export function novyTon(x, pred, po, n, m, sr, hlubina = false) {
+  const f0 = kmitocet(m), mam = []; let E = 0, R = 0, sl = 0, nov = 0, a1 = 0, r1 = 0, max = 0;
   for (let h = 1; h <= 5 && f0 * h < 4200; h++) {
-    const t = vrchol(x, po, n, f0 * h, sr); if (!t) { if (h === 1) return null; continue; }
+    const t = vrchol(x, po, n, f0 * h, sr); if (!t) { if (h === 1 && !hlubina) return null; continue; } mam[h] = t.a;
     const p = pred === null ? null : vrchol(x, pred, n, f0 * h, sr); let r = t.a;
     if (p) {
       const [a, b] = slozka(x, pred, n, p.f, sr), [c, d] = slozka(x, po, n, p.f, sr), u = 2 * Math.PI * p.f * (po - pred) / sr, cu = Math.cos(u), su = Math.sin(u), P = a * cu - b * su, Q = a * su + b * cu;
@@ -183,6 +184,6 @@ export function novyTon(x, pred, po, n, m, sr) {
     }
     if (h === 1) { a1 = t.a; r1 = r; } max = Math.max(max, t.a); E += t.a * t.a; R += r * r; if (t.a > 0.05 * max) { sl++; if (r > 0.35 * t.a) nov++; }
   }
-  return { sila: Math.sqrt(R), podil: Math.sqrt(R / (E || 1)), nove: nov / (sl || 1), zaklad: a1 / (max || 1), zakladNovy: r1 / (a1 || 1), a: a1 };
+  return { sila: Math.sqrt(R), podil: Math.sqrt(R / (E || 1)), nove: nov / (sl || 1), zaklad: a1 / (max || 1), zakladNovy: r1 / (a1 || 1), a: a1, slozky: hlubina && mam[2] > 0.06 * max && mam[3] > 0.06 * max };
 }
 export { kmitocet };

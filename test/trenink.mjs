@@ -35,7 +35,7 @@ async function vsechnaCviceni(chci) {
     while (vse.length) {
       const [id, cv] = vse.shift(), { b, p } = await prohlizec(s.url), t = Date.now();
       try {
-        await hrac(p, { nastroj: id[0] === 'u' ? 'uke' : 'klavir' }); await pripravHrace(p, id.slice(0, 2) + '-7'); await robot(p);
+        await hrac(p, { nastroj: { u: 'uke', g: 'kytara', k: 'klavir' }[id[0]] }); await pripravHrace(p, id.slice(0, 2) + '-7'); await robot(p);
         const v = await zahraj(p, id, cv);
         if (!(v >= 1)) throw new Error('bez hvězd: ' + v);
         if (p.chyby.length) throw new Error('konzole: ' + p.chyby[0]);

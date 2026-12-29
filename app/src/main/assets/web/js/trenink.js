@@ -2,7 +2,7 @@
 // Větev = kapitola. Technika má několik druhů cvičení a každé se pokaždé poskládá znovu.
 import { OSNOVA, VSECHNY_LEKCE } from './obsah.js';
 import { PISNE, pisen } from './pisne.js';
-import { jmeno } from './nauka.js';
+import { jmeno, KYTARA_STRUNY } from './nauka.js';
 
 /** Kolik různých cvičení se musí povést (aspoň 2 hvězdy), aby byla technika zvládnutá. */
 export const CIL = 3;
@@ -65,6 +65,10 @@ const ROZ_L = [[0, 1, 2], [2, 1, 0], [0, 1, 2, 1], [0, 2, 1, 2]], ROZ_T = [[0, 2
 const G4 = T('G4 C4 E4 A4'), V = { volnaG: true }, PET = T('C4 D4 E4 F4 G4'), PETL = T('C3 D3 E3 F3 G3'), OKT = T('C4 D4 E4 F4 G4 A4 B4 C5'), P = { poloha: true };
 const uA = ({ hot }) => hot('u3-5') ? ['C', 'Am', 'F'] : ['C', 'Am'], u4A = ({ hot }) => hot('u4-6') ? ['C', 'F', 'G7', 'Am'] : ['C', 'G7', 'Am'], kA = ({ hot }) => ['C', ...(hot('k4-2') ? ['F'] : []), ...(hot('k4-3') ? ['G7'] : []), ...(hot('k4-6') ? ['Am', 'Dm'] : [])], kA2 = x => { const a = kA(x); return a.length > 1 ? a : ['C', 'F']; };
 
+const E6 = T('E2 A2 D3 G3 B3 E4'), KOKT = T('C3 D3 E3 F3 G3 A3 B3 C4'), g3A = ({ hot }) => hot('g3-5') ? ['Em', 'Am', 'D'] : ['Em', 'Am'], g4A = ({ hot }) => hot('g4-6') ? ['D', 'A7', 'G', 'Em'] : ['D', 'A7', 'Em'], g5A = ['C', 'Am', 'Em', 'G'];
+// Vybrnkávání na kytaře: 0 = basová struna akordu, 1–3 = struny G, H a e. Čísla od 10 jsou struny od nejtlustší.
+const PRSTY_K = [[0, 1, 2, 3], [0, 3, 2, 1], [0, 2, 1, 3], [0, 1, 2, 1]], PRSTY_KT = [[0, 1, 2, 3, 2, 1], [0, 1, 2, 1, 3, 1, 2, 1], [0, 2, 1, 2, 3, 2, 1, 2], [0, 1, 2, 3, 0, 1, 2, 3]], STRUNU = [[10, 11, 12, 13, 14, 15], [15, 14, 13, 12, 11, 10]];
+
 export const TECHNIKY = {
   u1: [
     t('u1-struny', 'Brnkání strun', 'ozvena', 'u1-3', [c('poporade', 'Struny popořadě', cesta(G4, V)), c('preskoc', 'Struny na přeskáčku', cesta(G4, { skok: 3, ...V })), c('dvojice', 'Dvě struny dokola', houpacka(G4, V)), c('vlna', 'Tam a zpátky', vlna(G4, V)), c('honicka', 'Honička strun', najdi(G4, V))]),
@@ -104,6 +108,45 @@ export const TECHNIKY = {
     t('u6-prsty', 'Brnkání s výměnami', 'znovu', 'u6-5', [c('ohen', 'Řada u ohně', brnkani(['Am', 'F', 'C', 'G7', 'E7'], PRSTY_T, { stejny: true, kol: 5 })), c('michane', 'Pokaždé jiný vzorek', brnkani(['Am', 'Dm', 'E7', 'C', 'G'], [...PRSTY_L, ...PRSTY_T])), c('valcik', 'Brnkání na tři', brnkani(['F', 'Bb', 'C7', 'Dm'], VALCIK)), c('rytmus', 'Doprovod u ohně', doprovod([...SIPKY, ...OSTROV], ['Am', 'F', 'C', 'G7', 'E7']))]),
     t('u6-dynamika', 'Hlasitě a potichu', 'hlas', 'u6-4', [c('stridat', 'Střídání', dynamika(['pfpfpf', 'fpfpfp'])), c('prekvapeni', 'Nečekané změny', dynamika(['ppfpff', 'fppffp', 'pffpfp', 'ffppfp'])), c('ozvena', 'Hlas a ozvěna', dynamika(['fpfpfpfp'])), c('potichu', 'Většinou potichu', dynamika(['pppfpp', 'ppfppp', 'pfpppp']))]),
     teorie('u6', 'u6-1')],
+  g1: [
+    t('g1-tenke', 'Tenké struny', 'ozvena', 'g1-3', [c('poporade', 'Struny popořadě', cesta(E6.slice(3))), c('preskoc', 'Struny na přeskáčku', cesta(E6.slice(3), { skok: 2 })), c('dvojice', 'Dvě struny dokola', houpacka(E6.slice(3))), c('vlna', 'Tam a zpátky', vlna(E6.slice(3))), c('honicka', 'Honička strun', najdi(E6.slice(3)))]),
+    t('g1-tep', 'Pravidelný tep', 'buben', 'g1-4', [c('pomlky', 'Kroky a ticho', rytmus(CTVRTKY)), c('dlouhe', 'Dlouhé a krátké', rytmus(PULOVE)), c('skladany', 'Rytmus z kostek', skladany(['1', 'R:1', '2'])), c('svizne', 'Svižný krok', rytmus(CTVRTKY.slice(0, 5), { bpm: 94 })), c('valcik', 'Na tři doby', skladany(['1', '2', 'R:1'], { dob: 3 }))]),
+    t('g1-tluste', 'Tlusté struny', 'ozvena', 'g1-5', [c('poporade', 'Struny popořadě', cesta(E6.slice(0, 3))), c('vsech', 'Všech šest strun', cesta(E6, { skok: 2 })), c('dvojice', 'Dvě struny dokola', houpacka(E6.slice(0, 3))), c('daleko', 'Velké skoky', cesta(E6, { skok: 4 })), c('honicka', 'Honička šesti strun', najdi(E6))]),
+    t('g1-palec', 'Palec po strunách', 'ruka', 'g1-6', [c('dolu', 'Struny shora dolů', brnkani([null], [[0, 1, 2, 3, 4, 5], [0, 1, 2, 3], [2, 3, 4, 5]])), c('tri', 'Tři a tři', brnkani([null], [[0, 1, 2], [3, 4, 5], [5, 4, 3], [2, 1, 0]])), c('bas', 'Tlustá a tenká', brnkani([null], [[0, 5, 1, 5], [0, 3, 1, 4], [0, 4, 1, 4]])), c('michane', 'Pokaždé jinak', brnkani([null], [[0, 2, 1, 3], [5, 4, 3, 2], [0, 3, 4, 5], [1, 3, 4, 5]]))]),
+    ucho('g1', 'g1-5', [VYSKA, SMER, STEJNE, POCET]), teorie('g1', 'g1-2')],
+  g2: [
+    t('g2-cde', 'Tóny C, D a E', 'kytara', 'g2-2', [c('kroky', 'Kroky C, D, E', cesta(PET.slice(0, 3))), c('skoky', 'Skoky C, D, E', cesta(PET.slice(0, 3), { skok: 2 })), c('houpacka', 'Prst dolů a pryč', houpacka(PET.slice(0, 3))), c('vlna', 'Tam a zpátky', vlna(PET.slice(0, 3))), c('honicka', 'Honička tónů', najdi(PET.slice(0, 3)))]),
+    t('g2-efg', 'Tóny E, F a G', 'kytara', 'g2-4', [c('kroky', 'Kroky E, F, G', cesta(PET.slice(2))), c('skoky', 'Skoky E, F, G', cesta(PET.slice(2), { skok: 2 })), c('houpacka', 'Ukazováček a prsteníček', houpacka(PET.slice(2))), c('honicka', 'Honička tónů', najdi(PET.slice(2)))]),
+    t('g2-pet', 'Přechody mezi strunami', 'ozvena', 'g2-4', [c('kroky', 'Pět schodů', cesta(PET, { od: 3, po: 5 })), c('vzorek', 'Posouvaný vzorek', vzorek(PET, [[0, 1, 2], [0, 2, 1], [0, 1, 0, 1]])), c('skoky', 'Velké skoky', cesta(PET, { skok: 3 })), c('vlna', 'Vlna', vlna(PET)), c('honicka', 'Honička po celém krku', najdi([...E6.slice(0, 5), ...PET]))]),
+    t('g2-noty', 'Čtení not', 'noty', 'g2-5', [c('dolni', 'Dolní noty', noty(PET.slice(0, 3))), c('horni', 'Horní noty', noty(PET.slice(2))), c('vse', 'Pět not', noty(PET, { kol: 8 })), c('trojice', 'Noty po třech', noty(PET, { radek: 3, kol: 9 }))]),
+    ucho('g2', 'g2-4', [c('ton', 'Který tón po C', sluch('ton', { tony: PET })), VYSKA, SMER, POCET, STEJNE]), teorie('g2', 'g2-1')],
+  g3: [
+    t('g3-hmaty', 'Čisté akordy', 'akord', 'g3-2', [c('stridave', 'Každý akord dvakrát', hmaty(g3A)), c('trikrat', 'Dva akordy potřetí', hmaty(g3A, { pocet: 2, opak: 3 })), c('kolecko', 'Akordy dokola', ({ r, ...x }) => { const a = michej(r, g3A(x)); return { typ: 'akord', opak: 1, akordy: [...a, ...a].slice(0, 5) }; }), c('struna', 'Zkouška strunu po struně', brnkani(g3A, STRUNU, { kol: 3 }))]),
+    t('g3-vymeny', 'Výměny akordů', 'znovu', 'g3-3', [c('dva', 'Dva akordy', vymeny(g3A)), c('sprint', 'Rychlé výměny', vymeny(g3A, { cas: 25 })), c('rada', 'Akordy v řadě', postup(x => x.hot('g3-5') ? [['Em', 'Am', 'D', 'Am'], ['Am', 'D', 'Em'], ['D', 'Em', 'Am']] : [['Em', 'Am'], ['Am', 'Em']])), c('vrytmu', 'Výměna s rytmem', doprovod(['1 1 1 R:1', '1 1 R:1 R:1'], g3A, { smery: false }))]),
+    t('g3-sipky', 'Dolů a nahoru', 'dolu', 'g3-4', [c('zaklad', 'Šipky', rytmus(SIPKY, { smery: true })), c('svizne', 'Svižné šipky', rytmus(SIPKY, { smery: true, bpm: 90 })), c('kostky', 'Šipky z kostek', skladany(['1', '.5 .5'], { smery: true })), c('pomlky', 'Šipky s tichem', skladany(['1', '.5 .5', 'R:1'], { smery: true }))]),
+    t('g3-doprovod', 'Rytmus s akordy', 'buben', 'g3-4', [c('dvatakty', 'Akord na každý takt', doprovod(SIPKY.slice(0, 3), g3A)), c('stejny', 'Jeden rytmus, různé akordy', doprovod(SIPKY, g3A, { stejny: true })), c('pestry', 'Pestrý doprovod', doprovod(SIPKY, g3A)), c('natri', 'Doprovod na tři', doprovod(['1 1 1', '1 .5 .5 1', '1 1 .5 .5'], g3A))]),
+    t('g3-bas', 'Bas a akord', 'ruka', 'g3-3', [c('basy', 'Bas a tenké struny', brnkani(g3A, [[0, 1, 2, 3], [0, 3, 2, 1]])), c('stejne', 'Jeden vzorek', brnkani(g3A, PRSTY_K, { stejny: true })), c('michane', 'Pokaždé jiný vzorek', brnkani(g3A, PRSTY_K)), c('valcik', 'Brnkání na tři', brnkani(g3A, [[0, 1, 2], [0, 2, 3], [0, 3, 2]]))]),
+    teorie('g3', 'g3-1')],
+  g4: [
+    t('g4-a7', 'Výměny s A7', 'akord', 'g4-2', [c('da', 'D a A7', () => ({ typ: 'akord', opak: 1, vymeny: true, cas: 40, akordy: ['D', 'A7'] })), c('ema', 'E moll a A7', () => ({ typ: 'akord', opak: 1, vymeny: true, cas: 40, akordy: ['Em', 'A7'] })), c('sprint', 'Rychlé výměny', ({ r }) => ({ typ: 'akord', opak: 1, vymeny: true, cas: 25, akordy: michej(r, ['D', 'A7']) })), c('ciste', 'Čisté A7', () => ({ typ: 'akord', opak: 2, akordy: ['A7', 'D', 'A7'] })), c('struna', 'Struny v A7', brnkani(['A7', 'D'], STRUNU))]),
+    t('g4-tri', 'Akordy dokola', 'znovu', 'g4-6', [c('dga', 'D, G a A7', postup([['D', 'G', 'A7'], ['D', 'G', 'D', 'A7'], ['G', 'A7', 'D']])), c('ctyri', 'Čtyři akordy', postup([['D', 'Em', 'G', 'A7'], ['Em', 'G', 'D', 'A7'], ['G', 'D', 'Em', 'Am']], { cas: 50 })), c('sprint', 'Rychlé G', vymeny(['G', 'D', 'Em'], { cas: 25 })), c('ciste', 'Čistý zvuk', hmaty(['G', 'D', 'A7', 'Em'], { pocet: 3 }))]),
+    t('g4-osminky', 'Osminky', 'buben', 'g4-4', [c('zaklad', 'Osminky a kroky', rytmus(OSMINKY, { bpm: 78 })), c('kostky', 'Osminky z kostek', skladany(['1', '.5 .5', 'R:1'])), c('svizne', 'Svižné osminky', rytmus(OSMINKY, { bpm: 90 })), c('natri', 'Osminky na tři', skladany(['1', '.5 .5'], { dob: 3 }))]),
+    t('g4-doprovod', 'Doprovod', 'dolu', 'g4-4', [c('takty', 'Akord na každý takt', doprovod(SIPKY, g4A)), c('natri', 'Doprovod na tři', doprovod(['1 1 1', '1 .5 .5 1', '1 .5 .5 .5 .5', '1 1 .5 .5'], g4A)), c('stejny', 'Jeden rytmus, různé akordy', doprovod(SIPKY, g4A, { stejny: true })), c('osminky', 'Osminkový doprovod', doprovod(['.5 .5 .5 .5 .5 .5 .5 .5', '1 .5 .5 .5 .5 .5 .5'], g4A))]),
+    t('g4-melodie', 'Hluboká melodie', 'ozvena', 'g4-5', [c('dolni', 'Schody C, D, E, F', cesta(KOKT.slice(0, 4), { od: 3, po: 4 })), c('kroky', 'Šest tónů', cesta(KOKT.slice(0, 6), { od: 3, po: 5 })), c('vzorek', 'Posouvaný vzorek', vzorek(KOKT.slice(0, 6), [[0, 1, 2], [0, 2, 1], [0, 2]])), c('skoky', 'Skoky', cesta(KOKT.slice(0, 6), { skok: 3 })), c('honicka', 'Honička na silných strunách', najdi(KOKT.slice(0, 6)))]),
+    teorie('g4', 'g4-1')],
+  g5: [
+    t('g5-houpani', 'Houpavý rytmus', 'buben', 'g5-1', [c('zaklad', 'Houpavé vzory', rytmus(OSTROV, { smery: true })), c('svizne', 'Svižné houpání', rytmus(OSTROV, { smery: true, bpm: 90 })), c('akordy', 'Houpání s akordy', doprovod(OSTROV.slice(0, 2), ['Em', 'G', 'D', 'A7'], { stejny: true })), c('pestry', 'Pestré houpání', doprovod(OSTROV, ['D', 'G', 'A7', 'Em']))]),
+    t('g5-stupnice', 'Stupnice C dur', 'pokrok', 'g5-2', [c('kroky', 'Schody', cesta(KOKT, { od: 4, po: 6 })), c('tercie', 'Ob jeden tón', vzorek(KOKT, [[0, 2], [0, 2, 1]])), c('trojky', 'Po třech tónech', vzorek(KOKT, [[0, 1, 2], [0, 1, 2, 1], [0, 1, 2, 3]])), c('vlna', 'Tam a zpátky', vlna(KOKT)), c('honicka', 'Honička po stupnici', najdi(KOKT))]),
+    t('g5-c', 'Výměny s akordem C', 'znovu', 'g5-3', [c('cam', 'C a A moll', () => ({ typ: 'akord', opak: 1, vymeny: true, cas: 40, akordy: ['C', 'Am'] })), c('cg', 'C a G', () => ({ typ: 'akord', opak: 1, vymeny: true, cas: 40, akordy: ['C', 'G'] })), c('rady', 'Písničková řada', postup([['C', 'G', 'Am', 'Em'], ['G', 'D', 'Em', 'C'], ['Am', 'C', 'G', 'D']], { cas: 50 })), c('ciste', 'Čisté C', hmaty(['C', 'G', 'Am'])), c('struna', 'Struny v akordu C', brnkani(['C', 'Am'], STRUNU))]),
+    t('g5-pima', 'Vybrnkávání', 'ruka', 'g5-4', [c('jeden', 'Jeden vzorek', brnkani(g5A, PRSTY_KT, { stejny: true })), c('michane', 'Pokaždé jiný vzorek', brnkani(g5A, [...PRSTY_K, ...PRSTY_KT])), c('valcik', 'Vybrnkávání na tři', brnkani(g5A, [[0, 1, 2], [0, 2, 3], [0, 1, 2, 3, 2, 1]])), c('dlouhe', 'Delší řada', brnkani(['C', 'Am', 'Em', 'G', 'D'], PRSTY_KT, { stejny: true, kol: 6 }))]),
+    ucho('g5', 'g5-6', [c('akord', 'Který akord', sluch('akord', { akordy: ['C', 'G', 'D', 'Em'] })), c('durmoll', 'Dur, nebo moll', sluch('durmoll')), c('ton', 'Který tón po C', sluch('ton', { tony: PET })), SMER, POCET]), teorie('g5', 'g5-2')],
+  g6: [
+    t('g6-ea', 'Akordy E a A', 'akord', 'g6-1', [c('ea', 'E a A', () => ({ typ: 'akord', opak: 1, vymeny: true, cas: 40, akordy: ['E', 'A'] })), c('rada', 'Tři akordy v řadě', postup([['A', 'D', 'E'], ['D', 'E', 'A'], ['A', 'E', 'D', 'E']], { cas: 50 })), c('durmoll', 'Dur a moll', vymeny(['E', 'Em', 'A', 'Am'], { pocet: 3, cas: 50 })), c('ciste', 'Čistý zvuk', hmaty(['E', 'A', 'D'])), c('struna', 'Struny v E a A', brnkani(['E', 'A'], STRUNU))]),
+    t('g6-barre', 'Malé barré', 'ruka', 'g6-3', [c('fc', 'F a C', () => ({ typ: 'akord', opak: 1, vymeny: true, cas: 40, akordy: ['F', 'C'] })), c('struny', 'Zkouška strunu po struně', brnkani(['F', 'C'], STRUNU)), c('rada', 'Řada s F', postup([['C', 'F', 'G'], ['Am', 'F', 'C', 'G'], ['F', 'C', 'Am']], { cas: 50 })), c('ciste', 'Čisté F', () => ({ typ: 'akord', opak: 2, akordy: ['F', 'Am', 'F'] }))]),
+    t('g6-poloha', 'Vysoké tóny', 'ozvena', 'g6-6', [c('kroky', 'Schody k pátému pražci', cesta(T('D4 E4 F4 G4 A4'))), c('vzorek', 'Posouvaný vzorek', vzorek(T('C4 D4 E4 F4 G4 A4'), [[0, 1, 2], [0, 2, 1], [0, 1, 0, 2]])), c('skoky', 'Skoky po krku', cesta(T('E4 F4 G4 A4 B4'), { skok: 3 })), c('honicka', 'Honička po celém krku', najdi(T('E2 A2 C3 E3 A3 C4 G4 A4')))]),
+    t('g6-prsty', 'Brnkání s výměnami', 'znovu', 'g6-5', [c('ohen', 'Řada u ohně', brnkani(['Am', 'C', 'G', 'D', 'E7'], PRSTY_KT, { stejny: true, kol: 5 })), c('michane', 'Pokaždé jiný vzorek', brnkani(['Am', 'Em', 'E7', 'C', 'G'], [...PRSTY_K, ...PRSTY_KT])), c('natri', 'Na tři doby', brnkani(['C', 'G', 'Am', 'Em'], [[0, 1, 2, 3, 2, 1], [0, 2, 3]], { kol: 5 })), c('dvojite', 'Akord na dva takty', brnkani(['Am', 'Am', 'E7', 'E7'], PRSTY_KT, { kol: 6 }))]),
+    t('g6-dynamika', 'Hlasitě a potichu', 'hlas', 'g6-4', [c('stridat', 'Střídání', dynamika(['pfpfpf', 'fpfpfp'])), c('prekvapeni', 'Nečekané změny', dynamika(['ppfpff', 'fppffp', 'pffpfp', 'ffppfp'])), c('ozvena', 'Hlas a ozvěna', dynamika(['fpfpfpfp', 'ffppffpp'])), c('dlouhe', 'Dlouhá řada', dynamika(['pfppffpf', 'fpffppfp']))]),
+    teorie('g6', 'g6-1')],
   k1: [
     t('k1-prsty', 'Prsty po řadě', 'ruka', 'k1-4', [c('cisla', 'Čísla prstů', () => ({ typ: 'prsty', kol: 8 })), c('kroky', 'Kroky C, D, E', cesta(PET.slice(0, 3), P)), c('houpacka', 'Dva prsty dokola', houpacka(PET.slice(0, 3), P)), c('skoky', 'Skoky C, D, E', cesta(PET.slice(0, 3), { skok: 2, ...P })), c('vlna', 'Tam a zpátky', vlna(PET.slice(0, 3), P))]),
     t('k1-klavesy', 'Orientace na klávesách', 'lupa', 'k1-4', [c('cerne', 'Dvojčata a trojčata', () => ({ typ: 'najdi', druh: 'cerne', cas: 35 })), c('cde', 'Honička C, D, E', najdi(PET.slice(0, 3))), c('dvec', 'Nízké a vysoké C', najdi(T('C4 C5'))), c('oktavy', 'Dvě patra kláves', najdi(T('C4 D4 E4 C5 D5 E5')))]),
@@ -143,7 +186,7 @@ export const TECHNIKY = {
     teorie('k6', 'k6-1')],
 };
 export const VSECHNY_TECHNIKY = {};
-for (const [v, ts] of Object.entries(TECHNIKY)) for (const q of ts) VSECHNY_TECHNIKY[q.id] = { ...q, vetev: v, nastroj: v[0] === 'u' ? 'uke' : 'klavir' };
+for (const [v, ts] of Object.entries(TECHNIKY)) for (const q of ts) VSECHNY_TECHNIKY[q.id] = { ...q, vetev: v, nastroj: { u: 'uke', g: 'kytara', k: 'klavir' }[v[0]] };
 
 // ── Stav větví ───────────────────────────────────────────
 export const uroven = (p, id) => Math.min(CIL, p.techniky?.[id]?.ok?.length || 0);
@@ -178,13 +221,14 @@ const krok = (p, cast, q, cv, o) => ({ cast, tech: q.id, cv: cv.id, l: sestav(p,
 /** Tóny a akordy, které už hráč z lekcí zná. Podle nich se vybírá písnička. */
 export function umi(p, n) {
   const h = id => hotova(p, id), a = new Set(); for (const k of OSNOVA[n]) for (const l of k.lekce) if (h(l.id)) (l.typ === 'akord' ? l.akordy : []).forEach(x => a.add(x)); if (n === 'uke' && h('u4-7')) a.add('C7'); if (n === 'uke' && h('u6-5')) a.add('E7');
+  if (n === 'kytara') { if (h('g5-5')) a.add('D7'); if (h('g6-2')) a.add('E7'); return { akordy: a, tony: h('g6-6') ? [40, 71] : h('g4-5') ? [48, 67] : h('g2-4') ? [60, 67] : h('g2-2') ? [60, 64] : null, cerne: h('g6-6') }; }
   const m = n === 'uke' ? (h('u6-7') ? [60, 81] : h('u5-2') ? [60, 72] : h('u4-5') ? [60, 69] : h('u2-4') ? [60, 67] : h('u2-2') ? [60, 64] : null) : (h('k5-2') ? [48, 81] : h('k3-5') ? [48, 69] : h('k2-1') ? [60, 69] : null);
   return { akordy: a, tony: m, cerne: n === 'uke' ? h('u6-7') : h('k5-5') };
 }
 /** Zvládne hráč písničku s tím, co už umí? Vrací { jde, chybi: akordy, které ještě nezná }. */
 export function zvladne(p, n, id, uprava = 'melodie', u = umi(p, n)) {
-  const q = pisen(id, n), mel = q.noty.every(x => u.tony && x.m >= u.tony[0] && x.m <= u.tony[1] && (u.cerne || ![1, 3, 6, 8, 10].includes(x.m % 12))), chybi = [...new Set(q.akordy.map(x => x.a))].filter(a => !u.akordy.has(a));
-  if (uprava === 'doprovod') return { jde: !!q.akordy.length && !chybi.length, chybi }; if (n === 'uke' && q.otevrena) return { jde: hotova(p, 'u1-3'), chybi: [] };
+  const q = pisen(id, n, uprava), mel = q.noty.every(x => u.tony && x.m >= u.tony[0] && x.m <= u.tony[1] && (u.cerne || ![1, 3, 6, 8, 10].includes(x.m % 12))), chybi = [...new Set(q.akordy.map(x => x.a))].filter(a => !u.akordy.has(a));
+  if (uprava === 'doprovod') return { jde: !!q.akordy.length && !chybi.length, chybi }; if (n === 'kytara' && q.struny) return { jde: hotova(p, 'g5-4') && !chybi.length, chybi }; if (n === 'kytara' && q.noty.every(x => KYTARA_STRUNY.includes(x.m))) return { jde: hotova(p, 'g1-5'), chybi: [] }; if (n === 'uke' && q.otevrena) return { jde: hotova(p, 'u1-3'), chybi: [] };
   return { jde: mel && (uprava !== 'obe' || hotova(p, 'k3-6')), chybi: [] };
 }
 
@@ -204,8 +248,8 @@ export function naSlabinu(p, n, k, { r = Math.random } = {}) {
 export function pisne(p, n) {
   const { akordy, tony, cerne } = umi(p, n), i = vetev(p, n), o = [];
   for (const [id, s] of Object.entries(PISNE)) {
-    if ((s.jen && s.jen !== n) || s.uroven > i + 1) continue; const q = pisen(id, n), mel = q.noty.every(x => tony && x.m >= tony[0] && x.m <= tony[1] && (cerne || ![1, 3, 6, 8, 10].includes(x.m % 12)));
-    if (mel && !q.otevrena) o.push({ pisen: id }); if (akordy.size > 1 && !id.startsWith('stupnice') && q.akordy.every(x => akordy.has(x.a))) o.push({ pisen: id, uprava: 'doprovod' });
+    if ((s.jen && s.jen !== n) || s.uroven > i + 1) continue; const q = pisen(id, n), mel = n === 'kytara' && (q.struny || q.noty.every(x => KYTARA_STRUNY.includes(x.m))) ? zvladne(p, n, id).jde : q.noty.every(x => tony && x.m >= tony[0] && x.m <= tony[1] && (cerne || ![1, 3, 6, 8, 10].includes(x.m % 12)));
+    if (mel && !q.otevrena) o.push({ pisen: id }); if (akordy.size > 1 && !id.startsWith('stupnice') && pisen(id, n, 'doprovod').akordy.every(x => akordy.has(x.a))) o.push({ pisen: id, uprava: 'doprovod' });
   }
   return o.map(x => ({ ...x, klic: `${n}:${x.pisen}:${x.uprava || 'melodie'}` }));
 }
@@ -226,7 +270,7 @@ export function naplanuj(p, n, dnes, { r = Math.random, deti = false } = {}) {
   const drive = OSNOVA[n].slice(0, vse ? i + 1 : i).flatMap(x => TECHNIKY[x.id]).filter(q => !jeT(q) && odemcena(p, q));
   const dvojice = (vse || !pilovat.length ? podle(mam.filter(q => !jeT(q)), q => -stari(q)) : pilovat).slice(0, 2), jsou = new Set(dvojice);
   // Základy
-  if (n === 'uke' && pz !== 0 && hotova(p, 'u1-2')) kroky.push({ cast: 'zaklady', l: { ...VSECHNY_LEKCE['u1-2'], karty: undefined, nazev: 'Naladit struny', trenink: true } });
+  const lad = { uke: 'u1-2', kytara: 'g1-2' }[n]; if (lad && pz !== 0 && hotova(p, lad)) kroky.push({ cast: 'zaklady', l: { ...VSECHNY_LEKCE[lad], karty: undefined, nazev: 'Naladit struny', trenink: true } });
   let zakladu = pz === null || pz === 0 ? 0 : pz < 2 ? 1 : pz < 7 ? 2 : pz < 21 ? 3 : 4; if (deti) zakladu = Math.min(3, zakladu);
   const zpet = podle((drive.length ? drive : mam.filter(q => !jeT(q))).filter(q => !jsou.has(q)), q => -Math.min(60, stari(q))); zpet.slice(0, zakladu).forEach(q => pridej('zaklady', q, 1, { lehce: pz >= 7 }));
   // Co minule drhlo

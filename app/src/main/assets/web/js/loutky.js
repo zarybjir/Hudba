@@ -14,8 +14,8 @@ export const LOUTKY = {
   chobotnice: { jmeno: 'Chobotnice', nastroj: 'marimba' }, tulen: { jmeno: 'Tuleň', nastroj: 'tuba' }, plamenak: { jmeno: 'Plameňák', nastroj: 'kontrabas' },
   jezek: { jmeno: 'Ježek', nastroj: 'bubínek' }, liska: { jmeno: 'Liška', nastroj: 'housle' }, medved: { jmeno: 'Medvěd', nastroj: 'harmonika' },
   sova: { jmeno: 'Sova', nastroj: 'klarinet' }, veverka: { jmeno: 'Veverka', nastroj: 'zvonkohra' }, jelen: { jmeno: 'Jelen', nastroj: 'harfa' },
-  // Jen postavičky pro hráče, v kapele (dvanáct hudebníků za kapitoly) nehrají.
-  drak: { jmeno: 'Dráček', nastroj: 'trubka', hrac: true }, pes: { jmeno: 'Pejsek', nastroj: 'ukulele', hrac: true }, kocka: { jmeno: 'Kočička', nastroj: 'klávesy', hrac: true },
+  drak: { jmeno: 'Dráček', nastroj: 'trubka' }, pes: { jmeno: 'Pejsek', nastroj: 'ukulele' }, kocka: { jmeno: 'Kočička', nastroj: 'klávesy' },
+  zajic: { jmeno: 'Zajíc', nastroj: 'triangl' }, mys: { jmeno: 'Myška', nastroj: 'tamburína' }, vlk: { jmeno: 'Vlk', nastroj: 'saxofon' },
 };
 
 /** Poskládá díly do kloubů: kl je cesta vnořených kloubů, oko má vlastní mrkání. */

@@ -13,7 +13,7 @@ async function jedna(id) {
   const { b, p } = await prohlizec(s.url);
   const t = Date.now();
   try {
-    await hrac(p, { nastroj: id[0] === 'u' ? 'uke' : 'klavir' });
+    await hrac(p, { nastroj: { u: 'uke', g: 'kytara', k: 'klavir' }[id[0]] });
     await robot(p);
     await p.evaluate(async i => {
       document.querySelector('#app').replaceChildren();

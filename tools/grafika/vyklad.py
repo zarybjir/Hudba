@@ -58,6 +58,62 @@ def pima():
     z, sm = d.prava(cile=c, f=(-.35, .85, -.4), zap=(2.75, -.72, .75), rukav_=False, q0=[[0, .1, .15, .1]] + [[0, .7, .7, .3]] * 4); paze(Vector(z) + Vector(sm) * 3, Vector(z) + Vector(sm) * 1.5, z, sm, SVETR); pozadi(TYRKYS, -1.1); osvetli(); pohled((-2.15, -.02, .1), 3.3, persp=9, zdvih=-34)
     v = {n: bod(d.spicka(d.R, i)) for i, n in ((0, 'p'), (1, 'i'), (2, 'm'))}; v.update({'st%d' % i: bod(d(struna(i, 1.25))) for i in range(4)}); return v
 
+# ── Kytara ──
+def ky(f, m=1):
+    def g(*a):
+        nastroj(KYTARA, m)
+        try: return f(*a)
+        finally: nastroj(UKULELE)
+    return g
+def hracK(naklon=20, posun=(1.62, -.55, 1.15)):
+    d = Drzeni(posun=(posun[0] + 1.0, posun[1] + .3, posun[2]), naklon=naklon); zl, sl = d.leva({}, podpira=True, rukav_=False, sm=(-.1, -.93, .36), volnost=(.2, .16)); X = NAS['m'] * 4.95; zp, sp = d.prava(rukav_=False, x=X, cile={0: tuple(struna(1, X) + Vector((0, -.02, .06)))}, zap=(X + .8, -.75, .62), f=(-.88, .2 + (naklon - 17) * .012, -.2))
+    trup((0, -1.1, 0), SVETR); hlava((0, 2.05, .1), otoceni=.12, sklon=.06); kal = mat('#2F5FA8', zrno=.9, skvrny=.4)
+    trubka([(-.75, -2.75, -.2), (-1.35, -2.75, .7), (-1.75, -2.8, 1.75), (-1.8, -3.1, 2.1), (-1.8, -4.6, 2.0)], .62, kal, [1.1, 1.05, .98, .92, .8]); trubka([(.75, -2.8, -.2), (1.25, -2.95, .7), (1.6, -3.05, 1.7), (1.65, -3.3, 2.0), (1.65, -4.8, 1.9)], .62, kal, [1.1, 1.05, .98, .92, .8])
+    d.loket = Vector((-2.75, zp[1] - .35, .9)); paze((-1.22, .1, 0), (-2.7, zp[1] - .25, .7), zp, sp, '#D9452F'); paze((1.22, .1, 0), Vector(zl) + Vector((sl[0] + .12, sl[1] - .3, sl[2] * .55)).normalized() * 1.45, zl, sl, '#D9452F'); return d
+def kyDrzeni():
+    d = hracK(); pozadi(TYRKYS, -1.6); osvetli(); pohled((.45, .1, 0), 11.6, persp=16); return {'loket': bod(tuple(d.loket)), 'krk': bod(d((1.0, -.2, 0))), 'telo': bod(d((3.6, .3, 0))), 'hlava': bod(d((-.6, -.3, 0))), 'stehno': bod((-1.75, -2.75, 2.2))}
+def kyKrk():
+    d = hracK(naklon=27, posun=(1.55, -.7, 1.15)); pozadi(TYRKYS, -1.6); osvetli(); pohled((.45, .1, 0), 11.6, persp=16); return {'hlava': bod(d((-1.1, 0, 0))), 'rameno': bod((-1.3, .45, .4)), 'zapesti': bod(tuple(d.L[2][0])), 'krk': bod(d((.2, -.2, 0))), 'telo': bod(d((1.75, -.2, 0)))}
+S['kyDrzeni'], S['kyKrk'] = ky(kyDrzeni, .68), ky(kyKrk, .68)
+def kyPalec():
+    X = 4.95; d = Drzeni(naklon=0); z, sm = d.prava(rukav_=False, x=X, cile={0: tuple(struna(0, X) + Vector((0, -.03, .07)))}, zap=(X + .8, -.95, .62)); paze(Vector(z) + Vector(sm) * 3 + Vector((0, .3, 0)), Vector(z) + Vector(sm) * 1.6, z, sm, SVETR); pozadi(TYRKYS, -1.4); osvetli(); pohled((-X - .1, .06, 0), 5.4); return {'odkud': bod(d(struna(0, X))), 'kam': bod(d(struna(5, X))), 'misto': bod(d((X, .8, 0)))}
+S['kyPalec'] = ky(kyPalec)
+def detailK(chyty, stred=None, sirka=3.6, prazcu=5, **k):
+    d = Drzeni(struny=None); d.leva(chyty, **k); pozadi(TYRKYS, -1.1); osvetli(); x = prazec(2.2); pohled((*(stred or (-x + .42, -.12)), 0), sirka); v = {'prst%d' % p: bod(d(stisk(*c))) for p, c in chyty.items()}
+    v.update({'pr%d' % n: bod(d(((prazec(n) + prazec(n - 1)) / 2, -.36, 0))) for n in range(1, 9)}); v.update({'st%d' % i: bod(d(struna(i, -.03))) for i in range(6)}); return v
+def chytyK(a):
+    v = {}
+    for t in Z['kytara'][a]:
+        if t['p'] > 0 and (t['prst'] not in v or t['s'] < v[t['prst']][0]): v[t['prst']] = (t['s'], t['p'])
+    return v
+def akordKy(a): c = chytyK(a); x = 1.13; karta(x - .62, x + .52, -.98, .7, .95); return detailK(c, stred=(-.1, -.14), palec=max(1.2, min(p for s, p in c.values()) + .3))
+S['akordKy'] = ky(akordKy)
+def hmatKy(t): s, p, f = {'C4': (4, 1, 1), 'D4': (4, 3, 3), 'G4': (5, 3, 3), 'C3': (1, 3, 3), 'A4': (5, 5, 3)}[t]; x = prazec(p); return detailK({f: (s, p)}, stred=(-x * .75 - .1, -.08), sirka=3.3 if p < 5 else 3.9, palec=1.4 if p < 5 else 3.8)
+S['hmatKy'] = ky(hmatKy)
+S['kyPrazec'] = ky(lambda: detailK({2: (3, 2)}, stred=(-prazec(2) - .02, .02), sirka=1.75, volne=.12))
+S['kyVymena1'], S['kyVymena2'] = (ky(lambda a=a: detailK(chytyK(a), stred=(-.55, -.2), sirka=3.5)) for a in ('Em', 'Am'))
+def kyStruny():
+    d = Drzeni(struny=[PISMENA(m) for m in Z['strunyK']]); pozadi(TYRKYS, -1.4); osvetli(); pohled((-4.2, 0, 0), 5.6); return {'st%d' % i: bod(d(struna(i, 2.55))) for i in range(6)}
+S['kyStruny'] = ky(kyStruny)
+def kyKoliky():
+    d = Drzeni(naklon=0); L = Ruka(False); k = d((-1.375, -.6, -.12)); m = np.array(k)
+    q, p = L.dosahni({0: m + (-.02, .0, .11), 1: m + (.02, .06, -.11), 2: m + (.03, .3, -.36), 3: m + (.05, .3, -.46), 4: m + (.08, .3, -.5)}, [[0, .1, .2, .2]] + [[0, .7, .9, .4]] * 4, (m + np.array((.55, 1.15, .15)), otoc((-.35, -.93, -.1), (.6, -.2, .75))), volnost=(.5, .6)); L.sit(q, p, KUZE()); nehty(L, q, p); z, sm = L.zapesti(p); rukav(z, sm, SVETR)
+    pozadi(TYRKYS, -1.1); osvetli(); pohled((.75, .3, 0), 4.0); return {'kolik': bod(k), 'kolik2': bod(d((-.5, .57, -.1)))}
+S['kyKoliky'] = ky(kyKoliky)
+def kyPima():
+    d = Drzeni(naklon=0); x = 4.95; y = lambda i, q=x: struna(i, q)[1]; c = {0: (x - .2, y(1) - .03, .13), 1: (x + .0, y(3) + .015, .115), 2: (x + .1, y(4) + .015, .115), 3: (x + .2, y(5) + .015, .115), 4: (x + .46, y(5) + .16, .26)}
+    z, sm = d.prava(cile=c, f=(-.35, .85, -.4), zap=(x + .55, -.78, .8), rukav_=False, q0=[[0, .1, .15, .1]] + [[0, .7, .7, .3]] * 4); paze(Vector(z) + Vector(sm) * 3, Vector(z) + Vector(sm) * 1.5, z, sm, SVETR); pozadi(TYRKYS, -1.4); osvetli(); pohled((-x + .1, -.02, .1), 3.7, persp=9, zdvih=-34)
+    v = {n: bod(d.spicka(d.R, i)) for i, n in ((0, 'p'), (1, 'i'), (2, 'm'), (3, 'a'))}; v.update({'st%d' % i: bod(d(struna(i, x - 1.25))) for i in range(6)}); return v
+S['kyPima'] = ky(kyPima)
+def kyTab():
+    pozadi(TYRKYS, -.7); osvetli(); pohled((0, 0, 0), 5.0, persp=14, zdvih=-22); v = {}; deska(obdelnik(-3.2, 3.2, -1.12, 1.12, .06), -.4, -.12, drevo('#4A2A1C', '#28140C', 5, .3), .04); Y = lambda i: .875 - i * .35
+    for i in range(6): valec((-3.2, Y(i), -.04), (3.2, Y(i), -.04), (.04, .035, .031, .027, .023, .02)[i], hmota(PISMENA(Z['strunyK'][i]), .35, .3)); v['st%d' % i] = bod((-2.0, Y(i), 0))
+    kvadr(-1.55, -1.47, -1.14, 1.14, -.1, .07, hmota('#FFF6DA', .4, svit=.6), .02)
+    for j, (x, i, m, n) in enumerate(((-1.51, 4, 60, 1), (-.45, 5, 64, 0), (.55, 5, 67, 3), (1.6, 3, 55, 0))): kvadr(x - .25, x + .25, Y(i) - .16, Y(i) + .16, 0, .16, hmota(PISMENA(m), .32, .5), .07, .04); v['t%d' % j] = [*bod((x, Y(i), .17)), n]
+    return v
+S['kyTab'] = kyTab
+S['kyTriakordy'] = S['triakordy']
+
 # ── Klavír ──
 C3, SV = 48, dict(sila=2.9, odkud=(-.75, .25, 1.2), mekko=.12)
 def klav(od, do, sirka, stred=None, zdvih=-36, barvy={}, stisk=(), hrac=False):
@@ -223,7 +279,7 @@ def pedal():
 def list_():
     pozadi(TYRKYS, -.3); osvetli(); kvadr(-2.75, 2.75, -1.32, 1.32, -.28, -.2, mat('#FFFBF0', zrno=.6, skvrny=.25), .06, .02); pohled((0, 0, 0), 6.4); return {}
 S['list'] = S.pop('list_')
-VSE = [f'{a}' for a in S if a not in ('akordObr', 'akordK', 'hmat')] + ['akordObr:' + a for a in ('Am', 'Bb', 'C', 'C7', 'D', 'Dm', 'E7', 'F', 'G7')] + ['akordK:' + a for a in ('Am', 'C', 'F', 'G7')] + ['hmat:' + a for a in ('D4', 'E5', 'G4')]
+VSE = [f'{a}' for a in S if a not in ('akordObr', 'akordK', 'hmat', 'akordKy', 'hmatKy')] + ['akordObr:' + a for a in ('Am', 'Bb', 'C', 'C7', 'D', 'Dm', 'E7', 'F', 'G7')] + ['akordK:' + a for a in ('Am', 'C', 'F', 'G7')] + ['hmat:' + a for a in ('D4', 'E5', 'G4')] + ['akordKy:' + a for a in ('Em', 'Am', 'D', 'A7', 'G', 'C', 'D7', 'E', 'E7', 'F')] + ['hmatKy:' + a for a in ('C4', 'D4', 'G4', 'C3', 'A4')]
 if __name__ == '__main__':
     kam = sys.argv[1]; nahled = len(sys.argv) > 3
     CO = sys.argv[2].split(',') if '/' not in sys.argv[2] else VSE[int(sys.argv[2].split('/')[0])::int(sys.argv[2].split('/')[1])]

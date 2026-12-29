@@ -84,7 +84,7 @@ export const robot = p => p.evaluate(() => {
       klep($(`[data-r=${r}] .prst[data-prst="${n}"]`), 0.5); return;
     }
     if ($('.skupina')) { if (!jednou('skupina', 200)) return; const c = $$('.cerna'), dve = $$('.skupina i').length === 2; (dve ? [1, 3] : [6, 8, 10]).forEach(q => klep(c.find(x => +x.dataset.m % 12 === q), 0.5)); return; }
-    if ($('.hrani.uke.sakordy')) { if (jednou('draha', 180)) klep($('.draha'), 0.5); return; }
+    if ($('.hrani.strun.sakordy')) { if (jednou('draha', 180)) klep($('.draha'), 0.5); return; }
     const s = $$('.svit');
     if (s.length && jednou('svit', 110)) s.forEach(x => klep(x));
   };

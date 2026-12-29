@@ -53,3 +53,26 @@ test('zaseknutý nebo pomalý telefon nepřeslechne tóny', async () => {
     o(); assert.equal(i, T.length, `${fps} snímků/s, záseky ${zasek}: ${i} z ${T.length}`);
   }
 });
+
+// ── Kytara: hluboké struny a akordy na šesti strunách ──
+const { hmatAkordu } = await import(J + 'zvuk.js'), { STRUNNE } = await import(J + 'nauka.js');
+/** Jako poslech, ale s rozsahem kytary. Vrací i poznané akordy. */
+async function kytara(x, cekane = () => null) {
+  const M = await import(`${J}mikrofon.js?${kolikaty++}`), tony = [], akordy = [], u = [bus.na('ton', e => tony.push(e)), bus.na('akord', e => akordy.push(e))]; M.mik.dolni = 40;
+  for (let t = 0.2; t * SR < x.length; t += 1 / 60) { const k = Math.round(t * SR); M.mik.cekane = cekane(t); M.krokRozboru(x.subarray(k - 8192, k), SR, t); }
+  u.forEach(f => f()); return { tony, akordy };
+}
+test('kytara: melodie od nejtlustší struny po tenkou se pozná', async () => {
+  for (const [M, z] of [[pisen('sestvln', 'kytara').noty.map(n => n.m), 0.2], [pisen('oda', 'kytara').noty.map(n => n.m), 0.2], [[40, 45, 50, 55, 59, 64, 40, 43, 45, 48, 52, 53], 0.05]]) {
+    const ud = M.map((m, i) => [1 + i * 0.62, m]), v = await kytara(struny(ud, ud.at(-1)[0] + 1.6, z), t => { const q = ud.find(([a]) => t >= a && t < a + 0.62); return q ? { tony: [q[1]] } : null; });
+    const ok = ud.filter(([t, m]) => v.tony.some(e => e.m === m && e.t > t - 0.05 && e.t < t + 0.6)).length; assert.ok(ok >= ud.length - 1, `síla ${z}: ${ok} z ${ud.length}`);
+  }
+});
+test('kytara: prázdné struny se poznají i bez nápovědy', async () => {
+  const T = STRUNNE.kytara.struny.map((m, i) => [1 + i * 1.2, m]), v = await kytara(struny(T, 9)); for (const [t, m] of T) assert.ok(v.tony.some(e => e.m === m && e.t > t - 0.05 && e.t < t + 0.9), `struna ${m}: ${v.tony.map(e => `${e.m}@${e.t.toFixed(1)}`)}`);
+});
+test('kytara: každý hmat se pozná a jiný akord ho nezastoupí', async () => {
+  const A = Object.keys(STRUNNE.kytara.akordy), rozlozi = a => struny(hmatAkordu('kytara', a).map((m, i) => [1 + i * 0.018, m]), 2.6, 0.12), ces = (a, x) => kytara(x, () => ({ akord: a, strun: 'kytara', ostatni: A.filter(b => b !== a) }));
+  for (const a of A) assert.ok((await ces(a, rozlozi(a))).akordy.some(e => e.a === a), `${a} se nepoznal`);
+  for (const [chci, hraje] of [['Em', 'Am'], ['Am', 'C'], ['D', 'A7'], ['G', 'Em'], ['C', 'Am'], ['E', 'Am'], ['A7', 'D'], ['F', 'C']]) assert.ok(!(await ces(chci, rozlozi(hraje))).akordy.some(e => e.a === chci), `${hraje} prošel jako ${chci}`);
+});

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 globalThis.localStorage ||= { getItem: () => null, setItem() {} };
 const js = f => import(new URL('../app/src/main/assets/web/js/' + f, import.meta.url));
 const { prsty } = await js('prstoklad.js'), { KLAVIR_AKORDY } = await js('nauka.js'), { skupiny } = await js('hrani.js'), { PISNE, pisen, delsi } = await js('pisne.js');
-const rada = (ms, d = 1) => ms.map((m, i) => ({ m, t: i * d, d })), hra = (id, uprava) => skupiny(pisen(id, 'klavir'), 'klavir', uprava, false), KL = Object.keys(PISNE).filter(id => PISNE[id].jen !== 'uke');
+const rada = (ms, d = 1) => ms.map((m, i) => ({ m, t: i * d, d })), hra = (id, uprava) => skupiny(pisen(id, 'klavir'), 'klavir', uprava, false), KL = Object.keys(PISNE).filter(id => (PISNE[id].jen || 'klavir') === 'klavir');
 
 test('stupnice vyjdou jako v učebnici i bez předepsaných prstů', () => { for (const id of ['stupnice', 'stupniceG', 'stupniceAm']) assert.deepEqual(prsty(pisen(id, 'klavir').noty.map(({ m, t, d }) => ({ m, t, d }))), [1, 2, 3, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 3, 2, 1], id); });
 test('levá ruka je zrcadlová', () => { assert.deepEqual(prsty(rada([48, 50, 52, 53, 55]), true), [5, 4, 3, 2, 1]); assert.deepEqual(prsty(rada([48, 50, 52, 53, 55, 57, 59, 60]), true), [5, 4, 3, 2, 1, 3, 2, 1]); });

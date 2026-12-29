@@ -51,7 +51,7 @@
 /* činnosti a odměna */
 .akt { background: #1b2a66 url(grafika/veci/kulisy.webp) center / cover; } .odmena { background: #e5532f url(grafika/veci/odmena.webp) center / cover; } .paprsky { display: none; }
 .obrazek { background-color: #dcebf0; background-image: var(--zrno); background-blend-mode: soft-light; box-shadow: inset 0 .15rem .5rem rgba(40,30,70,.3); border-radius: .4rem; } .karta, .vyklad, .artik, .notova { border-radius: .55rem; }
-.pas { background: rgba(12,14,48,.55); box-shadow: inset 0 .2rem .5rem rgba(0,0,20,.5); } .hrani.uke .draha { background: rgba(12,12,44,.5); box-shadow: inset 0 .2rem .8rem rgba(0,0,20,.45); } .zatmeni { background: linear-gradient(rgba(14,16,48,.34), rgba(14,16,48,.6)); }
+.pas { background: rgba(12,14,48,.55); box-shadow: inset 0 .2rem .5rem rgba(0,0,20,.5); } .hrani.strun .draha { background: rgba(12,12,44,.5); box-shadow: inset 0 .2rem .8rem rgba(0,0,20,.45); } .zatmeni { background: linear-gradient(rgba(14,16,48,.34), rgba(14,16,48,.6)); }
 .tvar, .vyb, .upravy button, .odznaky div { background-color: #f1e3c4; } .tvar.je, .vyb.je { background-color: #ffd560; } .upravy button { box-shadow: 0 .16rem 0 #c9b588; } .odznaky .ma, .odznak { background-color: #ffe08a; }
 .kyv { background: url(grafika/veci/drevo.webp) center / 30rem; } .bubnuj { background-color: #12a19b; } .pisnicka { border-radius: .5rem; } .dlazdice button { border-radius: .6rem; }
 .dlazdice .ik { width: 7.4rem; height: 7.4rem; padding: 2.1rem; color: #fff !important; background: url(grafika/veci/rozeta-hotova.webp) center / contain no-repeat; filter: drop-shadow(0 .3rem .3rem rgba(40,25,10,.35)); margin-bottom: .1rem; } .dlazdice button:nth-child(2) .ik { background-image: url(grafika/veci/rozeta-ted.webp); } .dlazdice button:nth-child(3) .ik { background-image: url(grafika/veci/rozeta-koncert.webp); } .dlazdice button:nth-child(4) .ik { background-image: url(grafika/veci/rozeta-modra.webp); }
@@ -69,3 +69,5 @@
 .vyklad { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) !important; } /* Poměr stran drží popisky v obraze, na vyšším displeji se obrázek jen vystředí. */ .vyklad .obrazek { width: 100%; aspect-ratio: 1.63; max-height: 100%; align-self: center; }
 /* Stín nadpisu se nesmí oříznout do obdélníku. */
 .lista h1 { overflow: clip; overflow-clip-margin: 1.4rem; }
+/* Názvy a hvězdy lekcí leží nad sousedními medailemi, aby je na malém displeji nezakrývaly. */
+.zastavka { z-index: auto; } .zastavka span:first-child { position: relative; z-index: 2; } .zastavka .hv { position: relative; z-index: 4; } .zastavka > b { position: relative; z-index: 3; }

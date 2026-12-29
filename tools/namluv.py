@@ -57,7 +57,7 @@ def rozpoznej(f):
         if b - a > 2600: q = np.convolve(e[a + 1400:a + 2600], np.ones(50) / 50, 'same'); b = a + 1400 + int(np.argmin(q))
         s, _ = _w.transcribe(np.pad(y[a * 160:b * 160], (0, 8000)), language='cs', word_timestamps=True, beam_size=2, condition_on_previous_text=False); w += [(q.word.strip(), q.start + a / 100, q.end + a / 100) for z in s for q in z.words]; a = b
     # Řeč v mezeře mezi slovy znamená vynechanou větu, úsek se rozpozná zvlášť.
-    for (_, _, a), (_, b, _) in list(zip(w, w[1:])):
+    for (_, _, a), (_, b, _) in list(zip(w, w[1:] + [('', len(y) / 16000, 0)])):
         if b - a > 1.8 and (e[int(a * 100) + 20:int(b * 100) - 20] > .02).sum() > 40: s, _ = _w.transcribe(np.pad(y[int(a * 16000):int(b * 16000)], 8000), language='cs', word_timestamps=True, beam_size=2); w += [(q.word.strip(), a + max(0, q.start - .5), min(b, a + q.end - .5)) for z in s for q in z.words]
     w.sort(key=lambda q: q[1])
     json.dump(w, open(j, 'w'), ensure_ascii=False); return w

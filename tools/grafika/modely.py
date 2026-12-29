@@ -50,11 +50,16 @@ def obdelnik(x0, x1, y0, y1, r=0.0):
     return [(cx + r * math.cos(u + i * math.pi / 12), cy + r * math.sin(u + i * math.pi / 12)) for cx, cy, u in ((x1 - r, y0 + r, -math.pi / 2), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, math.pi / 2), (x0 + r, y0 + r, math.pi)) for i in range(7)]
 
 # ── Ukulele: nultý pražec v počátku, +X ke kobylce, +Y ke struně A, +Z z přední desky ──
+# NAS: míry nástroje, se kterým scéna pracuje. n = počet strun, roz = rozteč u nultého pražce a u kobylky, m = zmenšení (dětská kytara).
 MENZURA = 3.46
-prazec = lambda n: MENZURA * (1 - 2 ** (-n / 12))
+UKULELE = dict(jm='uke', menzura=MENZURA, n=4, roz=(.097, .137), vys=(.062, .035), krk=.178, hloubka=.2, m=1)
+KYTARA = dict(jm='kytara', menzura=6.3, n=6, roz=(.0745, .105), vys=(.066, .05), krk=.232, hloubka=.215, m=1)
+NAS = dict(UKULELE)
+def nastroj(jaky, m=1): NAS.update(jaky); NAS.update(m=m); return NAS
+prazec = lambda n: NAS['m'] * NAS['menzura'] * (1 - 2 ** (-n / 12))
 def struna(i, x):
-    """Místo na struně i (0 = G … 3 = A) ve vzdálenosti x od nultého pražce."""
-    return Vector((x, (i - 1.5) * (.097 + (.137 - .097) * x / MENZURA), .062 + .035 * x / MENZURA))
+    """Místo na struně i (0 = nejblíž k očím) ve vzdálenosti x od nultého pražce."""
+    m = NAS['m']; u = x / (NAS['menzura'] * m); return Vector((x, m * (i - (NAS['n'] - 1) / 2) * (NAS['roz'][0] + (NAS['roz'][1] - NAS['roz'][0]) * u), m * (NAS['vys'][0] + NAS['vys'][1] * u)))
 def stisk(i, n): return struna(i, prazec(n) - min(.07, (prazec(n) - prazec(n - 1)) * .34)) + Vector((0, 0, -.02))
 def ukulele(telo=('#E9A85C', '#B96F2C'), kolicky='#F6EEDC', struny=None):
     g = Skupina(); P = g.pridej; hneda = drevo('#8A5230', '#5A2F18', 12, .3); hmat = drevo('#5B3522', '#321A10', 16, .25); kov = hmota('#D8DCE2', .25, kov=1.0); bila = hmota('#FBF4E2', .35, .3); vrch = drevo(*telo, 11, .5)
@@ -88,6 +93,39 @@ def ukulele(telo=('#E9A85C', '#B96F2C'), kolicky='#F6EEDC', struny=None):
         k = S @ Vector((kx, ky + (.028 if ky < 0 else -.028), .085)); r = (.0105, .014, .0125, .0095)[i]; nit = hmota(struny[i], .35, .3) if struny else nit; r *= 1.5 if struny else 1; P(valec(struna(i, 0) - Vector((0, 0, 0)), struna(i, MENZURA), r, nit, n=12)); P(valec(k, struna(i, 0), r, nit, n=12)); P(valec(struna(i, MENZURA), struna(i, MENZURA) + Vector((.13, 0, -.07)), r, nit, n=12))
     P(deska(obdelnik(3.36, 3.6, -.33, .33, .04), -.03, .045, hneda, .02)); P(deska(obdelnik(3.445, 3.475, -.24, .24), .03, .095, bila, .008)); return g
 KOLIKY = ((-.36, -.16), (-.74, -.16), (-.74, .16), (-.36, .16))
+KOLIKY6 = ((-.5, -.2), (-.93, -.215), (-1.36, -.23), (-1.36, .23), (-.93, .215), (-.5, .2))
+def kytara(telo=('#E8B36A', '#C07F38'), struny=None):
+    """Akustická kytara ve stejných osách jako ukulele. Tělo začíná u 14. pražce, otvor je u 21."""
+    g = Skupina(); P = g.pridej; m = NAS['m']; NAS['m'] = 1; M = NAS['menzura']; hneda = drevo('#7C4526', '#4C2413', 9, .35); hmat = drevo('#4A2A1C', '#28140C', 14, .25); kov = hmota('#D8DCE2', .25, kov=1.0); bila = hmota('#FBF4E2', .35, .3); vrch = drevo(*telo, 10, .55); tm = hmota('#2A1710', .35, .5)
+    x0 = 3.5; pul = [(x0, 0), (x0 + .01, .5), (x0 + .16, .98), (x0 + .55, 1.33), (x0 + 1.05, 1.36), (x0 + 1.55, 1.2), (x0 + 1.95, 1.13), (x0 + 2.4, 1.24), (x0 + 2.95, 1.6), (x0 + 3.5, 1.82), (x0 + 4.05, 1.78), (x0 + 4.55, 1.42), (x0 + 4.82, .85), (x0 + 4.9, .4), (x0 + 4.91, 0)]
+    o = hladce(pul + [(x, -y) for x, y in pul[-2:0:-1]], 10); HX, HR = 4.72, .5; dira = [(HX + HR * math.cos(-i / 72 * math.tau), HR * math.sin(-i / 72 * math.tau)) for i in range(72)]; sx = x0 + 2.45
+    P(deska(o, -1.02, -.1, drevo('#8A4A26', '#532813', 8, .5), .06)); P(deska([(sx + (x - sx) * 1.008, y * 1.012) for x, y in o], -.1, -.055, bila, .014)); P(deska([(sx + (x - sx) * .996, y * .994) for x, y in o], -.06, -.02, vrch, .014, [dira])); P(deska([(HX + (HR + .02) * math.cos(i / 48 * math.tau), (HR + .02) * math.sin(i / 48 * math.tau)) for i in range(48)], -.056, -.05, hmota('#1C0D07', .9), .001))
+    for r, b, t in ((HR + .06, '#4C2413', .014), (HR + .115, '#1F9A97', .024), (HR + .17, '#F3E3BE', .012), (HR + .2, '#4C2413', .012)):
+        bpy.ops.mesh.primitive_torus_add(location=(HX, 0, -.021), major_radius=r, minor_radius=t, major_segments=96); q = bpy.context.object; q.scale.z = .35; q.data.materials.append(hmota(b, .4, .3)); P(q)
+    # chránítko pod otvorem, na straně tenkých strun
+    P(deska(hladce([(HX + .05, .62), (HX + .45, .52), (HX + .72, .42), (HX + 1.02, .62), (HX + 1.12, 1.0), (HX + .82, 1.2), (HX + .35, 1.05)], 8), -.021, -.012, hmota('#5A2314', .22, .8), .004))
+    v, f = [], []; N = 14
+    for x, w, h in ((-.08, .23, .21), (.4, .236, .215), (3.0, .275, .24), (3.3, .285, .36), (x0 + .06, .29, .8)):
+        for i in range(N + 1): u = math.pi * i / N; v.append((x, w * math.cos(u), -h * math.sin(u) ** .8))
+    for k in range(4):
+        for i in range(N): a = k * (N + 1) + i; f.append((a, a + 1, a + N + 2, a + N + 1))
+        f.append((k * (N + 1), (k + 1) * (N + 1), (k + 1) * (N + 1) + N, k * (N + 1) + N))
+    me = bpy.data.meshes.new('krk'); me.from_pydata(v, [], f); q = P(objekt(me, hneda, True)); [setattr(p, 'use_smooth', len(p.vertices) == 4 and p.index % (N + 1) != N) for p in me.polygons]
+    HK = HX - HR - .04; sir = lambda x: .232 + .058 * x / HK; P(deska([(0, -.232), (HK, -.29), (HK, .29), (0, .232)], -.012, .03, hmat, .006))
+    for n in range(1, 20):
+        x = prazec(n)
+        if x < HK - .03: P(valec((x, -sir(x) + .004, .03), (x, sir(x) - .004, .03), .0135, kov))
+    for n, ys in ((3, (0,)), (5, (0,)), (7, (0,)), (9, (0,)), (12, (-.12, .12)), (15, (0,))):
+        for y in ys: x = (prazec(n) + prazec(n - 1)) / 2; P(valec((x, y, .026), (x, y, .0315), .032, bila))
+    P(deska(obdelnik(-.06, 0, -.234, .234), -.02, .068, bila, .008))
+    H = Skupina(); hl = hladce([(-.05, .215), (-.18, .25), (-.34, .335), (-.9, .35), (-1.5, .38), (-1.72, .33), (-1.7, .16), (-1.76, 0), (-1.7, -.16), (-1.72, -.33), (-1.5, -.38), (-.9, -.35), (-.34, -.335), (-.18, -.25), (-.05, -.215)], 8); H.pridej(deska(hl, -.17, -.02, hneda, .025)); H.pridej(deska([(x * .98 - .015, y * .94) for x, y in hl], -.03, -.006, tm, .008))
+    for x, y in KOLIKY6:
+        s = 1 if y > 0 else -1; H.pridej(valec((x, y, -.03), (x, y, .012), .062, kov)); H.pridej(valec((x, y, 0), (x, y, .13), .03, kov)); H.pridej(valec((x, s * .25, -.1), (x, s * .5, -.1), .022, kov)); H.pridej(koule((x, s * .57, -.1), .11, hmota('#F6EEDC', .3, .5), (.95, .8, .5)))
+    S = Matrix.Rotation(math.radians(-9), 4, 'Y'); H.umisti(S); g.extend(H); bronz = hmota('#D9A45C', .3, .3, kov=.55); ocel = hmota('#F4F4F0', .25, .3, kov=.35)
+    for i, (kx, ky) in enumerate(KOLIKY6):
+        k = S @ Vector((kx, ky + (.03 if ky < 0 else -.03), .085)); r = (.0165, .0145, .0125, .0108, .0092, .008)[i]; nit = hmota(struny[i], .35, .3) if struny else bronz if i < 3 else ocel; r *= 1.35 if struny else 1.1; P(valec(struna(i, 0), struna(i, M), r, nit, n=12)); P(valec(k, struna(i, 0), r, nit, n=12)); P(valec(struna(i, M), struna(i, M) + Vector((.14, 0, -.09)), r, nit, n=12)); P(koule(tuple(struna(i, M) + Vector((.16, 0, -.07))), .032, bila, (1, 1, .8), 16))
+    P(deska(hladce([(M - .1, -.78), (M + .14, -.8), (M + .24, -.5), (M + .3, 0), (M + .24, .5), (M + .14, .8), (M - .1, .78), (M - .12, 0)], 6), -.03, .05, hneda, .02)); P(deska(obdelnik(M - .02, M + .015, -.32, .32), .04, .115, bila, .008))
+    NAS['m'] = m; return g.umisti(Matrix.Scale(m, 4)) if m != 1 else g
 
 # ── Klaviatura: +X vpravo, +Y od hráče, +Z nahoru; horní plocha bílých v nule ──
 BILA = .235; DELKA = 1.5; bile = lambda m: (m // 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][m % 12]; cerna = lambda m: m % 12 in (1, 3, 6, 8, 10)
@@ -134,20 +172,20 @@ def bod(p):
     bpy.context.view_layer.update(); v = w(bpy.context.scene, bpy.context.scene.camera, Vector(p)); return [round(v.x * 640, 1), round((1 - v.y) * 360, 1)]
 def M4(R, t): m = Matrix([list(map(float, r)) for r in np.array(R)]).to_4x4(); m.translation = Vector([float(v) for v in t]); return m
 class Drzeni:
-    """Ukulele v pohledu diváka: hlava vpravo, struna G nahoře. naklon = o kolik stupňů míří krk vzhůru."""
-    def __init__(s, posun=(0, 0, 0), naklon=0.0, **k): s.g = ukulele(**k); s.M = Matrix.Translation(posun) @ Matrix.Rotation(math.radians(180 + naklon), 4, 'Z'); s.g.umisti(s.M)
+    """Nástroj v pohledu diváka: hlava vpravo, první struna nahoře. naklon = o kolik stupňů míří krk vzhůru."""
+    def __init__(s, posun=(0, 0, 0), naklon=0.0, **k): s.g = (kytara if NAS['jm'] == 'kytara' else ukulele)(**k); s.M = Matrix.Translation(posun) @ Matrix.Rotation(math.radians(180 + naklon), 4, 'Z'); s.g.umisti(s.M)
     def __call__(s, p): return s.M @ Vector(p)
     def leva(s, chyty, palec=1.5, barva='#E5533C', sm=(0, -.72, .69), rukav_=True, volnost=(.6, .12), smer=None, volne=0.0, podpira=False, klouby=(.45, -.08), palec_y=-.19, dopad=(0, -.5, -.87)):
         """chyty = {prst: (struna, pražec)}; prst 1 = ukazováček. Volné prsty se vznášejí nad strunami."""
-        L = Ruka(True); L.briska = -.005; P = prazec; prum = sum(P(c[1]) - .06 for c in chyty.values()) / max(1, len(chyty)) if chyty else P(2); ps = sum(p for p in chyty) / max(1, len(chyty)) if chyty else 2.5
-        c = {0: (P(palec), -.2, -.13) if podpira else (P(palec), palec_y, -.15)}
+        L = Ruka(True); L.briska = -.005; P = prazec; w = NAS['krk'] * NAS['m'] - .178; palec_y -= w; klouby = (klouby[0] + w * .5, klouby[1]); prum = sum(P(c[1]) - .06 for c in chyty.values()) / max(1, len(chyty)) if chyty else P(2); ps = sum(p for p in chyty) / max(1, len(chyty)) if chyty else 2.5
+        c = {0: (P(palec), -.2 - w, -.13) if podpira else (P(palec), palec_y, -.15)}
         for p, v in chyty.items():
             st = sorted(q for q, w in chyty.items() if w[1] == v[1]); b = stisk(*v); b.x += (st.index(p) - (len(st) - 1) / 2) * (.05 if len(st) > 2 else .035) - (.03 if len(st) > 1 else 0); c[p] = tuple(b)
         for p in range(1, 5):
-            if podpira: c[p] = (P(2) + (p - 2.5) * .17, .06 + .012 * abs(p - 2), .15)
+            if podpira: c[p] = (P(2) + (p - 2.5) * .17, .06 + w + .012 * abs(p - 2), .15)
             elif p not in chyty: c[p] = (prum + (p - ps) * .2, .16 + .03 * p + volne, .34)
         smer = {**{p: (0, -.8, -.6) if podpira else dopad for p in (range(1, 5) if podpira else chyty)}, **(smer or {})} # špička dopadá na strunu kolmo
-        f = np.array(sm, float); h = np.array([0, -f[2], f[1]]) * -1; q, p = L.dosahni(c, [[0, .2, .3, .2]] + [[0, .75, 1.0, .55]] * 4, ((prum + (2.5 - ps) * .2 - .02, (.36 if podpira else klouby[0]) - .95 * f[1], (-.16 if podpira else klouby[1]) - .95 * f[2]), otoc(f, h)), volnost=volnost, smer=smer)
+        f = np.array(sm, float); h = np.array([0, -f[2], f[1]]) * -1; q, p = L.dosahni(c, [[0, .2, .3, .2]] + [[0, .75, 1.0, .55]] * 4, ((prum + (2.5 - ps) * .2 - .02, (.36 + w if podpira else klouby[0]) - .95 * f[1], (-.16 if podpira else klouby[1]) - .95 * f[2]), otoc(f, h)), volnost=volnost, smer=smer)
         m = np.array(s.M); p = (m[:3, :3] @ p[0] + m[:3, 3], m[:3, :3] @ p[1]); L.sit(q, p, KUZE()); nehty(L, q, p); z, sm = L.zapesti(p); s.L = (L, q, p)
         if rukav_: d = Vector((sm[0] * .6, -.79, -.61)); ohyb('zápěstí', sm, d); rukav(Vector(z) + Vector((0, .1, 0)), d.normalized(), barva, 2.0, .44)
         return z, sm

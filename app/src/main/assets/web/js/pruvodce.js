@@ -45,4 +45,4 @@ export function uvitani(p = profil(), ted = new Date(), vseHotovo = false) {
   return obmena(v.length && Math.random() < 0.5 ? v : RECI.domov);
 }
 /** Rada po klepnutí: střídá obecné a ty pro zvolený nástroj. */
-export const rada = n => obmena([...RECI.rady, ...(n === 'uke' ? RECI.radyUke : RECI.radyKlavir)], 'rada:' + n);
+export const rada = n => obmena([...RECI.rady, ...{ uke: RECI.radyUke, kytara: RECI.radyKytara, klavir: RECI.radyKlavir }[n]], 'rada:' + n);
