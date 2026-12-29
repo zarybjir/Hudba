@@ -3,7 +3,7 @@
 set -euo pipefail
 B=cz.papirovakapela.app; V=emulator; mkdir -p "$V" web
 SERVER=
-trap '[ -z "$SERVER" ] || kill "$SERVER" || true; adb logcat -d > "$V/logcat.txt" || true; adb exec-out screencap -p > "$V/konec.png" || true' EXIT
+trap 'K=$?; [ "$K" = 0 ] || pad; [ -z "$SERVER" ] || kill "$SERVER" || true; adb logcat -d > "$V/logcat.txt" || true; adb exec-out screencap -p > "$V/konec.png" || true' EXIT
 snimek() { adb exec-out screencap -p > "$V/$1.png"; }
 verze() { adb shell dumpsys package "$B" | grep -m1 -oP 'versionCode=\K[0-9]+'; }
 zaznam() {
@@ -11,6 +11,13 @@ zaznam() {
   echo "--- události"; adb logcat -d -v time -b events | grep "$B" | grep -v "content_query" | tail -40 | cut -c1-240 || true
   echo "--- stav"; adb shell date "+%T"; adb shell dumpsys activity activities | grep -E "ResumedActivity|mCurrentFocus|state=|nowVisible" | head -14 || true
   snimek neaktualizovano
+}
+# Při selhání řekne, zda aplikace spadla, nebo ji ukončil systém. Obsahuje i pády vykreslovacího procesu WebView.
+pad() {
+  echo "--- selhalo na řádku ${BASH_LINENO[0]:-?}, proces: $(adb shell pidof "$B" | tr -d '\r')"
+  echo "--- konec procesu"; adb logcat -d -v time -b events | grep -E "am_(kill|proc_died|crash|anr|proc_start|low_memory)" | grep -E "papirovakapela|webview|low_memory" | tail -30 | cut -c1-240 || true
+  echo "--- pády"; adb logcat -d -v time -b crash | tail -40 | cut -c1-240 || true
+  echo "--- systém"; adb logcat -d -v time | grep -iE "papirovakapela|chromium|lowmemorykiller|WebViewLoader" | tail -50 | cut -c1-240 || true
 }
 # Odchod z aplikace a čekání, až se sama nahradí novou verzí.
 sama() {
