@@ -16,7 +16,7 @@ test('každá lekce má známý typ, písničku a obrázky', () => {
 });
 test('kapitola končí koncertem a přivádí hudebníka', () => {
   const clenove = Object.values(OSNOVA).flat().map(k => { assert.equal(k.lekce.length, 7); assert.ok(k.lekce[6].koncert, k.id); jeSoubor(`sceny/${k.scena}`); assert.match(loutka(k.clen), /<svg/); return k.clen; });
-  assert.equal(new Set(clenove).size, 12); assert.equal(Object.keys(LOUTKY).length, 13);
+  assert.equal(new Set(clenove).size, 12); assert.equal(Object.values(LOUTKY).filter(l => !l.hrac).length, 13); assert.deepEqual(Object.keys(LOUTKY).filter(k => LOUTKY[k].hrac), ['drak', 'pes', 'kocka']); assert.ok(clenove.every(c => !LOUTKY[c].hrac));
 });
 test('písně sedí do taktů, mají akordy po celé délce a jdou zahrát', () => {
   for (const id in PISNE) for (const n of ['uke', 'klavir']) {
@@ -24,7 +24,7 @@ test('písně sedí do taktů, mají akordy po celé délce a jdou zahrát', () 
     let konec = null; for (const x of p.noty) { assert.ok(x.d > 0); if (konec !== null) assert.ok(x.t >= konec - 1e-6, `${id}: tóny se překrývají`); konec = x.t + x.d; }
     let t = p.akordy[0].t; assert.ok(t <= p.vTaktu, `${id}: předtaktí`); for (const a of p.akordy) { assert.ok(Math.abs(a.t - t) < 1e-6, `${id}: mezera v akordech`); t = a.t + a.d; assert.ok(akordTridy(a.a).length >= 3); } assert.ok(Math.abs(t - p.delka) < 1e-6, `${id}: akordy ${t}, délka ${p.delka}`);
     if (n === 'uke') for (const x of p.noty) { const h = x.struna !== undefined ? { prazec: x.m - STRUNY[x.struna] } : naHmatnik(x.m, p.otevrena); assert.ok(h && h.prazec >= 0 && h.prazec <= 12, `${id}: tón ${x.m} není na hmatníku`); }
-    for (const c of Object.keys(LOUTKY)) if (c !== 'straka') assert.ok(part(c, p).every(e => Number.isFinite(e[0])), `${id}: part ${c}`);
+    for (const c of Object.keys(LOUTKY)) if (c !== 'straka' && !LOUTKY[c].hrac) assert.ok(part(c, p).every(e => Number.isFinite(e[0])), `${id}: part ${c}`);
   }
 });
 test('hmaty ukulele dávají tóny akordu', () => { for (const [a, v] of Object.entries(UKE_AKORDY)) { const tr = new Set(v.hmat.map((p, i) => (STRUNY[i] + p) % 12)), cil = akordTridy(a); assert.ok([...tr].every(x => cil.includes(x)), a); assert.ok(cil.includes([...tr][0]) && cil.filter(x => tr.has(x)).length >= 3, a); } });

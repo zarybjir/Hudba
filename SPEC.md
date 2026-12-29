@@ -68,6 +68,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Věta bez nahrávky: přečte ji hlas systému, text je vždy i na obrazovce.
 
 ## Rozhodnutí
+- 29. 12. 2026: Dráček, pejsek a kočička jsou postavičky pro hráče. Kapela má dál 12 hudebníků, protože každý patří k jedné kapitole.
 - 27. 12. 2026: Papírové divadlo jako jednotící motiv. Malé dítě vidí smysl postupu bez čtení, dospělý ho nevnímá jako dětinský.
 - 27. 12. 2026: Hodnotí se skutečný nástroj přes mikrofon, protože cílem je naučit se hrát, ne mačkat displej.
 - 27. 12. 2026: Ukulele má ladění G C E A s vysokým G. Tóny se jmenují česky (H, B), mezinárodní názvy jsou v nastavení.
