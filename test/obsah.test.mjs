@@ -36,6 +36,10 @@ test('všechny pokyny a karty jsou namluvené', () => {
 test('pokyny pro ukulele mají nahrávku nebo namluvenou náhradu', () => { const s = new Set(JSON.parse(fs.readFileSync(path.join(W, 'hlas/seznam.json')))); for (const [k, x] of Object.entries(POKYNY_UKE)) assert.ok(s.has(otisk(x)) || s.has(otisk(POKYNY[k])), k); });
 test('tóny ukulele v aplikaci ladí na 3 centy', () => { for (let m = 60; m <= 81; m++) for (let k = 0; k < 12; k++) { const d = new Float32Array(48000); struna(d, 48000, kmitocet(m), {}); const v = vyska(d.subarray(9600, 9600 + 4096), 48000); assert.ok(v && Math.abs(v.midi - m) < 0.03, `${m}: ${v?.midi}`); } });
 test('převod názvů tónů', () => { assert.equal(midi('C4'), 60); assert.equal(midi('A4'), 69); });
+test('bez pedálu zmizí jen lekce a otázka o pedálu, ostatní lekce si nechají čísla', async () => {
+  const { vybava } = await js('obsah.js'), { pro } = await js('teorie.js'), k6 = OSNOVA.klavir[5], puv = vybava.pedal; assert.equal(k6.lekce.length, 7); vybava.pedal = () => false;
+  assert.deepEqual(k6.lekce.map(l => l.id), ['k6-1', 'k6-3', 'k6-4', 'k6-5', 'k6-6', 'k6-7']); const { TECHNIKY } = await js('trenink.js'); assert.ok(TECHNIKY.k6.every(q => k6.lekce.some(l => l.id === q.po) || q.po < 'k6'), 'každou techniku odemkne lekce, která je v osnově'); assert.ok(!pro('klavir', 5, true).some(q => q.id === 'pedal')); assert.ok(pro('klavir', 5).length > 3); vybava.pedal = puv; assert.ok(pro('klavir', 5, true).some(q => q.id === 'pedal'));
+});
 test('texty nemají tykání ani vykání v rozkazu', () => { const t = [...Object.values(POKYNY), ...Object.values(POKYNY_UKE), ...Object.values(VSECHNY_LEKCE).flatMap(l => (l.karty || []).flatMap(k => [k.t, k.d || '']))].join(' '); assert.doesNotMatch(t, /(?<!\p{L})(zahraj|polož|zkus|stiskni|poslouchej|podívej|zahrajte|zkuste|tvůj|tvoje|vaše)(?!\p{L})/iu); });
 test('soubory zmíněné ve stylu a stránce existují', () => { for (const f of ['styl.css', 'index.html']) for (const [, u] of fs.readFileSync(path.join(W, f), 'utf8').matchAll(/(?:url\(|href="|src=")((?!data:)[\w./-]+)/g)) assert.ok(fs.existsSync(path.join(W, u)), u); });
 test('všechny obrázky z kódu a stylů existují', () => {

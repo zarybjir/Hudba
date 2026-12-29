@@ -1,6 +1,7 @@
 // Otázky z hudební nauky. Otázku i vysvětlení čte straka, proto jsou věty pevné a mění se jen obrázek a odpovědi.
 // od = první větev, ve které se otázka objeví, zvlášť pro ukulele a klavír.
 import { midi, nazev, nazevAkordu, barva, STRUNY, JMENA_STRUN, KLAVIR_AKORDY, akordTridy } from './nauka.js';
+import { vybava } from './obsah.js';
 import { klaviatura, diagram, rukaSvg } from './kresby.js';
 import { osnova } from './noty.js';
 import { ikona } from './ikony.js';
@@ -62,7 +63,7 @@ export const OTAZKY = [
   { id: 'pedal', od: { klavir: 5 }, t: 'Co znamená tahle značka pod notami?', p: 'Pravý pedál nechá tóny znít dál, i když prsty klávesy pustí.', gen: ({ r }) => { const z = r() < 0.5; return { obr: `<div class="otazkaT sila">${z ? 'Ped.' : '✱'}</div>`, volby: rada(z ? 'stisknout pedál' : 'pustit pedál', ['stisknout pedál', 'pustit pedál']) }; } },
 ];
 /** Otázky pro větev i (od nuly). mix = i ze starších větví. */
-export const pro = (n, i, mix = false) => OTAZKY.filter(q => q.od[n] !== undefined && q.od[n] <= i && (mix || q.od[n] >= i - 1));
+export const pro = (n, i, mix = false) => OTAZKY.filter(q => (q.id !== 'pedal' || vybava.pedal()) && q.od[n] !== undefined && q.od[n] <= i && (mix || q.od[n] >= i - 1));
 /** Řada otázek bez opakování druhu za sebou a bez stejné otázky dvakrát. */
 export function zasoba(n, i, mix, r = Math.random) {
   let zb = [], posl = null; const byly = new Set();

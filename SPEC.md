@@ -68,6 +68,10 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Věta bez nahrávky: přečte ji hlas systému, text je vždy i na obrazovce.
 
 ## Rozhodnutí
+- 29. 12. 2026: Pedál u klavíru se nepředpokládá. Lekce a otázky o něm se ukážou až po zapnutí v nastavení hráče.
+- 29. 12. 2026: Procvičovaný úsek má aspoň 8 dob, 6 tónů a 3 různé tóny (2 akordy). Opakuje se nejvýš šestkrát, tlačítko Dost ho ukončí hned.
+- 29. 12. 2026: Prsty na klavír jsou zapnuté, dokud je hráč nevypne, volba se pamatuje. Čísla dopočítá výpočet pro všechny písničky včetně vlastních. Ukulele prst levé ruky ukazuje na hmatníku vždy.
+- 29. 12. 2026: Zpět při hraní vrací do nabídky písničky, teprve z ní do zpěvníku nebo na mapu.
 - 29. 12. 2026: Dráček, pejsek a kočička jsou postavičky pro hráče. Kapela má dál 12 hudebníků, protože každý patří k jedné kapitole.
 - 27. 12. 2026: Papírové divadlo jako jednotící motiv. Malé dítě vidí smysl postupu bez čtení, dospělý ho nevnímá jako dětinský.
 - 27. 12. 2026: Hodnotí se skutečný nástroj přes mikrofon, protože cílem je naučit se hrát, ne mačkat displej.

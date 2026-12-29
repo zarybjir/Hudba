@@ -1,6 +1,13 @@
 // Rozbor zahrané písničky: který takt drhne, spěchá se, nebo zpožďuje. Bez obrazovky, jde zkoušet v Node.
 /** Kolik taktů se procvičuje najednou: asi šest až osm dob. */
 export const kolikTaktu = p => p.vTaktu >= 3 ? 2 : p.vTaktu >= 2 ? 3 : 4;
+/** Úsek k procvičení od taktu od. Má aspoň osm dob, šest tónů a pár různých, jinak se protáhne o další takty, u konce písničky o předchozí. */
+export function usek(p, g, od) {
+  const n = Math.max(1, Math.round(p.delka / p.vTaktu)), klic = s => s.akord || s.tony.join(), ruz = Math.min(g.some(s => s.akord) ? 2 : 3, new Set(g.map(klic)).size), nejmin = Math.min(6, g.length); let kolik = Math.min(n, kolikTaktu(p)); od = Math.max(0, Math.min(od, n - kolik));
+  const staci = () => { const v = g.filter(s => s.t >= od * p.vTaktu - 1e-6 && s.t < (od + kolik) * p.vTaktu - 1e-6); return kolik * p.vTaktu >= 8 - 1e-6 && v.length >= nejmin && new Set(v.map(klic)).size >= ruz; };
+  while (kolik < n && !staci()) { if (od + kolik >= n) od--; kolik++; }
+  return { od, kolik };
+}
 /** Známka jednoho místa 0–1. s.om = omyly, s.cek = sekundy čekání navíc, s.odch = odchylka v sekundách, s.ok = trefeno. */
 export function potize(s, rezim, deti) {
   if (rezim === 'ceka') return Math.min(1, (s.om || 0) * 0.7 + (s.cek > (deti ? 6 : 4) ? 0.5 : 0));
@@ -32,8 +39,10 @@ export function vyrez(p, g, od, kolik) {
 }
 /** Tempa úseku: nejdřív se čeká na každý tón, potom třikrát rychleji až k cíli. */
 export const TEMPA = [null, 0.7, 0.85, 1];
-/** Povedl se průchod úsekem? Po třech neúspěšných pokusech se mírně uleví. */
-export function cisty({ n, chyb, trefy, rezim, spatne = 0 }) { const smi = Math.floor(n * (spatne >= 3 ? 0.25 : 0.12)); return rezim === 'ceka' ? chyb <= (spatne >= 3 ? 1 : 0) : n - trefy <= smi; }
+/** Víckrát se úsek za sebou nehraje, ať se daří, nebo ne. */
+export const NEJVYS = 6;
+/** Povedl se průchod úsekem? Po neúspěšném pokusu se mírně uleví. */
+export function cisty({ n, chyb, trefy, rezim, spatne = 0 }) { const smi = Math.floor(n * (spatne >= 1 ? 0.25 : 0.12)); return rezim === 'ceka' ? chyb <= (spatne >= 1 ? 1 : 0) : n - trefy <= smi; }
 
 /** Rytmy doprovodu. Číslo je místo v taktu v dobách, mezi dobami se brnká nahoru. */
 export const RYTMY = { dolu: 'Dolů', houpave: 'Dolů a nahoru', ostrov: 'Ostrovní' };

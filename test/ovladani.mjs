@@ -18,7 +18,7 @@ const spolu = async () => {
     const v = await p.evaluate(async () => { const { zvuk, cas } = await import('/js/zvuk.js'); return { z: window.__z, hluchy: zvuk.hrajeDo - cas() }; });
     ok(`hrát spolu ${n} ${u}: písnička zní a mikrofon ji nehodnotí`, v.z - z > 5 && v.hluchy > 2, JSON.stringify([v.z - z, v.hluchy]));
     await p.waitForSelector('.vrstva.je [data-a=spolu]', { timeout: 60000 }); ok(`hrát spolu ${n} ${u}: na konci nabídne další režimy bez hvězd`, !!await p.$('.konec [data-a=tempo]') && !await p.$('.konec .hvezdy'));
-    await p.click('.konec [data-a=ceka]'); await p.waitForTimeout(300); ok(`hrát spolu ${n} ${u}: potom jde hrát pomalu`, !await p.$('.vrstva.je')); await p.click('.zpet'); await p.waitForSelector('.zpevnikO');
+    await p.click('.konec [data-a=ceka]'); await p.waitForTimeout(300); ok(`hrát spolu ${n} ${u}: potom jde hrát pomalu`, !await p.$('.vrstva.je')); await p.click('.zpet'); await p.click('.zpet'); await p.waitForSelector('.zpevnikO');
   }
   ok('hrát spolu: bez zápisu hvězd a chyb', await p.evaluate(async () => !Object.keys((await import('/js/stav.js')).profil().pisne).length) && !p.chyby.length, (p.chyby[0] || '').slice(0, 300)); await b.close();
 };
@@ -27,7 +27,7 @@ const pauza = async () => {
   const z0 = await p.evaluate(() => window.__z); await p.click('.pauza'); await p.waitForTimeout(600); const z1 = await p.evaluate(() => window.__z); await p.waitForTimeout(3000); const z2 = await p.evaluate(() => window.__z);
   ok('ukázka hraje', z0 > 3, `${z0} zvuků`); ok('po pauze je ticho', z2 === z1, `${z2 - z1} zvuků navíc`);
   ok('po pauze v ukázce se píseň nabízí od začátku', (await p.textContent('[data-r=ceka] b')) === 'Pomalu');
-  await p.click('[data-r=ceka]'); await p.waitForTimeout(700); await p.click('.zpet'); await p.waitForTimeout(700); const z3 = await p.evaluate(() => window.__z); await p.waitForTimeout(2500);
+  await p.click('[data-r=ceka]'); await p.waitForTimeout(700); await p.click('.zpet'); await p.click('.zpet'); await p.waitForTimeout(700); const z3 = await p.evaluate(() => window.__z); await p.waitForTimeout(2500);
   ok('po odchodu z písně je ticho', await p.evaluate(() => window.__z) === z3); ok('odchod vede na mapu', !!await p.$('.mapa') && !p.chyby.length, (p.chyby[0] || '').slice(0, 300)); await b.close();
 };
 const displej = async (w, h) => {
@@ -41,7 +41,7 @@ const displej = async (w, h) => {
   ok(`displej ${w}×${h}: listy jdou trefit a nepřekrývají se`, await p.evaluate(() => { const L = [...document.querySelectorAll('.listT')].map(e => e.getBoundingClientRect()); return L.length === 6 && L.every((a, i) => a.width >= 40 && a.height >= 40 && L.every((c, j) => i === j || a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top)); }));
   await p.click('[data-a=hrat]'); await p.waitForSelector('.predel'); await p.click('[data-r=cekat]'); await mer('přechod'); await p.click('.zpet'); await p.waitForSelector('.treninkO');
   await p.evaluate(async () => { const { OSNOVA } = await import('/js/obsah.js'); window.__r.oslava(OSNOVA.uke[1], 'uke'); }); await mer('oslava větve');
-  await p.evaluate(async () => (await import('/js/obrazovky.js')).mapa('uke', 0)); await mer('mapa'); await pisen(p, 'u1-7'); await mer('píseň'); await p.click('[data-r=ceka]'); await mer('hraní'); await p.click('.zpet'); await p.waitForTimeout(400); await p.evaluate(async () => (await import('/js/obrazovky.js')).kapela()); await mer('kapela');
+  await p.evaluate(async () => (await import('/js/obrazovky.js')).mapa('uke', 0)); await mer('mapa'); await pisen(p, 'u1-7'); await mer('píseň'); await p.click('[data-r=ceka]'); await mer('hraní'); await p.click('.zpet'); await p.click('.zpet'); await p.waitForTimeout(400); await p.evaluate(async () => (await import('/js/obrazovky.js')).kapela()); await mer('kapela');
   ok(`displej ${w}×${h}: nic nepřetéká`, !ven.length, ven.join(' | ')); ok(`displej ${w}×${h}: bez chyb`, !p.chyby.length, (p.chyby[0] || '').slice(0, 300)); await b.close();
 };
 const prst = async () => {

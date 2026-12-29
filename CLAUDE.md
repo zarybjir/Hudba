@@ -1,6 +1,6 @@
 # Příkazy
 - Hra v prohlížeči: `python3 -m http.server -d app/src/main/assets/web 8000` (mikrofon funguje na localhost)
-- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs test/poslech.test.mjs test/rozbor.test.mjs`
+- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs test/poslech.test.mjs test/rozbor.test.mjs test/prstoklad.test.mjs`
 - Mikrofon: `node test/mikrofon.mjs` (běží v reálném čase, na vytíženém stroji hlásí falešné omyly)
 - Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
 - Průvodkyně straka: `node test/pruvodce.mjs [šířkaxvýška]`
@@ -33,6 +33,8 @@
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.
 - Levá ruka drží ukulele zezadu: dlaň a předloktí za krkem, palec vzadu, zepředu jen konce prstů. Předloktí musí navazovat na dlaň: `vyklad.py` vypisuje `OHYB zápěstí`, nad 50° už vypadá zlomeně.
 - Založení i úprava hráče je jeden formulář (`formularHrace` v `obrazovky.js`).
+- Prsty na klavír počítá `js/prstoklad.js` (bez obrazovky) pro celou písničku, `n.prst` v datech má přednost. V `Hrani` jsou ve skupině pole `prsty` a `ruce`, volba hráče je `vyber.prsty`.
+- Zpět při hraní vede o krok (`Hrani.krokZpet`): hraní, výsledek i úsek do nabídky, z nabídky pryč. Nové okno ve `Hrani` musí nastavit `this.nabidka = false`.
 - Rozbor, úseky a rytmy počítá `js/rozbor.js` (bez obrazovky). Při procvičování jsou v `Hrani` `p` a `g` jen výřez, celou písničku vrátí `priprav()`. Druhá sloka je pole `sloka2` v `pisne.js`, slabik musí být stejně jako tónů.
 - Slabá místa (`p.slabiny`) zapisuje `zapisSlabiny`, čte je `trenink.js`. Rada k hmatu je událost `hmat` z mikrofonu.
 - Po dotyku se volá `poDotyku()`, doznívající vlastní tóny jsou v `zvuk.vlastni`.

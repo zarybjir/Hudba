@@ -14,7 +14,7 @@ async function melodie() {
   const { b, p } = await prohlizec(s.url); try {
     await hrac(p, { rezim: 'dospely' }); await otevri(p, { pisen: 'ovcaci', nastroj: 'uke' }); await hraj(p); await p.evaluate(() => { window.kazi = q => q.t >= 6 && q.t < 9; H.tempo = 1.2; }); await p.click('[data-r=ceka]');
     await p.waitForSelector('.karta.konec .takty', { timeout: 30000 }); const r = await p.evaluate(async () => ({ sp: [...document.querySelectorAll('.takt.spatne')].map(x => x.dataset.t), mista: (await import('/js/stav.js')).profil().mista, vyber: [...document.querySelectorAll('.takt.vyber')].length }));
-    over('rozbor ukáže takt, který drhl', r.sp.join() === '3,4' && r.vyber === 3 && [2, 3].includes(r.mista['uke:ovcaci:melodie']), JSON.stringify(r));
+    over('rozbor ukáže takt, který drhl', r.sp.join() === '3,4' && r.vyber === 4 && [2, 3].includes(r.mista['uke:ovcaci:melodie']), JSON.stringify(r));
     await p.evaluate(() => { window.kazi = () => false; }); await p.click('[data-a=usek]'); await p.waitForSelector('.usekS:not([hidden])'); over('štítek úseku', /Takty \d+–\d+/.test(await p.textContent('.usekS')));
     const kroky = new Set(); const iv = setInterval(async () => { try { kroky.add(await p.evaluate(() => H.usek?.krok)); } catch { /* konec */ } }, 200);
     await p.waitForFunction(() => /Úsek drží/.test(document.querySelector('.karta.konec h2')?.textContent || ''), null, { timeout: 60000 }); clearInterval(iv); over('úsek projde pomalu a třemi tempy', [0, 1, 2, 3].every(x => kroky.has(x)), [...kroky].join());
@@ -23,6 +23,14 @@ async function melodie() {
     await p.click('[data-v="napoveda:1"]'); await p.evaluate(() => { window.kazi = () => false; clearInterval(window.robotI); }); await p.click('[data-r=ceka]'); await p.waitForFunction(() => H.hraje); over('menší nápověda místo na hmatníku hned neukáže', await p.evaluate(() => !H.odkryto)); await p.waitForFunction(() => H.odkryto, null, { timeout: 9000 }); over('po váhání se místo ukáže', true);
     await p.evaluate(() => H.panelStart()); await p.click('[data-v="delka:1"]'); over('celá písnička je víc než dvakrát delší', await p.evaluate(() => H.p.delka > H.zakladP.delka * 2 && H.g.length > 0)); over('melodie bez chyb v konzoli', !p.chyby.length, p.chyby[0]);
   } catch (e) { over('melodie', false, e.message.split('\n')[0] + ' ' + (p.chyby[0] || '')); } await b.close();
+}
+/** Opakování samo skončí i bez jediného čistého průchodu a jde ukončit kdykoli. */
+async function strop() {
+  const { b, p } = await prohlizec(s.url); try {
+    await hrac(p, { rezim: 'dite' }); await otevri(p, { pisen: 'milost', nastroj: 'klavir' }); await hraj(p); await p.evaluate(() => { window.kazi = () => true; H.tempo = 1.2; window.pr = []; const f = H.dalsiPruchod; H.dalsiPruchod = function (...a) { pr.push(this.usek?.pruchod); return f.apply(this, a); }; H.startUsek(6); });
+    over('úsek má dost tónů', await p.evaluate(() => H.g.length >= 6)); await p.waitForSelector('.karta.konec', { timeout: 60000 }); const t = await p.textContent('.karta.konec h2'), pr = await p.evaluate(() => pr); over('opakování má strop', t === 'Pro teď stačí' && pr.join() === '1,2,3,4,5,6', `${t} ${pr}`);
+    over('po stropu je zase celá písnička', await p.evaluate(() => !H.usek && H.p.delka === H.zakladP.delka)); await p.evaluate(() => { window.kazi = () => false; document.querySelector('.vrstva').classList.remove('je'); H.startUsek(0); }); await p.waitForFunction(() => H.hraje); await p.click('.usekS .dost'); over('Dost ukončí úsek hned', await p.isVisible('.karta.konec [data-a=ceka]') && await p.evaluate(() => !H.usek && !H.hraje)); await p.waitForTimeout(1500); over('a nic dalšího se nerozjede', await p.evaluate(() => !H.hraje && !H.beh)); over('strop bez chyb v konzoli', !p.chyby.length, p.chyby[0]);
+  } catch (e) { over('strop', false, e.message.split('\n')[0] + ' ' + (p.chyby[0] || '')); } await b.close();
 }
 async function spech() {
   const { b, p } = await prohlizec(s.url); try {
@@ -38,11 +46,13 @@ async function doprovod() {
     await p.evaluate(() => clearInterval(window.robotI)); await p.click('[data-a=ceka]').catch(() => p.click('[data-a=znovu]')); await p.waitForFunction(() => H.hraje); await p.evaluate(async () => { H.rezim = 'ceka'; const { bus } = await import('/js/util.js'); bus.vysli('hmat', { a: H.g[H.i].akord, nezni: 3 }); }); over('rada k hmatu při písničce', /Struna A mlčí/.test(await p.textContent('.hlaska'))); over('doprovod bez chyb v konzoli', !p.chyby.length, p.chyby[0]);
   } catch (e) { over('doprovod', false, e.message.split('\n')[0] + ' ' + (p.chyby[0] || '')); } await b.close();
 }
+/** Počká, až karta dopadne na místo. */
+const usad = p => p.evaluate(() => Promise.all(document.querySelector('.vrstva').getAnimations({ subtree: true }).filter(a => a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
 async function vejde(rezim, sirka, vyska) {
   const { b, p } = await prohlizec(s.url, { sirka, vyska }); try {
     await hrac(p, { rezim }); for (const o of [{ pisen: 'holka', nastroj: 'uke', uprava: 'doprovod', rytmus: 'ostrov' }, { pisen: 'rolnicky', nastroj: 'klavir' }]) {
-      await otevri(p, o); await p.evaluate(() => Promise.all(document.querySelector('.vrstva').getAnimations({ subtree: true }).filter(a => a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})))); const mer = () => p.evaluate(() => { const K = document.querySelector('.karta.start'), k = K.getBoundingClientRect(); return { pres: K.scrollHeight - K.clientHeight, mimo: k.top < -1 || k.bottom > innerHeight + 1 || k.left < -1 || k.right > innerWidth + 1, uzke: [...K.querySelectorAll('.velka b, .prepinV button, .usekB')].filter(x => { const r = x.getBoundingClientRect(), q = x.closest('.velka, .prepinV button, .usekB').getBoundingClientRect(); return r.width && (r.left < q.left - 1 || r.right > q.right + 1 || x.scrollWidth > x.clientWidth + 1 && x.tagName === 'BUTTON'); }).map(x => x.textContent) }; });
-      const v = await mer(); over(`${rezim} ${sirka}×${vyska} ${o.pisen}: start se vejde`, v.pres <= 1 && !v.mimo && !v.uzke.length, JSON.stringify(v)); if (rezim === 'dite') { await p.click('[data-v=vic]'); await p.waitForTimeout(100); const w = await mer(); over(`${rezim} ${sirka}×${vyska} ${o.pisen}: další volby bez přetékání do stran`, !w.mimo && !w.uzke.length, JSON.stringify(w)); }
+      await otevri(p, o); await usad(p); const mer = () => p.evaluate(() => { const K = document.querySelector('.karta.start'), k = K.getBoundingClientRect(); return { pres: K.scrollHeight - K.clientHeight, mimo: k.top < -1 || k.bottom > innerHeight + 1 || k.left < -1 || k.right > innerWidth + 1, uzke: [...K.querySelectorAll('.velka b, .prepinV button, .usekB')].filter(x => { const r = x.getBoundingClientRect(), q = x.closest('.velka, .prepinV button, .usekB').getBoundingClientRect(); return r.width && (r.left < q.left - 1 || r.right > q.right + 1 || x.scrollWidth > x.clientWidth + 1 && x.tagName === 'BUTTON'); }).map(x => x.textContent) }; });
+      const v = await mer(); over(`${rezim} ${sirka}×${vyska} ${o.pisen}: start se vejde`, v.pres <= 1 && !v.mimo && !v.uzke.length, JSON.stringify(v)); if (rezim === 'dite') { await p.click('[data-v=vic]'); await usad(p); const w = await mer(); over(`${rezim} ${sirka}×${vyska} ${o.pisen}: další volby bez přetékání do stran`, !w.mimo && !w.uzke.length, JSON.stringify(w)); }
     }
   } catch (e) { over(`${rezim} ${sirka}`, false, e.message.split('\n')[0]); } await b.close();
 }
@@ -54,6 +64,6 @@ async function prehled() {
     await p.evaluate(async () => { const { bus } = await import('/js/util.js'); bus.vysli('hmat', { a: 'C', nezni: 3 }); }); await p.waitForTimeout(150); over('cvičení řekne, která struna nezní', /Struna A nezní/.test(await p.textContent('.rada p')), await p.textContent('.rada p')); await p.click('.zpet'); await p.waitForSelector('.pokrokM'); over('zpět vede na Pokrok', true); over('přehled bez chyb v konzoli', !p.chyby.length, p.chyby[0]);
   } catch (e) { over('přehled', false, e.message.split('\n')[0] + ' ' + (p.chyby[0] || '')); } await b.close();
 }
-await Promise.all([melodie(), spech(), doprovod(), prehled()]);
+await Promise.all([melodie(), strop(), spech(), doprovod(), prehled()]);
 await Promise.all([['dite', 640, 360], ['dospely', 640, 360], ['dite', 915, 412], ['dospely', 812, 375]].map(a => vejde(...a)));
 s.konec(); console.log(spatne ? `${spatne} chyb` : 'vše v pořádku'); process.exit(spatne ? 1 : 0);

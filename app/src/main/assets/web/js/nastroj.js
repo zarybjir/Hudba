@@ -28,8 +28,8 @@ export class Klavir {
     for (const u of ['pointerup', 'pointercancel', 'pointerleave']) this.el.addEventListener(u, pust);
     el.append(this.el);
   }
-  /** ukaz([{m, prst}]) zvýrazní klávesy, které se mají zahrát. */
-  ukaz(tony = []) { for (const k of Object.values(this.kl)) { k.classList.remove('svit'); k.firstChild.textContent = ''; } for (const t of tony) { const k = this.kl[t.m]; if (k) { k.classList.add('svit'); k.firstChild.textContent = t.prst || ''; } } }
+  /** ukaz([{m, prst, bp}]) zvýrazní klávesy, které se mají zahrát. bp: barva kolečka s prstem. */
+  ukaz(tony = []) { for (const k of Object.values(this.kl)) { k.classList.remove('svit'); k.firstChild.textContent = ''; k.firstChild.style.cssText = ''; } for (const t of tony) { const k = this.kl[t.m]; if (k) { k.classList.add('svit'); k.firstChild.textContent = t.prst || ''; if (t.prst && t.bp) k.firstChild.style.cssText = `background:${t.bp};color:#fff;outline:.16rem solid #fff`; } } }
   stisk(m, ok = true) { const k = this.kl[m]; if (!k) return; const c = ok ? 'dobre' : 'mimo'; k.classList.remove(c); void k.offsetWidth; k.classList.add(c); setTimeout(() => k.classList.remove(c), 420); }
   kde(m, vuci) { const k = this.kl[m]?.getBoundingClientRect(), r = vuci.getBoundingClientRect(); return k ? { x: k.left - r.left, w: k.width } : null; }
   prvek(m) { return this.kl[m]; }

@@ -64,19 +64,21 @@ const konecKola = async (r, v) => { cink(v + 1); r.tancuj(); await cekej(900); r
 /** Karty s vysvětlením, některé čekají na zahrání. */
 export async function karty(kam, l, nastroj) {
   const ks = l.karty; if (!ks?.length) return 1; Ram.typ = null; const r = new Ram(kam, l.nazev, ks.length); r.el.classList.add('skartami');
+  const pr = h(`<button class="tl predch" data-a="predch">${ikona('zpet')}Předchozí</button>`); $('.prubeh', r.el).before(pr);
   (async () => {
     for (let i = 0; i < ks.length && r.zije; i++) {
-      const k = ks[i]; r.krok(i - 1, true); papir(); r.pole.innerHTML = ''; r.el.classList.toggle('sakci', !!k.akce);
+      const k = ks[i], z0 = r.uklid.length; pr.hidden = !i; $$('.prubeh i', r.el).forEach(x => x.classList.remove('ma')); for (let j = 0; j < i; j++) r.krok(j, true); r.krok(i - 1, true); papir(); r.pole.innerHTML = ''; r.el.classList.toggle('sakci', !!k.akce);
       r.plocha.innerHTML = `<article class="karta vyklad"><div class="obrazek">${kresba(k.k)}</div><div class="text"><p class="hlavni">${vazba(k.t)}</p>${k.d && !dite() ? `<p class="detail">${vazba(k.d)}</p>` : ''}
         <div class="spodek"><button class="rekne" data-a="hlas" aria-label="Přečíst">${loutka('straka')}${ikona('hlas')}</button>${k.akce ? '<span class="ukol"></span>' : ''}<button class="tl hlavni" data-a="dal">${k.akce ? 'Přeskočit' : i === ks.length - 1 && l.typ === 'karty' ? 'Hotovo' : 'Dál'}${ikona('dal')}</button></div></div></article>`;
       if (k.akce) $('[data-a=dal]', r.plocha).classList.remove('hlavni');
       r.rada(k.t); $('.rada', r.el).hidden = true;
-      const klik = new Promise(v => { r.plocha.onclick = e => { const b = e.target.closest('[data-a]')?.dataset.a; if (b === 'hlas') rekni(k.t, true); else if (b === 'dal') v(); }; r.uklid.push(v); });
+      const klik = new Promise(v => { r.plocha.onclick = e => { const b = e.target.closest('[data-a]')?.dataset.a; if (b === 'hlas') rekni(k.t, true); else if (b === 'dal') v(); }; pr.onclick = () => { papir(); i -= 2; v(); }; r.uklid.push(v); });
       let ukol = null;
       if (k.akce?.brnk) { const u = $('.ukol', r.plocha); let n = 0; const p = () => { u.innerHTML = Array.from({ length: k.akce.brnk }, (_, j) => `<i class="${j < n ? 'ma' : ''}"></i>`).join(''); }; p(); const ob = $('.obrazek', r.plocha); plochaBrnkani(ob, na => { akord('uke', 'C', cas(), 1.2, { nahoru: na, hrac: true }); poDotyku(); bus.vysli('uder', { t: cas(), sila: 0.6, zdroj: 'dotyk' }); }); ob.classList.add('hratelny');
         ukol = new Promise(v => { const o = r.na('uder', () => { n++; p(); ob.classList.remove('brnk'); void ob.offsetWidth; ob.classList.add('brnk'); if (n >= k.akce.brnk) { o(); v(); } }); }); }
       if (k.akce?.tony) { const ts = k.akce.tony.map(midi), n = vytvorNastroj(nastroj, r.pole, nastroj === 'uke' ? { prazcu: 5 } : { od: 60, po: 72 }), u = $('.ukol', r.plocha); let j = 0; const p = () => { u.innerHTML = ts.map((m, q) => `<b style="--b:${barva(m)}" class="${q < j ? 'ma' : ''}">${nazev(m)}</b>`).join(''); n.ukaz(j < ts.length ? [{ m: ts[j] }] : []); }; p(); ukol = (async () => { for (; j < ts.length; j++, p()) if (await r.naTon(ts[j], { nastroj: n }) === null) return; p(); })(); }
       await Promise.race([klik, ...(ukol ? [ukol.then(() => cekej(700))] : [])]); if (!r.zije) return; mlc();
+      r.uklid.splice(z0).forEach(f => f()); mik.cekane = null; // nedohraný úkol z karty už neposlouchá
     }
     r.konec(1);
   })();

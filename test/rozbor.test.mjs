@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const J = '../app/src/main/assets/web/js/';
-const { takty, tezke, tendence, vyrez, znamka, kolikTaktu, cisty, udery, rytmy, vzorRytmu, RYTMY } = await import(J + 'rozbor.js');
+const { takty, tezke, tendence, vyrez, znamka, kolikTaktu, cisty, udery, rytmy, vzorRytmu, RYTMY, usek } = await import(J + 'rozbor.js');
 const { PISNE, pisen, delsi, maDelsi, zakladniTakt } = await import(J + 'pisne.js');
 const { skupiny } = await import(J + 'hrani.js');
 const tr = await import(J + 'trenink.js');
@@ -18,6 +18,12 @@ test('rozbor najde takty, které drhly, a čistou hru nechá být', () => {
   assert.ok(i <= 9 && i + kolikTaktu(p) > 9); assert.equal(znamka(ts[9].podil), 'spatne'); assert.equal(znamka(ts[2].podil), 'dobre');
 });
 test('jeden omyl v pomalé hře se počítá, krátké zaváhání ne', () => { const { p, g } = hra('holka'); g[3].cek = 1; assert.equal(tezke(p, takty(p, g, 'ceka')), null); g[3].om = 1; assert.equal(tezke(p, takty(p, g, 'ceka')), 0); });
+test('úsek k procvičení není nikdy jen pár tónů a drží se kolem těžkého místa', () => {
+  let n = 0; for (const id of Object.keys(PISNE)) for (const [nas, u] of [['uke', 'melodie'], ['uke', 'doprovod'], ['klavir', 'melodie'], ['klavir', 'doprovod']]) {
+    const p = pisen(id, nas); let g; try { g = skupiny(p, nas, u, true); } catch { continue; } if (!g.length) continue; const N = Math.round(p.delka / p.vTaktu), klic = s => s.akord || s.tony.join(), vse = new Set(g.map(klic)).size;
+    for (let i = 0; i < N; i++) { const q = usek(p, g, i), v = vyrez(p, g, q.od, q.kolik).g, co = `${id} ${nas} ${u} ${i}`; n++; assert.ok(q.od >= 0 && q.od <= i && q.od + q.kolik > i && q.od + q.kolik <= N, co); assert.ok(v.length >= Math.min(6, g.length), co); assert.ok(q.kolik * p.vTaktu >= Math.min(8, p.delka) - 1e-6, co); assert.ok(new Set(v.map(klic)).size >= Math.min(u === 'doprovod' ? 2 : 3, vse), co); }
+  } assert.ok(n > 500);
+});
 test('spěchání a zpožďování se pozná z prostřední odchylky', () => {
   assert.equal(tendence([-.1, -.09, -.11, -.08, .3, -.1, -.1]), 'spech'); assert.equal(tendence(Array(8).fill(0.09)), 'zpozdeni'); assert.equal(tendence([.02, -.03, .01, .05, -.05, 0]), null); assert.equal(tendence(Array(5).fill(1)), null); assert.equal(tendence(Array(8).fill(0.08), true), null);
 });

@@ -138,7 +138,7 @@ const klavir = [
 
   { id: 'k6', nazev: 'Noční divadlo', scena: 'divadlo', clen: 'jelen', lekce: [
     { nazev: 'Stupnice a moll', typ: 'pisen', pisen: 'stupniceAm', karty: [ K('A moll má stejné klávesy jako C dur, ale začíná na A. Zní tajemněji.', 'schody', 'Říká se jí aiolská neboli přirozená. Paralelní durová stupnice leží o tři půltóny výš.') ] },
-    { nazev: 'Pedál', karty: [
+    { nazev: 'Pedál', pedal: true, karty: [
       K('Pravý pedál nechá tóny znít dál, i když prsty klávesy pustí.', 'pedal', 'Pedál se vymění těsně po stisku nového akordu, aby se harmonie neslily. Patou se stojí na zemi.'),
       K('Zahrát C, E a G s pedálem a poslechnout, jak se tóny spojí.', 'pedal', '', { tony: ['C4', 'E4', 'G4'] }) ] },
     { nazev: 'Zelené rukávy', typ: 'pisen', pisen: 'rukavy', uprava: 'obe' },
@@ -149,6 +149,9 @@ const klavir = [
 ];
 
 for (const ks of [uke, klavir]) for (const k of ks) k.lekce.forEach((l, i) => { l.id = `${k.id}-${i + 1}`; l.typ ||= 'karty'; l.kapitola = k.id; });
+/** Co má hráč doma, nastavuje stav.js. Bez pedálu se lekce o pedálu v osnově neukáže, čísla ostatních lekcí zůstávají. */
+export const vybava = { pedal: () => true };
+for (const k of klavir) { const vse = k.lekce; if (vse.some(l => l.pedal)) Object.defineProperty(k, 'lekce', { enumerable: true, get: () => vybava.pedal() ? vse : vse.filter(l => !l.pedal) }); }
 export const OSNOVA = { uke, klavir };
 export const VSECHNY_LEKCE = {};
 for (const [n, ks] of Object.entries(OSNOVA)) for (const k of ks) for (const l of k.lekce) VSECHNY_LEKCE[l.id] = { ...l, nastroj: n };

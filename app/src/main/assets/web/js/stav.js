@@ -1,6 +1,6 @@
 // Profily a postup hráčů. Vše zůstává v zařízení.
 import { den } from './util.js';
-import { OSNOVA, VSECHNY_LEKCE } from './obsah.js';
+import { OSNOVA, VSECHNY_LEKCE, vybava } from './obsah.js';
 import * as tr from './trenink.js';
 const KLIC = 'papirova-kapela';
 const vychozi = { verze: 1, aktivni: null, profily: [], hlas: true, pruvodce: true, hlasitost: 0.9, nazvy: 'cz', sluchatka: false, posun: 0, vlastni: [], volno: false };
@@ -10,6 +10,7 @@ export function nacti() { try { S = { ...vychozi, ...JSON.parse(localStorage.get
 export const uloz = () => { try { localStorage.setItem(KLIC, JSON.stringify(S)); return true; } catch { return false; } };
 export const stav = () => S || nacti();
 export const profil = () => stav().profily.find(p => p.id === S.aktivni) || null;
+vybava.pedal = () => { const p = S && profil(); return !p || !!p.pedal; };
 export const dite = () => profil()?.rezim === 'dite';
 export function novyProfil(jmeno, rezim, nastroj, tvar) {
   const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), jmeno, rezim, nastroj, tvar, hvezdy: {}, pisne: {}, dny: {}, rekordy: {}, clenove: [], odznaky: [], vyber: {}, techniky: {}, vetve: {}, repertoar: [], zalozen: den() };
@@ -43,7 +44,7 @@ export function tyden(p = profil(), ted = new Date()) { const po = new Date(ted)
 // ── Trénink ──────────────────────────────────────────────
 /** Dnešní plán pro nástroj, rozehraný nebo nový. znovu = další kolo. */
 export function dnesniTrenink(n, znovu = false) {
-  const p = profil(), d = den(), t = p.trenink?.[n], k = OSNOVA[n][tr.vetev(p, n)].id; if (!znovu && t?.den === d && (t.i || t.vetev === k)) return t;
+  const p = profil(), d = den(), t = p.trenink?.[n]; if (t && !vybava.pedal()) t.kroky = t.kroky.filter((x, i) => i < t.i || !x.l?.pedal); const k = OSNOVA[n][tr.vetev(p, n)].id; if (!znovu && t?.den === d && (t.i || t.vetev === k)) return t;
   (p.trenink ||= {})[n] = tr.naplanuj(p, n, d, { deti: dite() }); uloz(); return p.trenink[n];
 }
 /** Zapíše krok tréninku a vrátí, co na větvi povyrostlo. */

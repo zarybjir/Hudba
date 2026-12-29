@@ -42,7 +42,7 @@ const nahore = (M, noty, y = 32) => noty.map(m => kol([320 + (M[m][0] - 320) * 0
 const klavesy = (M, noty, dy = 0) => noty.map(m => kol([M[m][0], M[m][1] + dy], nazev(m), barva(m), 18)).join('');
 const prsty = (M, p, dvoj) => Object.entries(dvoj).map(([i, m]) => kol(M[p + i], i, barva(m), 16)).join('');
 const PET = { 1: 60, 2: 62, 3: 64, 4: 65, 5: 67 }, PETL = { 5: 48, 4: 50, 3: 52, 2: 53, 1: 55 };
-const BARVY_PRSTU = ['', '#E5432D', '#F28A1E', '#58B043', '#3E79DB', '#9A5AD0'];
+export const BARVY_PRSTU = ['', '#E5432D', '#F28A1E', '#58B043', '#3E79DB', '#9A5AD0'];
 
 const O = {
   drzeni: M => vede(92, 250, M.loket) + stit(92, 250, 'loket') + vede(470, 132, M.krk) + stit(478, 118, 'krk'),
