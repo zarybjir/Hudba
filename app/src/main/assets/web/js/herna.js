@@ -20,6 +20,6 @@ export function herna() {
   klik(e, a => { const [q, x] = a.split(':'); if (q === 'n') { p.nastroj = x; st.uloz(); herna(); } else if (q === 'h') zahrajHru(x, n, herna); });
 }
 /** Hry na mapě kapitoly: jsou navíc, cestu dál neblokují. Dětem se otevřou po dané lekci, dospělým s kapitolou. */
-export function hryNaMape(k, n, cesta, otevrena) {
-  return PLAN[k.id].map(({ hra, po }) => { const q = HRY.find(x => x.id === hra), j = k.lekce.findIndex(l => l.id === `${k.id}-${po}`), i = j < 0 ? po - 1 : j, o = otevrena && (!st.dite() || st.hvezdyLekce(k.lekce[i].id) > 0 || !!st.profil().minihry?.[klicHry(n, hra)]); return `<button class="hraZ" style="left:${cesta[i][0] * 100}%;top:42%" data-a="hra:${hra}" ${o ? '' : 'disabled'}><span style="${o ? `background-image:url(grafika/sceny/${q.scena}.webp)` : ''}">${o ? herec(q.herec) : ikona('hra')}</span>${HVEZDY(Math.max(...hvezdyHryP(st.profil(), n, hra)))}<b>${q.nazev}</b></button>`; }).join('');
+export function hryNaMape(k, n, cesta, otevrena, straka = -1) {
+  return PLAN[k.id].map(({ hra, po }) => { const q = HRY.find(x => x.id === hra), j = k.lekce.findIndex(l => l.id === `${k.id}-${po}`), i = j < 0 ? po - 1 : j, o = otevrena && (!st.dite() || st.hvezdyLekce(k.lekce[i].id) > 0 || !!st.profil().minihry?.[klicHry(n, hra)]); return `<button class="hraZ ${i === straka ? 'vys' : ''}" style="left:${cesta[i][0] * 100}%;top:42%" data-a="hra:${hra}" ${o ? '' : 'disabled'}><span style="${o ? `background-image:url(grafika/sceny/${q.scena}.webp)` : ''}">${o ? herec(q.herec) : ikona('hra')}</span>${HVEZDY(Math.max(...hvezdyHryP(st.profil(), n, hra)))}<b>${q.nazev}</b></button>`; }).join('');
 }

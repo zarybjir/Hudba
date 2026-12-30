@@ -39,6 +39,24 @@ def vlnky(y, z, b, n, h, pena, f=0):
 @pas
 def voda():
     vlnky(.6, .95, '#57B9D6', 16, .13, '#E9FBFF'); vlnky(.3, .35, '#3FA3CC', 14, .15, '#E9FBFF', .3); vlnky(0, -.3, '#2F88BE', 12, .17, '#E9FBFF', .1); vlnky(-.3, -.95, '#256FA8', 11, .18, '#E9FBFF', .4); slunko(.7)
+def hlava(x, y, z, v, b, druh):
+    """Divák zezadu: hlava, uši a ramena."""
+    b2 = smes(hexa(b), (1, .8, .75), .16); U = {'zajic': [[(-.24, .1), (-.34, .95), (-.16, 1.12), (-.03, .2)], [(.03, .2), (.13, 1.08), (.33, .98), (.25, .1)]], 'medved': [kruh(.19, 24, cx=-.36, cz=.36), kruh(.19, 24, cx=.36, cz=.36)], 'kocka': [[(-.46, .1), (-.44, .68), (-.08, .4)], [(.08, .4), (.44, .68), (.46, .1)]], 'mys': [kruh(.33, 28, cx=-.42, cz=.42), kruh(.33, 28, cx=.42, cz=.42)], 'sova': [[(-.5, .15), (-.56, .62), (-.14, .42)], [(.14, .42), (.56, .62), (.5, .15)]]}[druh]
+    for u in U: arch(ob(u, 6) if len(u) < 8 else u, b2, x, y + .05, z, v, tl=.03, obl=.02)
+    arch(ob([(-.72, -1.6), (-.62, -.6), (-.3, -.36), (.3, -.36), (.62, -.6), (.72, -1.6)], 6), smes(hexa(b), (0, 0, .02), .25), x, y + .03, z, v, tl=.05, obl=.03); arch(kruh(.5, 48, sz=.92), b, x, y - .02, z, v, tl=.06, obl=.035)
+@pas
+def publikum():
+    """Hlavy diváků před pódiem, ve dvou řadách."""
+    D = ['zajic', 'medved', 'kocka', 'mys', 'sova']
+    for y, z, n, v, B in ((.5, .05, 9, .72, ['#6A58B4', '#5B4AA2', '#7A5CB8']), (0, -.55, 7, .9, ['#46398A', '#533F98', '#3D3180'])):
+        vsude(lambda d: [hlava(-6 + (i + .5) * W / n + d, y - i * .02, z + .07 * math.sin(i * 2.1), v, B[i % 3], D[(i * 2 + n) % 5]) for i in range(n)])
+    svetlo('SUN', (0, 0, 0), 2.9, '#FFD9A8', (34, -28, 0), angle=.08); obloha('#A9B4FF', .7)
+@pas
+def vlajky():
+    """Girlanda papírových vlaječek."""
+    B = ['#E5432D', '#F4B529', '#14A3A6', '#FFF6E3', '#8E6FE0', '#58B043']; k = lambda x: .72 - .34 * abs(math.sin(x * math.pi * 2 / W)) ** .9
+    for i in range(3): n = 60; X = [-1.5 * W + i * W + j * W / n for j in range(n + 1)]; arch([(x, k(x) + .018) for x in X] + [(x, k(x) - .018) for x in X[::-1]], '#C9A26A', 0, .1, tl=.015)
+    vsude(lambda d: [arch(ob([(-.3, 0), (.3, 0), (.02, -.78), (-.02, -.78)], 2), B[i % 6], x + d, -.05 - .02 * (i % 3), k(x) - .02, tl=.02, otoc=math.atan((k(x + .1) - k(x - .1)) / .2) + .06 * math.sin(i * 1.7), svisle=.18 * math.sin(i * 2.3)) for i in range(18) for x in [-6 + (i + .5) * W / 18]]); slunko(.7)
 for jm, f in HOT.items():
     if KDO and jm not in KDO: continue
     random.seed(21); nova(1600, 400, VZ, True); f(); kamera((0, -12, 0), (0, 0, 0), orto=W); uloz(f'{KAM}/{jm}.png'); print('HOTOVO', jm, flush=True)

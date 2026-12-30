@@ -34,7 +34,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps --only-shell chromium
       - name: Učivo a rozpoznávání tónů
-        run: node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs test/poslech.test.mjs test/rozbor.test.mjs test/prstoklad.test.mjs test/minihry.test.mjs
+        run: node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs test/poslech.test.mjs test/rozbor.test.mjs test/prstoklad.test.mjs test/minihry.test.mjs test/divadlo.test.mjs test/odezva.test.mjs
       - name: Hraní přes mikrofon
         run: node test/mikrofon.mjs
       - name: Ovládání a velikosti displeje

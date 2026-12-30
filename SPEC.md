@@ -69,6 +69,8 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Věta bez nahrávky: přečte ji hlas systému, text je vždy i na obrazovce.
 
 ## Rozhodnutí
+- 30. 12. 2026: Úvodní obrazovka, mapa a zpěvník se vrátily k plastickému papíru. Zůstalo hledání, obtížnost a oblíbené ve zpěvníku, potlesk a zvýraznění nástroje, pro který platí dnešní trénink. Nástroje na lístcích, publikum a vlaječky jsou nově vykreslené jako papír.
+- 30. 12. 2026: Odezva při hraní má čtyři volby místo jedenácti. Rada, který tón se hledá, a dirigující straka platí vždy.
 - 30. 12. 2026: Minihry na mapě jsou navíc a kapitolu neblokují, aby nikomu nezmizel dosavadní postup. V tréninku je hra poslední a jde přeskočit.
 - 30. 12. 2026: Minihra vždy dojde do konce, chyba jen něco shodí nebo zdrží. Výjimkou jsou Noční hlídka a Dračí hrad, kde pět chyb hru ukončí dřív.
 - 30. 12. 2026: Když hra slyší přes mikrofon a hráč nemá sluchátka, hudba na pozadí mlčí, protože by ji mikrofon považoval za hru.

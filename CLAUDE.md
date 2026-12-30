@@ -1,6 +1,6 @@
 # Příkazy
 - Hra v prohlížeči: `python3 -m http.server -d app/src/main/assets/web 8000` (mikrofon funguje na localhost)
-- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs test/poslech.test.mjs test/rozbor.test.mjs test/prstoklad.test.mjs test/minihry.test.mjs`
+- Rychlé testy: `node --test test/obsah.test.mjs test/navrh.test.mjs test/trenink.test.mjs test/poslech.test.mjs test/rozbor.test.mjs test/prstoklad.test.mjs test/minihry.test.mjs test/divadlo.test.mjs test/odezva.test.mjs`
 - Mikrofon: `node test/mikrofon.mjs` (běží v reálném čase, na vytíženém stroji hlásí falešné omyly)
 - Vlastní písničky: `node test/editor.mjs` (snímky do složky v `SNIMKY`)
 - Průvodkyně straka: `node test/pruvodce.mjs [šířkaxvýška]`
@@ -27,6 +27,7 @@
 - Průvodkyně straka: věty v `js/reci.js` (první osoba, k hráči neutrálně), chování v `js/pruvodce.js`. Všechny věty musí namluvit stejný model, jiný model má při stejném jménu jiný hlas.
 - Trénink: co se trénuje určuje `js/trenink.js` (bez obrazovky, jde zkoušet v Node), otázky jsou v `js/teorie.js`, obrazovky v `js/rutina.js`. Místa listů na větvi (`MISTA`) vypisuje `predmety.py`. Nový druh cvičení musí projít testem pro všechny úrovně.
 - Minihry: pravidla a místo v plánu (`PLAN`) drží `js/minihry.js` bez obrazovky, jeviště, poslech a karty `js/arena.js`, samotných deset her `js/hry.js`, výběr `js/herna.js`. Výška jeviště je vždy 100, `Vec` má ve `m` výšku celé předlohy (240 dílků). Čas je `A.t`, kdy tón opravdu zazněl vrací `A.kdy(e)`. Reakce v `hry.css` hýbou jen vnitřkem věci, polohu drží skript.
+- Vzhled: všechno na scéně je vystřižený papír z Blenderu (`loutky-zdroj.js`, `pasy.py`, `predmety.py`). Ploché kresby v SVG, vzory z CSS přechodů a znaky písma (♥, ✿, emoji) do scén nepatří, vedle papíru vypadají cize. Výprava úvodní obrazovky a pódia je v `js/divadlo.js` a `divadlo.css`, volby odezvy při hraní v `js/odezva.js` (nejvýš čtyři).
 - Herci a rekvizity jsou `HRY` v `tools/grafika/loutky-zdroj.js` (stejný postup jako loutky, ve výběru hráče se nenabízejí), běžící popředí kreslí `pasy.py`.
 - Jen jedna loutka přerenderovaná: `loutky.py o.json L straka`, potom `vyvoz.py --loutky L`.
 - Po změně textu karty, pokynu nebo věty straky se musí znovu namluvit, jinak selže test. Soubor hlasu se jmenuje podle otisku textu (`hlas.js: otisk`).
