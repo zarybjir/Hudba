@@ -184,3 +184,22 @@ export function hrajPisen(p, { clenove = [], bpm = p.bpm, nastroj = null, melodi
   return { zacatek: z, doba, pozice: () => (ctx.currentTime - z) / doba, stop: () => { hotovo = true; clearInterval(iv); ticho(); } };
 }
 export { analyza };
+
+/** Nepravidelné krátké údery několika dlaní. Stejná hlasitost a zastavení jako u kapely. */
+export function potlesk() {
+  if (!ctx) return;
+  const b = buf('publikum', 1.15, (d, sr) => {
+    for (let i = 0; i < 38; i++) {
+      const od = Math.floor(Math.random() * sr * .96);
+      const sila = (.14 + Math.random() * .18) * (1 - od / sr * .65);
+      let pred = 0;
+      for (let j = 0; j < sr * .09; j++) {
+        const vzorek = Math.random() * 2 - 1;
+        d[od + j] += (vzorek - pred * .65) * sila * Math.exp(-j * 54 / sr);
+        pred = vzorek;
+      }
+    }
+  });
+  const hlas = pust(b, sbKapela, ctx.currentTime, { sila: .48 });
+  return () => hlas.stop(.01);
+}

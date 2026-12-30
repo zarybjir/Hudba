@@ -12,6 +12,7 @@ import { rekni, mlc } from './hlas.js';
 import { RECI } from './reci.js';
 import { bublina, pas, vykoukni, vykoukniPoprve, poprve, obmena, uvitani, rada, mluvi } from './pruvodce.js';
 import { mik, zapniMikrofon, vypniMikrofon } from './mikrofon.js';
+import { ODEZVA, odezva } from './odezva.js';
 import { Hrani } from './hrani.js';
 import { karty, AKTIVITY } from './aktivity.js';
 import { diagram, klaviatura } from './kresby.js';
@@ -241,12 +242,21 @@ export function pokrok() {
 
 // ── Nastavení ────────────────────────────────────────────
 export function nastaveni() {
-  const S = st.stav(), p = st.profil(), pre = (id, t, m, on) => `<label class="prep"><span><b>${t}</b><small>${m}</small></span><input type="checkbox" data-n="${id}" ${on ? 'checked' : ''}></label>`, v = window.Android?.verze?.() || 'webová';
+  const S = st.stav(), p = st.profil(), volby = odezva(p), pre = (id, t, m, on) => `<label class="prep"><span><b>${t}</b><small>${m}</small></span><input type="checkbox" data-n="${id}" ${on ? 'checked' : ''}></label>`, v = window.Android?.verze?.() || 'webová';
   const e = obr(`<canvas class="svet"></canvas>${lista('Nastavení')}<div class="nastav"><section class="karta"><h2>Zvuk</h2><label class="prep"><span><b>Hlasitost</b></span><input type="range" min="0" max="100" value="${S.hlasitost * 100}" data-n="hlasitost"></label>${pre('hlas', 'Mluvené pokyny', 'Pokyny se čtou nahlas.', S.hlas)}${pre('pruvodce', 'Průvodkyně straka', 'Vítá, radí a komentuje hraní. Vypnuto: zůstanou jen pokyny.', S.pruvodce !== false)}${pre('mikrofon', 'Mikrofon', (S.mikrofon && duvodMikrofonu()) || 'Hra poslouchá skutečný nástroj. Zvuk se neukládá ani neposílá.', S.mikrofon)}${pre('sluchatka', 'Sluchátka', 'Kapela hraje i při hraní s mikrofonem. Bez sluchátek by rušila poslech.', S.sluchatka)}</section>
     <section class="karta"><h2>Hráč ${esc(p.jmeno)}</h2>${pre('dospely', 'Dospělý režim', 'Podrobnější výklad, noty nad hrou, lekce v libovolném pořadí, za trénink pivo místo bonbonu.', p.rezim === 'dospely')}${pre('pedal', 'Pedál u klavíru', 'Zapnuto: přibude lekce a otázky o pedálu.', p.pedal)}${pre('volno', 'Volný postup', 'Otevřené jsou všechny kapitoly. Vypnuto: další se otevře po zvládnutí předchozí.', S.volno)}${pre('nazvy', 'České názvy tónů', 'H a B. Vypnuto: mezinárodní B a B♭.', S.nazvy === 'cz')}<div class="volby radek"><button class="tl" data-a="uprav">Upravit hráče</button><button class="tl" data-a="hraci">Změnit hráče</button><button class="tl" data-a="smaz">Smazat hráče</button></div></section>
+    <section class="karta siroka"><h2>Při hraní · ${esc(p.jmeno)}</h2>
+      <div class="volbyOdezvy">${ODEZVA.map(([id, t, m]) => pre('efekt-' + id, t, m, volby[id])).join('')}</div>
+    </section>
     <section class="karta siroka"><h2>Verze ${esc(String(v))}</h2><p class="stavA">${popisAktualizace()}</p>${window.Android ? `<div class="volby radek"><button class="tl" data-a="over">Zkontrolovat aktualizace</button>${aktualizace.stav === 'pripravena' ? '<button class="tl hlavni" data-a="instaluj">Nainstalovat</button>' : ''}</div>` : ''}<details><summary>Zdroje a licence</summary><p>Vzorky klavíru: Salamander Grand Piano, Alexander Holm, CC BY 3.0. Hlas straky: Gemini TTS, Google. Písma: Bagel Fat One, Andika a Noto Music, SIL OFL 1.1. Přepisy lidových písní: Rusalka a MelodicaTrainer, CC0. Ilustrace a ostatní nástroje vznikly pro tuto aplikaci.</p></details></section></div>`, 'nastavO');
   pozadi(e, 'jeviste'); $('.zpet', e).onclick = () => domov();
-  e.addEventListener('change', async x => { const i = x.target, k = i.dataset.n; if (!k) return; await spustZvuk(); if (k === 'hlasitost') { S.hlasitost = i.value / 100; nastavHlasitost(S.hlasitost); ton(p.nastroj, 60, cas(), 0.6); } else if (k === 'dospely') p.rezim = i.checked ? 'dospely' : 'dite'; else if (k === 'pedal') p.pedal = i.checked; else if (k === 'nazvy') { S.nazvy = i.checked ? 'cz' : 'en'; nastaveniNazvu.ceske = i.checked; } else if (k === 'mikrofon') { if (i.checked) { i.checked = S.mikrofon = await zapniMikrofon(); if (!i.checked) i.closest('.prep').querySelector('small').textContent = duvodMikrofonu(); } else { vypniMikrofon(); S.mikrofon = false; } } else S[k] = i.checked; st.uloz(); });
+  e.addEventListener('change', async x => { const i = x.target, k = i.dataset.n; if (!k) return;
+    if (k.startsWith('efekt-')) {
+      (p.odezva ||= {})[k.slice(6)] = i.checked;
+      st.uloz();
+      return;
+    }
+    await spustZvuk(); if (k === 'hlasitost') { S.hlasitost = i.value / 100; nastavHlasitost(S.hlasitost); ton(p.nastroj, 60, cas(), 0.6); } else if (k === 'dospely') p.rezim = i.checked ? 'dospely' : 'dite'; else if (k === 'pedal') p.pedal = i.checked; else if (k === 'nazvy') { S.nazvy = i.checked ? 'cz' : 'en'; nastaveniNazvu.ceske = i.checked; } else if (k === 'mikrofon') { if (i.checked) { i.checked = S.mikrofon = await zapniMikrofon(); if (!i.checked) i.closest('.prep').querySelector('small').textContent = duvodMikrofonu(); } else { vypniMikrofon(); S.mikrofon = false; } } else S[k] = i.checked; st.uloz(); });
   klik(e, (a, b) => { if (a === 'nech') { const s = $('[data-a=smaz]', e); s.dataset.jiste = ''; s.textContent = 'Smazat hráče'; b.remove(); } if (a === 'hraci') hraci(); if (a === 'uprav') formularHrace(p, nastaveni); if (a === 'over') { window.Android?.zkontroluj?.(); $('.stavA', e).textContent = 'Hledá se nová verze…'; } if (a === 'instaluj') window.Android?.instaluj?.(); if (a === 'smaz') { if (b.dataset.jiste) { st.smazProfil(p.id); st.profil() ? domov() : novyHrac(true); } else { b.dataset.jiste = 1; b.textContent = 'Opravdu smazat i s postupem?'; b.after(h(`<button class="tl" data-a="nech">${ikona('zpet')}Zpět</button>`)); } } });
 }
 export const popisAktualizace = () => ({ neni: 'Aplikace je aktuální. Nové verze se stahují samy.', hleda: 'Hledá se nová verze…', stahuje: `Stahuje se verze ${aktualizace.verze}…`, pripravena: `Verze ${aktualizace.verze} je stažená a připravená.`, nejde: `Verzi ${aktualizace.verze} se nepodařilo nainstalovat. Pomůže stáhnout ji ručně ze stránky vydání.`, chyba: 'Novou verzi se nepodařilo zjistit. Další pokus proběhne při příštím spuštění.' })[aktualizace.stav] || '';
