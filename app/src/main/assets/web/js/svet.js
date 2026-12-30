@@ -15,7 +15,14 @@ export async function malujSvet(platno, id, body, novy = null) {
   platno.width = w * q; platno.height = v * q; const x = platno.getContext('2d'), W = platno.width, V = platno.height, k = Math.max(W / 1600, V / 900), a = [(W - 1600 * k) / 2, (V - 900 * k) / 2, 1600 * k, 900 * k];
   const m = document.createElement('canvas'); m.width = W; m.height = V; const y = m.getContext('2d');
   const snimek = (podil) => {
-    x.drawImage(s, ...a); y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, W, V);
+    x.drawImage(s, ...a);
+    // Odstín kartonu jen na mapě, před vybarvením dokončených míst.
+    x.save();
+    x.globalCompositeOperation = 'multiply';
+    x.fillStyle = '#ffebca';
+    x.fillRect(0, 0, W, V);
+    x.restore();
+    y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, W, V);
     body.forEach(p => { const r = W * (p.vse ? 1.3 : 0.17) * (p === novy ? podil : 1); if (r < 1) return; const g = y.createRadialGradient(p.x * W, p.y * V, 0, p.x * W, p.y * V, r); g.addColorStop(0, '#000'); g.addColorStop(0.72, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = g; y.fillRect(0, 0, W, V); if (!p.vse) { const h = y.createLinearGradient(0, 0, 0, V); y.save(); y.globalCompositeOperation = 'source-over'; const e = r * 0.8, z = y.createLinearGradient(p.x * W - e, 0, p.x * W + e, 0); z.addColorStop(0, 'rgba(0,0,0,0)'); z.addColorStop(0.35, '#000'); z.addColorStop(0.65, '#000'); z.addColorStop(1, 'rgba(0,0,0,0)'); y.globalAlpha = p === novy ? podil : 1; y.fillStyle = z; y.fillRect(p.x * W - e, 0, 2 * e, V); y.restore(); } });
     y.globalCompositeOperation = 'source-in'; y.drawImage(b, ...a); x.drawImage(m, 0, 0);
   };
