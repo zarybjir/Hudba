@@ -1,0 +1,26 @@
+name: Náhled domova
+on:
+  push:
+    branches: [codex/nahled-domova-45372f]
+permissions:
+  contents: read
+jobs:
+  nahled:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+      - run: node test/nahled-domova.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: domov
+          path: snimky/
+          retention-days: 7
