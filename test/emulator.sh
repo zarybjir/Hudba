@@ -19,6 +19,22 @@ pad() {
   echo "--- pády"; adb logcat -d -v time -b crash | tail -40 | cut -c1-240 || true
   echo "--- systém"; adb logcat -d -v time | grep -iE "papirovakapela|chromium|lowmemorykiller|WebViewLoader" | tail -50 | cut -c1-240 || true
 }
+# Restart služeb Google ukončí i aplikaci, protože její proces (WebView) závisí na jejich poskytovateli písem. Není to pád: hráč ji jen znovu otevře.
+# Platí jen pro tento důvod a nejvýš dvakrát. Pád, zamrznutí i jiné ukončení test dál shodí.
+ZVEDNUTO=0
+zvedni() {
+  [ -z "$(adb shell pidof "$B" | tr -d '\r')" ] || return 0
+  local L R
+  L=$(adb logcat -d -b events)
+  R=$(grep -E "am_(kill|crash|anr)" <<< "$L" | grep -F ",$B," | tail -1) || return 0
+  [[ "$R" == *am_kill*"in dying proc com.google.android.gms"* ]] || return 0
+  [ "$ZVEDNUTO" -lt 2 ] || { echo "Služby Google ukončily aplikaci potřetí"; return 0; }
+  ZVEDNUTO=$((ZVEDNUTO + 1))
+  echo "Restart služeb Google ukončil aplikaci, otevírá se znovu ($ZVEDNUTO)"
+  grep -E "am_(kill|proc_died|crash)" <<< "$L" | grep -F "com.google.android.gms" | tail -5 | cut -c1-240 || true
+  adb logcat -b events -c
+  adb shell am start -W -n "$B/.MainActivity" > /dev/null; sleep 8
+}
 # Odchod z aplikace a čekání, až se sama nahradí novou verzí.
 sama() {
   for pokus in 1 2; do
@@ -37,7 +53,7 @@ sama() {
   done
   echo "Aplikace se do minuty neaktualizovala"; zaznam; return 1
 }
-cekej_log() { for _ in $(seq "$2"); do L=$(adb logcat -d -s Aktualizace:I); if [[ "$L" == *"$1"* ]]; then return 0; fi; sleep 2; done; echo "V logu chybí: $1"; adb logcat -d -s Aktualizace:I chromium:I AndroidRuntime:E | tail -40; return 1; }
+cekej_log() { for _ in $(seq "$2"); do L=$(adb logcat -d -s Aktualizace:I); if [[ "$L" == *"$1"* ]]; then return 0; fi; zvedni; sleep 2; done; echo "V logu chybí: $1"; adb logcat -d -s Aktualizace:I chromium:I AndroidRuntime:E | tail -40; return 1; }
 
 cp dvojice/nova.apk web/nova.apk
 S=$(sha256sum web/nova.apk | cut -d' ' -f1)
@@ -66,7 +82,7 @@ snimek 2-hra
 cekej_log "pripravena 1.101" 40
 snimek 3-nova-verze
 sama
-adb shell am start -W -n "$B/.MainActivity"; sleep 8; snimek 4-po-aktualizaci
+adb shell am start -W -n "$B/.MainActivity"; sleep 8; zvedni; snimek 4-po-aktualizaci
 
 # Postup hráče musí aktualizaci přežít.
 PID=$(adb shell pidof "$B" | tr -d '\r')
