@@ -39,8 +39,11 @@ export const RECI = {
   },
   cast: {
     zaklady: ['Nejdřív rozehřát prsty a uši.', 'Trocha základů, ať se ruce probudí.'], technika: ['Teď pilovat techniku. Pokaždé trochu jinak.', 'Tady se brousí technika. Pomalu a přesně.'], teorie: ['Chvilka pro hlavu. Co všechny ty značky znamenají?', 'Prsty si odpočinou a přemýšlet bude hlava.'],
-    lekce: ['A teď něco nového!', 'Tohle tu ještě nebylo.'], slabina: ['Něco minule drhlo. Podíváme se tomu na zoubek.', 'Kousek, který minule zlobil. Dnes to bude lepší.'], pisen: ['A na závěr písnička, za odměnu.', 'Všechno dohromady zní nejlíp v písničce.'],
+    lekce: ['A teď něco nového!', 'Tohle tu ještě nebylo.'], slabina: ['Něco minule drhlo. Podíváme se tomu na zoubek.', 'Kousek, který minule zlobil. Dnes to bude lepší.'], pisen: ['A na závěr písnička, za odměnu.', 'Všechno dohromady zní nejlíp v písničce.'], hra: ['A nakonec hra. Tóny si v ní zaskotačí.', 'Teď si tóny hrají na honěnou.'],
   },
+  // Minihry: po hře podle počtu hvězd a první návštěva herny
+  minihra: [['Napoprvé to bývá divoké. Druhé kolo jde líp.', 'Papír to vydržel. Jde to zkusit znovu.'], ['To mělo spád! Ještě pár přesných tónů a je to celé.', 'Pěkně. Třetí hvězda už se třpytí.'], ['To byla paráda! Zatajila jsem dech.', 'Čistá práce. Těžší úroveň už se nemůže dočkat.']],
+  herna: 'Tady se hraje jen tak pro radost. Nástroj je ovladač a tóny jsou tlačítka.',
   list: ['Na větvi povyrostl list!', 'List je o kousek zelenější.'], kvet: ['Rozkvetlo to! Tahle technika už sedí.', 'Další květ. Větev voní až sem.'], jeste: ['Tohle zatím ne. Příště to půjde jinou cestou.', 'Nevadí. List na větvi počká.'],
   vetevHotova: 'Celá větev kvete! Cesta do další kapitoly je volná.', treninkHotov: ['Trénink je hotový. Zítra bude zase jiný.', 'Hotovo pro dnešek! Lampion už svítí.'], odmena: { bonbon: ['Za poctivý trénink patří bonbon!', 'Sladká odměna za pilné prsty.'], pivo: ['Za poctivý trénink patří pivo!', 'Dobrá práce. Na zdraví!'] },
   listZamek: 'Tenhle list ještě spí. Probudí ho nová lekce.',

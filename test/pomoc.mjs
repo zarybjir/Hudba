@@ -47,8 +47,9 @@ export const hrac = (p, { rezim = 'dite', nastroj = 'uke', hlas = false } = {}) 
 }, { rezim, nastroj, hlas });
 
 /** Robot v stránce hraje vše vyznačené a pokračuje dál, dokud se neobjeví mapa. */
-export const robot = p => p.evaluate(() => {
+export const robot = p => p.evaluate(async () => {
   if (window.__robot) return;
+  const { bus } = await import('/js/util.js'), { cas } = await import('/js/zvuk.js'), { minihraTed } = await import('/js/arena.js');
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const klep = (e, dy = 0.85) => {
     if (!e) return;
@@ -57,10 +58,23 @@ export const robot = p => p.evaluate(() => {
   };
   const cekani = new Map();
   const jednou = (k, ms) => { const t = performance.now(); if ((cekani.get(k) || 0) > t) return false; cekani.set(k, t + ms); return true; };
+  /** Hraje minihru jako dobrý hráč. __mine: podíl kroků, které schválně pokazí. */
+  const hotove = new WeakSet(), posli = (jm, d) => bus.vysli(jm, { t: cas(), sila: 0.6, zdroj: 'dotyk', ...d }), hrajMinihru = A => {
+    const t = A.t, k = A.q.kroky.find(x => x.ok === null && !hotove.has(x)); if (t < 0) return; const mine = x => { if (hotove.has(x)) return true; if (Math.random() < (window.__mine || 0)) { hotove.add(x); return true; } return false; };
+    if (A.id === 'vez') { const P = A.q.pulka * A.doba, d = t % P; if (d < 0.05 && jednou('vez', 400)) posli('uder', window.__mine && Math.random() < window.__mine ? { t: cas() - P * 0.4 } : {}); return; }
+    if (A.id === 'ozvena') { if (A._cek != null && jednou('ozvena', 180)) posli('ton', { m: A._cek }); return; } if (!k) return;
+    if (A.id === 'zajic') { if (t >= k.s && !mine(k)) { hotove.add(k); posli('uder'); } return; }
+    if (A.id === 'vlak') { if (A._ak && jednou('vlak', 300) && !mine(k)) posli('akord', { a: A._ak }); return; }
+    if (A.id === 'jablka' || A.id === 'drak') { if (k.shnile) { hotove.add(k); return; } if (t >= k.s && !mine(k)) { hotove.add(k); posli('ton', { m: k.m }); } return; }
+    if (A.id === 'straz') { const z = A.q.kroky.filter(x => x.ok === null && x.p > 0.2 && !mine(x)).sort((a, b) => b.p - a.p)[0]; if (z && jednou('straz', 250)) posli('ton', { m: z.m }); return; }
+    if (A.id === 'racek') { if (t > k.s - 0.6 && !mine(k)) { hotove.add(k); posli('ton', { m: k.m }); } return; }
+    if (jednou('sled', A.id === 'sane' ? 450 : 520)) posli('ton', { m: k.m });
+  };
   const krok = () => {
     if ($('.mapa') || $('.treninkO')) return;
     const dal = $('.vrstva.je [data-r=ceka]') || $('.vrstva.je [data-a=dal]:not([hidden])') || $('.odmena .tl') || $('.podium .preskoc') || $('.ladeniO .preskoc');
     if (dal) { if (jednou('dal', 350)) dal.click(); return; }
+    if ($('.minihra')) { const A = minihraTed.A; if (!A) return; if (A.nabidka) { if (jednou('minihra', 500)) $('.minihra [data-a=dal], .minihra [data-a=hrat]')?.click(); return; } if (A.bezi) hrajMinihru(A); return; }
     if ($('.skartami')) {
       if (!jednou('karta', 160)) return;
       const brnk = $('.hratelny'), svit = $$('.nastrojPole .svit');

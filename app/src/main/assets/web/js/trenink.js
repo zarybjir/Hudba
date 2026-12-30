@@ -3,6 +3,7 @@
 import { OSNOVA, VSECHNY_LEKCE } from './obsah.js';
 import { PISNE, pisen } from './pisne.js';
 import { jmeno, KYTARA_STRUNY } from './nauka.js';
+import { HRA, hraDoTreninku } from './minihry.js';
 
 /** Kolik různých cvičení se musí povést (aspoň 2 hvězdy), aby byla technika zvládnutá. */
 export const CIL = 3;
@@ -256,7 +257,7 @@ export function pisne(p, n) {
 const nedavno = (p, x) => (p.repertoar || []).lastIndexOf(x);
 
 // ── Dnešní plán ──────────────────────────────────────────
-const MINUT = { ladeni: 0.7, ozvena: 1.1, rytmus: 1.4, sluch: 0.8, najdi: 0.9, noty: 0.9, akord: 1.4, brnkani: 1.2, teorie: 1, dynamika: 0.8, artikulace: 1, prsty: 0.6, karty: 0.8, pisen: 2 };
+const MINUT = { ladeni: 0.7, ozvena: 1.1, rytmus: 1.4, sluch: 0.8, najdi: 0.9, noty: 0.9, akord: 1.4, brnkani: 1.2, teorie: 1, dynamika: 0.8, artikulace: 1, prsty: 0.6, karty: 0.8, pisen: 2, minihra: 1.2 };
 export const minut = kroky => Math.max(1, Math.round(kroky.reduce((a, k) => a + (MINUT[k.l.typ] || 1) + (k.l.karty ? 0.4 : 0) + (k.cast === 'lekce' ? 0.6 : 0), 0)));
 /**
  * Sestaví trénink: základy podle délky pauzy, techniky nejnovější větve, teorie, nová lekce a písnička.
@@ -286,6 +287,8 @@ export function naplanuj(p, n, dnes, { r = Math.random, deti = false } = {}) {
   // Písnička: nejdéle nehraná z těch, které jdou zahrát
   const pi = nove.slice(0, kolik).some(l => l.typ === 'pisen') ? null : podle(pisne(p, n), x => nedavno(p, x.klic))[0];
   if (pi) kroky.push({ cast: 'pisen', klic: pi.klic, l: { typ: 'pisen', pisen: pi.pisen, uprava: pi.uprava, nazev: PISNE[pi.pisen].nazev, nastroj: n, vetev: k.id, trenink: true } });
+  // Na konec minihra z už otevřených zastávek, nejdéle nehraná. Jde přeskočit.
+  const hr = hraDoTreninku(p, n, OSNOVA[n].slice(0, i + 1), { r }); if (hr) kroky.push({ cast: 'hra', hra: hr.hra, u: hr.u, l: { typ: 'minihra', nazev: HRA[hr.hra].nazev, nastroj: n, vetev: k.id, trenink: true } });
   return { den: dnes, nastroj: n, vetev: k.id, pauza: pz, kroky, i: 0 };
 }
 /** Zapíše cvičení. Vrací úroveň předtím a potom a zda se tím dokončila větev. */

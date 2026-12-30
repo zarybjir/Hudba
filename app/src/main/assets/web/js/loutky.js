@@ -30,7 +30,12 @@ function poskladej(id) {
 }
 const slozene = {};
 /** Načte obrázky loutek předem, aby se neobjevovaly po částech. */
-export const prednacti = () => Promise.all(Object.entries(DILY).flatMap(([id, l]) => l.dily.map((_, n) => { const i = new Image(); i.src = `grafika/loutky/${id}-${n}.webp`; return i.decode().then(() => i, () => null); })));
+export const prednacti = () => Promise.all(Object.entries(DILY).filter(([id]) => LOUTKY[id]).flatMap(([id, l]) => l.dily.map((_, n) => { const i = new Image(); i.src = `grafika/loutky/${id}-${n}.webp`; return i.decode().then(() => i, () => null); })));
+
+/** Herci a rekvizity miniher: obrázek oříznutý jen na papír, aby šel přesně postavit. */
+const ramy = {};
+export const ramHerce = id => ramy[id] ||= (() => { const d = DILY[id].dily, x = Math.min(...d.map(q => q.x)), y = Math.min(...d.map(q => q.y)); return { x, y, w: Math.max(...d.map(q => q.x + q.w)) - x, v: Math.max(...d.map(q => q.y + q.v)) - y }; })();
+export const herec = (id, trida = '') => { const r = ramHerce(id); return `<svg class="loutka l-${id} ${trida}" viewBox="${r.x} ${r.y} ${r.w} ${r.v}" aria-hidden="true"><g class="telo">${slozene[id] ||= poskladej(id)}</g></svg>`; };
 
 /** SVG loutky. sedy: ještě nevybarvený papír. tyc: vodicí tyčka divadelní loutky. */
 export function loutka(id, { sedy = false, tyc = false, hraje = false, trida = '' } = {}) {

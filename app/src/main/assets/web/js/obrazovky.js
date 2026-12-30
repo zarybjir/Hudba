@@ -20,6 +20,8 @@ import { bus } from './util.js';
 import { pridat, editor } from './editor.js';
 import { kopie } from './navrh.js';
 import { trenink, popisPauzy, oslava, procvic } from './rutina.js';
+import { herna, hryNaMape, zahrajHru } from './herna.js';
+import { PLAN } from './minihry.js';
 import { VSECHNY_TECHNIKY, TECHNIKY, CIL, uroven, vetev, pauza, zvladnuta, umi, zvladne, slabiny, jistoty } from './trenink.js';
 
 const app = () => $('#app');
@@ -76,10 +78,10 @@ export function domov(vitat = false) {
     ${dal ? `<button class="dnes" data-a="dal">${ikona('kniha')}<span><small>${Object.keys(p.hvezdy).length ? 'Další lekce' : 'První lekce'}</small>${dal.nazev}</span></button>` : `<button class="dnes" data-a="kapela">${ikona('kapela')}<span><small>Všechny lekce hotové</small>Kapela čeká na pódiu</span></button>`}</div></div>
     <div class="aktual" hidden></div>
     <button class="domstraka" data-a="rada" aria-label="Rada od straky">${loutka('straka', { tyc: true, hraje: true })}</button>
-    <nav class="spodni">${[['zpevnik', 'kniha', 'Zpěvník'], ['kapela', 'kapela', 'Kapela'], ['dilna', 'dilna', 'Dílna'], ['pokrok', 'pokrok', 'Pokrok']].map(([a, i, t]) => `<button data-a="${a}">${ikona(i)}<b>${t}</b></button>`).join('')}</nav>`;
+    <nav class="spodni">${[['zpevnik', 'kniha', 'Zpěvník'], ['herna', 'hra', 'Minihry'], ['kapela', 'kapela', 'Kapela'], ['dilna', 'dilna', 'Dílna'], ['pokrok', 'pokrok', 'Pokrok']].map(([a, i, t]) => `<button data-a="${a}">${ikona(i)}<b>${t}</b></button>`).join('')}</nav>`;
   const e = obr(html, 'domov');
   pozadi(e, 'jeviste'); $$('.listek canvas', e).forEach(async c => { const o = await obrazSceny(c.dataset.s, true); c.width = 480; c.height = 270; c.getContext('2d').drawImage(o, 0, 0, 480, 270); });
-  klik(e, a => { const [q, x] = a.split(':'); if (q === 'svet') { p.nastroj = x; st.uloz(); const d = st.dalsiLekce(x); mapa(x, d ? OSNOVA[x].findIndex(z => z.id === d.kapitola) : 0); } else if (q === 'rada') bublina($('.domstraka', e), rada(n), 'nadp', true); else if (q === 'dal') st.kapitolaOtevrena(n, OSNOVA[n].indexOf(k)) ? spustLekci(dal) : trenink(); else if (q === 'trenink') trenink(); else if (q === 'instaluj') window.Android?.instaluj?.(); else ({ zpevnik, kapela, dilna, pokrok, nastaveni, hraci })[q]?.(); });
+  klik(e, a => { const [q, x] = a.split(':'); if (q === 'svet') { p.nastroj = x; st.uloz(); const d = st.dalsiLekce(x); mapa(x, d ? OSNOVA[x].findIndex(z => z.id === d.kapitola) : 0); } else if (q === 'rada') bublina($('.domstraka', e), rada(n), 'nadp', true); else if (q === 'dal') st.kapitolaOtevrena(n, OSNOVA[n].indexOf(k)) ? spustLekci(dal) : trenink(); else if (q === 'trenink') trenink(); else if (q === 'instaluj') window.Android?.instaluj?.(); else ({ zpevnik, herna, kapela, dilna, pokrok, nastaveni, hraci })[q]?.(); });
   ukazAktualizaci(); if (vitat) bublina($('.domstraka', e), vitat === true ? uvitani(p, new Date(), !dal) : vitat, 'nadp');
 }
 export const esc = s => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
@@ -97,11 +99,11 @@ export function mapa(n, i, novaZast = null) {
   const nyni = k.lekce.findIndex(l => !st.hvezdyLekce(l.id)), kde = novaZast !== null ? novaZast : nyni < 0 ? konec : nyni;
   const e = obr(`<canvas class="svet"></canvas>${lista(`<small>${JM[n]} · ${i + 1}. kapitola</small>${k.nazev}`, `<div class="kapitoly">${OSNOVA[n].map((q, j) => `<button class="${j === i ? 'je' : ''} ${st.hotovoVKapitole(q) === q.lekce.length ? 'cela' : ''}" data-a="k:${j}" aria-label="${j + 1}. kapitola">${st.kapitolaOtevrena(n, j) ? j + 1 : ikona('zamek')}</button>`).join('')}</div>`)}
     <svg class="stezka" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${CESTA.map(([x, y], j) => j ? `C${(CESTA[j - 1][0] + x) * 50} ${CESTA[j - 1][1] * 100} ${(CESTA[j - 1][0] + x) * 50} ${y * 100} ${x * 100} ${y * 100}` : `M${x * 100} ${y * 100}`).join(' ')}" vector-effect="non-scaling-stroke"/></svg>
-    ${k.lekce.map((l, j) => { const hv = st.hvezdyLekce(l.id), o = otv && st.lekceOtevrena(k, j); return `<button class="zastavka ${hv ? 'hotova' : ''} ${j === nyni && o ? 'ted' : ''} ${l.koncert ? 'koncert' : ''}" style="left:${CESTA[j][0] * 100}%;top:${CESTA[j][1] * 100}%" data-a="l:${j}" ${o ? '' : 'disabled'}><span>${ikona(o ? (l.koncert ? 'opona' : IKONA_TYPU[l.typ]) : 'zamek')}</span>${HVEZDY(hv)}<b>${l.nazev.replace('Koncert: ', '')}</b></button>`; }).join('')}
+    ${k.lekce.map((l, j) => { const hv = st.hvezdyLekce(l.id), o = otv && st.lekceOtevrena(k, j); return `<button class="zastavka ${hv ? 'hotova' : ''} ${j === nyni && o ? 'ted' : ''} ${l.koncert ? 'koncert' : ''}" style="left:${CESTA[j][0] * 100}%;top:${CESTA[j][1] * 100}%" data-a="l:${j}" ${o ? '' : 'disabled'}><span>${ikona(o ? (l.koncert ? 'opona' : IKONA_TYPU[l.typ]) : 'zamek')}</span>${HVEZDY(hv)}<b>${l.nazev.replace('Koncert: ', '')}</b></button>`; }).join('')}${hryNaMape(k, n, CESTA, otv)}
     <div class="clen ${ma ? '' : 'cekajici'}">${loutka(k.clen, { sedy: !ma, hraje: ma })}</div><button class="poutnik" data-a="straka" aria-label="Straka vypráví" style="left:${CESTA[novaZast !== null ? Math.max(0, novaZast) : kde][0] * 100}%;top:${CESTA[novaZast !== null ? Math.max(0, novaZast) : kde][1] * 100}%">${loutka('straka')}</button>
     ${i ? `<button class="kulate sipka vlevo" data-a="k:${i - 1}" aria-label="Předchozí kapitola">${ikona('zpet')}</button>` : ''}${dalK ? `<button class="kulate sipka vpravo" data-a="k:${i + 1}" aria-label="Další kapitola">${ikona('dal')}</button>` : ''}
     ${otv ? '' : '<button class="zavreno" data-a="trenink">Kapitola se otevře, až bude předchozí kapitola zvládnutá v tréninku.</button>'}`, 'mapa');
-  $('.zpet', e).onclick = () => domov(); klik(e, a => { const [q, x] = a.split(':'); if (q === 'trenink') { st.profil().nastroj = n; trenink(); } if (q === 'k') mapa(n, +x); if (q === 'straka') povidej(true); if (q === 'l') spustLekci({ ...VSECHNY_LEKCE[k.lekce[+x].id] }); });
+  $('.zpet', e).onclick = () => domov(); klik(e, a => { const [q, x] = a.split(':'); if (q === 'trenink') { st.profil().nastroj = n; trenink(); } if (q === 'k') mapa(n, +x); if (q === 'straka') povidej(true); if (q === 'hra') { const z = PLAN[k.id].find(y => y.hra === x); zahrajHru(x, n, () => mapa(n, i), { uroven: z.u, leva: k.id === 'k3' }); } if (q === 'l') spustLekci({ ...VSECHNY_LEKCE[k.lekce[+x].id] }); });
   // Bublina míří do volného místa: vpravo od straky, v pravé půlce mapy vlevo.
   const stoji = novaZast === null ? kde : Math.min(konec, nyni < 0 ? konec : novaZast + 1), povidej = (vzdy, t = otv ? RECI.kapitola[k.id] : RECI.zavreno) => bublina($('.poutnik', e), t, stoji < 4 ? 'vpravo' : 'vlevo', vzdy);
   if (novaZast !== null) setTimeout(() => e.isConnected && povidej(false, cela ? RECI.kapitolaHotova : RECI.hotovo), 2000); else if (otv && mluvi() && poprve('k:' + k.id)) povidej(false); else if (!otv) povidej(false);

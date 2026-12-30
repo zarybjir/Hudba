@@ -50,6 +50,20 @@ async function stavy() {
   const v = await p.evaluate(async () => { const M = await import('/js/mikrofon.js'), puv = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); M.vypniMikrofon(); let n = 0; navigator.mediaDevices.getUserMedia = async o => { n++; return o.audio === true ? puv(o) : new AudioContext().createMediaStreamDestination().stream; }; await M.zapniMikrofon(); await new Promise(r => setTimeout(r, 4500)); return { n, zapnuty: M.mik.zapnuty, mrtvy: M.mik.mrtvy, hladina: M.mik.hladina }; });
   zprava('němý mikrofon se otevře jinak', v.n === 2 && v.zapnuty && !v.mrtvy && v.hladina > 0, JSON.stringify(v)); if (p.chyby.length) zprava('ladička konzole', false, p.chyby[0]); await b.close();
 }
+/** Minihra jen z mikrofonu. Nahrávka hraje pořád dokola ve stálém tempu, hra dostane kroky přesně na její tóny. */
+async function minihra(id, nastroj, tony, D = 1.2, akordy = null) {
+  const jm = `minihra ${id} ${nastroj}`; if (jen && !jm.includes(jen)) return; const N = (akordy || tony).length;
+  const { b, p } = await otevri(wav('hra' + id + nastroj, akordy ? akordy.flatMap((a, i) => hmatAkordu(nastroj, a).map((m, j) => [0.05 + i * D + j * 0.015, m])) : tony.map((m, i) => [0.05 + i * D, m]), N * D), nastroj);
+  await p.evaluate(async ([id, n, tony, D, N, akordy]) => {
+    const { bus } = await import('/js/util.js'), M = await import('/js/mikrofon.js'), { minihra, minihraTed } = await import('/js/arena.js'), st = await import('/js/stav.js'), { STRUNNE } = await import('/js/nauka.js'), ud = []; st.stav().pruvodce = false; M.mik.dolni = STRUNNE[n]?.dolni ?? 21; window.V = undefined;
+    const o = bus.na('ton', e => ud.push(e)); await M.zapniMikrofon(); if (!akordy) { await new Promise(r => setTimeout(r, N * D * 1000 + 1500)); } o();
+    minihra(document.querySelector('#app'), id, n, { uroven: 0 }).then(v => { window.V = v; }); const A = window.A = minihraTed.A; A.start(); if (akordy) return;
+    // Podle zaslechnutých tónů se najde, kdy v nahrávce co zní.
+    const t0 = ud.map(e => { let nej = null; for (let i = 0; i < N; i++) { const z = e.t - i * D, sh = ud.filter(q => { const k = Math.round((q.t - z) / D); return Math.abs(q.t - z - k * D) < 0.12 && tony[((k % N) + N) % N] === q.m; }).length; if (!nej || sh > nej[1]) nej = [z, sh]; } return nej; }).sort((x, y) => y[1] - x[1])[0][0];
+    let k = Math.ceil((A.z + 1.6 - t0) / D); A.q.kroky.splice(10); A.celkem = 10; for (const q of A.q.kroky) { q.s = t0 + k * D - A.z + (id === 'racek' ? 0.7 : 0); q.m = tony[((k % N) + N) % N]; k++; }
+  }, [id, nastroj, tony, D, N, akordy]);
+  await p.waitForFunction(() => window.A.hotovo >= window.A.celkem || window.V !== undefined, null, { timeout: 60000 }).catch(() => {}); const v = await p.evaluate(() => [window.A.dobre, window.A.celkem, window.A.navic]); zprava(jm, v[0] >= v[1] - 1 && v[2] <= 2 && !p.chyby.length, `${v[0]} z ${v[1]}, navíc ${v[2]} ${p.chyby[0] || ''}`); await b.close();
+}
 async function ticho() { if (jen && jen !== 'ticho') return; const { b, p } = await otevri(wav('ticho', [], 4), 'uke'); await p.evaluate(async () => { const { bus } = await import('/js/util.js'); window.__n = 0; for (const u of ['ton', 'uder', 'akord']) bus.na(u, () => window.__n++); await (await import('/js/mikrofon.js')).zapniMikrofon(); }); await p.waitForTimeout(4000); const n = await p.evaluate(() => window.__n); zprava('ticho v místnosti', n === 0, `${n} falešných událostí`); await b.close(); }
 await Promise.all([zahraj('ukulele melodie', 'vlny', 'uke', 'melodie', 45), zahraj('ukulele akordy', 'kubo', 'uke', 'doprovod', 60), zahraj('klavír melodie', 'buchty', 'klavir', 'melodie', 45)]);
 await Promise.all([zahraj('klavír akordy', 'kubo', 'klavir', 'doprovod', 45), zahraj('klavír obě ruce', 'kubo', 'klavir', 'obe', 50)]);
@@ -58,4 +72,6 @@ await Promise.all([zahraj('ukulele potichu', 'vlny', 'uke', 'melodie', 45, 0.015
 await Promise.all([ladicka(-30, 'natáhnout'), ladicka(0, 'naladěno'), ladicka(35, 'povolit'), ticho()]);
 await Promise.all([zahraj('kytara melodie', 'sestvln', 'kytara', 'melodie', 50), zahraj('kytara prsty', 'oda', 'kytara', 'melodie', 50), zahraj('kytara akordy', 'kubo', 'kytara', 'doprovod', 60)]);
 await Promise.all([vedene('kytara vedené ladění', 0.35, 0.002, 'kytara'), ladicka(-30, 'natáhnout', 'kytara', 40), ladicka(0, 'naladěno', 'kytara', 45)]);
+await Promise.all([minihra('zajic', 'uke', [60, 64, 69, 64]), minihra('jablka', 'kytara', [55, 59, 64, 59, 55, 64]), minihra('drak', 'klavir', [60, 62, 64, 62, 60, 64])]);
+await Promise.all([minihra('racek', 'uke', [60, 69, 64, 69, 60, 64], 1.6), minihra('zajic', 'kytara', [55, 59, 64, 40]), minihra('vlak', 'uke', null, 1.7, ['C', 'Am'])]);
 s.konec(); console.log(spatne ? `Selhalo: ${spatne}` : 'Mikrofon v pořádku'); process.exit(spatne ? 1 : 0);

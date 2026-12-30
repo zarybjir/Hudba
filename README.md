@@ -7,6 +7,9 @@ Hra, která učí hrát na ukulele, na kytaru a na klavír. Pro děti od 6 let i
 2. Otevřít stažený soubor a povolit instalaci.
 3. Při prvním spuštění povolit mikrofon, aby hra slyšela nástroj.
 
+## Minihry
+Deset her, které se ovládají nástrojem: zajíc skáče na úder, žabka na správný tón, akord spouští most vláčku a drak se poráží tóny v rytmu. Každá má tři obtížnosti. Jsou na mapě kapitol jako zastávky navíc, na konci denního tréninku a kdykoli pod tlačítkem Minihry na úvodní obrazovce.
+
 ## Trénink
 Tlačítko Dnešní trénink sestaví plán podle toho, kdy vybraný hráč naposledy hrál: základy, techniky, teorie, nová lekce a písnička. Další kapitola se otevře, až je zvládnutá celá větev té předchozí. V nastavení to jde vypnout volbou Volný postup. Za celý trénink je jednou denně odměna, pro děti bonbon, v dospělém režimu pivo.
 

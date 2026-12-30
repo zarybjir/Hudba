@@ -2,6 +2,7 @@
 import { den } from './util.js';
 import { OSNOVA, VSECHNY_LEKCE, vybava } from './obsah.js';
 import * as tr from './trenink.js';
+import { HRY, zapisHruP, hvezdyHryP } from './minihry.js';
 const KLIC = 'papirova-kapela';
 const vychozi = { verze: 1, aktivni: null, profily: [], hlas: true, pruvodce: true, hlasitost: 0.9, nazvy: 'cz', sluchatka: false, posun: 0, vlastni: [], volno: false };
 let S;
@@ -18,7 +19,7 @@ export function novyProfil(jmeno, rezim, nastroj, tvar) {
 }
 export const smazProfil = id => { S.profily = S.profily.filter(p => p.id !== id); if (S.aktivni === id) S.aktivni = S.profily[0]?.id || null; uloz(); };
 export const hvezdyLekce = id => profil()?.hvezdy[id] || 0;
-export const hvezdCelkem = p => Object.values(p.hvezdy).reduce((a, b) => a + b, 0) + Object.values(p.pisne).reduce((a, b) => a + (b.h || 0), 0);
+export const hvezdCelkem = p => Object.values(p.hvezdy).reduce((a, b) => a + b, 0) + Object.values(p.minihry || {}).reduce((a, b) => a + Math.max(...b.h), 0) + Object.values(p.pisne).reduce((a, b) => a + (b.h || 0), 0);
 export const hotovoVKapitole = k => k.lekce.filter(l => hvezdyLekce(l.id) > 0).length;
 /** Další kapitola se otevře, až je předchozí větev zvládnutá v tréninku. Vypíná to volný postup v nastavení. */
 export function kapitolaOtevrena(n, i) { const ks = OSNOVA[n]; return stav().volno || i === 0 || tr.zvladnuta(profil(), ks[i - 1]) || ks[i].lekce.some(l => hvezdyLekce(l.id) > 0); }
@@ -36,6 +37,8 @@ export function zapisLekci(id, h) {
 export function zapisPisen(klic, h, presnost) { const p = profil(), s = p.pisne[klic] || { h: 0, n: 0, p: 0 }; p.pisne[klic] = { h: Math.max(s.h, h), n: s.n + 1, p: Math.max(s.p, presnost) }; p.repertoar = [...(p.repertoar || []), klic].slice(-30); zapisDen('pisne'); const o = noveOdznaky(); uloz(); return o; }
 export function zapisDen(co, kolik = 1) { const p = profil(); if (!p) return; const d = p.dny[den()] ||= { s: 0 }; d[co] = (d[co] || 0) + kolik; }
 export function pridejCas(s) { zapisDen('s', s); uloz(); }
+/** Zapíše minihru. Hvězdy se počítají zvlášť pro každou obtížnost. */
+export function zapisHru(n, id, u, h) { const p = profil(), z = zapisHruP(p, n, id, u, h, den()); zapisDen('cviceni'); const odznaky = noveOdznaky(); uloz(); return { ...z, odznaky }; }
 export const rekord = (klic, v) => { const p = profil(), byl = p.rekordy[klic] || 0; if (v > byl) p.rekordy[klic] = v; uloz(); return { novy: v > byl && byl > 0, byl }; };
 
 /** Lampiony týdne: který den od pondělí se hrálo. */
@@ -73,6 +76,8 @@ export const ODZNAKY = [
   { id: 'hvezdy', nazev: 'Sto hvězd', popis: 'Straka má sto hvězd', ma: p => hvezdCelkem(p) >= 100 },
   { id: 'trenink', nazev: 'Pilné prsty', popis: 'Deset dokončených tréninků', ma: p => (p.treninku || 0) >= 10 },
   { id: 'kvet', nazev: 'Rozkvetlá větev', popis: 'Všechny techniky jedné kapitoly zvládnuté', ma: p => Object.entries(tr.TECHNIKY).some(([, ts]) => ts.every(q => tr.uroven(p, q.id) >= tr.CIL)) },
+  { id: 'hravy', nazev: 'Hravé prsty', popis: 'Všech deset miniher vyzkoušených', ma: p => HRY.every(q => ['uke', 'kytara', 'klavir'].some(n => Math.max(...hvezdyHryP(p, n, q.id)) > 0)) },
+  { id: 'mistr', nazev: 'Mistr miniher', popis: 'Tři hvězdy v pěti těžkých minihrách', ma: p => HRY.filter(q => ['uke', 'kytara', 'klavir'].some(n => hvezdyHryP(p, n, q.id)[2] >= 3)).length >= 5 },
   { id: 'ucho', nazev: 'Dobré ucho', popis: 'Tři hvězdy ve sluchové hře', ma: p => Object.entries(p.hvezdy).some(([i, h]) => h >= 3 && VSECHNY_LEKCE[i]?.typ === 'sluch') },
 ];
 export const minut = p => Object.values(p.dny).reduce((a, d) => a + (d.s || 0), 0) / 60;

@@ -126,6 +126,8 @@ export function akord(nastroj, a, t = cas(), delka = 1.6, { nahoru = false, sila
 export const bici = (k, t = cas(), sila = 0.8) => { if (ctx) pust(BICI[k](), sbKapela, Math.max(t, ctx.currentTime), { sila }); };
 /** Klepnutí metronomu: bez výšky v rozsahu nástrojů, takže neplete rozpoznávání. */
 export const tik = (t, prizvuk = false) => bici('drevo', t, prizvuk ? 0.9 : 0.5);
+/** Tichý bas k minihrám. Neohlašuje se mikrofonu, proto se pouští jen bez něj nebo do sluchátek. */
+export const basHry = (m, t, d) => { if (ctx) pust(HLASY.plamenak(m), sbKapela, Math.max(t, ctx.currentTime), { sila: 0.42, delka: d }); };
 export const papir = () => { if (ctx) bici('papir', ctx.currentTime, 0.8); };
 export function cink(n = 1) { if (!ctx) return; const t = ctx.currentTime; for (let i = 0; i < n; i++) pust(HLASY.veverka([84, 88, 91, 96][i % 4]), sbKapela, t + i * 0.13, { sila: 0.5 }); hlidej(t + n * 0.13 + 0.7); }
 export function fanfara() { if (!ctx) return; const t = ctx.currentTime; [[60, 0], [64, 0.14], [67, 0.28], [72, 0.42]].forEach(([m, d]) => { pust(HLASY.tulen(m), sbKapela, t + d, { sila: 0.5, delka: d === 0.42 ? 0.7 : 0.13 }); pust(HLASY.veverka(m + 24), sbKapela, t + d, { sila: 0.35 }); }); bici('zelva', t + 0.42, 1); hlidej(t + 1.8); }

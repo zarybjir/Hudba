@@ -2,8 +2,8 @@
 import { server, prohlizec } from '../../test/pomoc.mjs'; import fs from 'node:fs';
 const s = await server(), { b, p } = await prohlizec(s.url), zdroj = fs.readFileSync(new URL('loutky-zdroj.js', import.meta.url), 'utf8'); await p.goto('about:blank');
 const data = await p.evaluate(async zdroj => {
-  const { LOUTKY, loutka } = await import(URL.createObjectURL(new Blob([zdroj], { type: 'text/javascript' }))), ven = {};
-  for (const id of Object.keys(LOUTKY)) {
+  const { LOUTKY, HERCI, loutka } = await import(URL.createObjectURL(new Blob([zdroj], { type: 'text/javascript' }))), ven = {};
+  for (const id of [...Object.keys(LOUTKY), ...HERCI]) {
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:400px'; d.innerHTML = loutka(id); document.body.append(d); const svg = d.querySelector('svg'), inv = svg.getScreenCTM().inverse(), casti = [];
     svg.querySelectorAll('path,ellipse,circle,rect,line').forEach(e => {
       const c = getComputedStyle(e); if (c.fill === 'rgb(13, 20, 48)' || c.stroke === 'rgb(13, 20, 48)') return;

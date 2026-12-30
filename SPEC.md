@@ -31,6 +31,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Další kapitola se otevře až po zvládnutí celé větve: všech 7 lekcí a každá technika třikrát v různých cvičeních aspoň na dvě hvězdy.
 - Za první celý trénink dne je odměna: dětem bonbon, v dospělém režimu pivo.
 - Motivace: hvězdy, rozkvétající větve, odměny za trénink, vybarvování krajiny, 18 hudebníků, lampiony týdne, odznaky, osobní rekordy, minuty hraní.
+- Minihry: deset her ovládaných nástrojem (rytmus, hledání tónů, výška, akordy, paměť, plynulost), každá se třemi obtížnostmi. Na mapě dvě v každé kapitole, jedna na konci tréninku a všechny kdykoli z úvodní obrazovky.
 - Dílna: ladička ukulele a kytary, metronom, hmaty akordů, volné hraní. Zpěvník, Kapela s možností ztišit hudebníky, Pokrok, Nastavení.
 - Víc hráčů na jednom zařízení. Jméno, postavička, režim i nástroj jdou kdykoli změnit, postup zůstane.
 - Vlastní písničky: ruční zápis tónů, akordů a slov, návrh not z hrajícího videa nebo zpěvu přes mikrofon, z nahrávky nebo videa v zařízení, import PDF s tištěnými notami, MusicXML, MXL, MIDI, ABC a MuseScore. Ve zpěvníku se hrají jako ostatní.
@@ -68,6 +69,10 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Věta bez nahrávky: přečte ji hlas systému, text je vždy i na obrazovce.
 
 ## Rozhodnutí
+- 30. 12. 2026: Minihry na mapě jsou navíc a kapitolu neblokují, aby nikomu nezmizel dosavadní postup. V tréninku je hra poslední a jde přeskočit.
+- 30. 12. 2026: Minihra vždy dojde do konce, chyba jen něco shodí nebo zdrží. Výjimkou jsou Noční hlídka a Dračí hrad, kde pět chyb hru ukončí dřív.
+- 30. 12. 2026: Když hra slyší přes mikrofon a hráč nemá sluchátka, hudba na pozadí mlčí, protože by ji mikrofon považoval za hru.
+- 30. 12. 2026: Snadná úroveň používá na ukulele a kytaře prázdné struny, dokud hráč nezná tóny na pražcích.
 - 29. 12. 2026: Pedál u klavíru se nepředpokládá. Lekce a otázky o něm se ukážou až po zapnutí v nastavení hráče.
 - 29. 12. 2026: Procvičovaný úsek má aspoň 8 dob, 6 tónů a 3 různé tóny (2 akordy). Opakuje se nejvýš šestkrát, tlačítko Dost ho ukončí hned.
 - 29. 12. 2026: Prsty na klavír jsou zapnuté, dokud je hráč nevypne, volba se pamatuje. Čísla dopočítá výpočet pro všechny písničky včetně vlastních. Ukulele prst levé ruky ukazuje na hmatníku vždy.
