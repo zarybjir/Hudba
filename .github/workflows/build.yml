@@ -51,6 +51,24 @@ jobs:
         run: node test/pruvodce.mjs
       - name: Editor vlastních písniček
         run: SNIMKY="$RUNNER_TEMP" node test/editor.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: snimky-chyb
+          path: ${{ runner.temp }}/chyba-*.png
+
+  pruchody:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prohlížeč
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
       - name: Trénink
         run: |
           node test/trenink.mjs
@@ -62,7 +80,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: snimky-chyb
+          name: snimky-chyb-pruchody
           path: ${{ runner.temp }}/chyba-*.png
 
   sestaveni:
@@ -165,7 +183,7 @@ jobs:
   # Zapisovat smí jen tahle úloha, která nespouští žádný kód z projektu.
   vydani:
     if: github.ref == 'refs/heads/main' && needs.sestaveni.outputs.podepsano == 'true'
-    needs: [testy, sestaveni, emulator]
+    needs: [testy, pruchody, sestaveni, emulator]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
