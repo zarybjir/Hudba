@@ -25,7 +25,26 @@ try {
         }));
         fs.writeFileSync(jmeno+'.json', JSON.stringify(m));
       }
-      await snimek('domov');
+      async function varianta() {
+        await p.evaluate(() => {
+          const root = document.querySelector('.domov');
+          const jmeno = root.querySelector('.listek.je .popis b').textContent;
+          const popis = root.querySelector('.domhlavni .tl small');
+          popis.textContent = jmeno + ' · ' + popis.textContent.split(',')[0];
+          const aktual = root.querySelector('.aktual');
+          root.querySelector('.pocitadloH').before(aktual);
+          const tl = aktual.querySelector('button');
+          if (tl) {
+            tl.setAttribute('aria-label',tl.textContent);
+            tl.querySelector('span').remove();
+            tl.querySelector('b').textContent = 'Aktualizovat';
+          }
+        });
+      }
+      await snimek('pred');
+      await p.addStyleTag({path:'test/domov-navrh.css'});
+      await varianta();
+      await snimek('po');
       if (sirka === 640) {
         await p.click('.domstraka');
         await snimek('rada');
@@ -37,6 +56,7 @@ try {
           o.ukazAktualizaci();
         });
         await p.waitForTimeout(550);
+        await varianta();
         await snimek('aktualizace');
       }
     } finally { await b.close(); }

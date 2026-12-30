@@ -1,0 +1,58 @@
+/* Pouze náhled domova. */
+.domov .domstred {
+  --rezerva: clamp(5rem,15vw,9rem);
+  margin: 0 calc(var(--p) + var(--rezerva)) 0 var(--l);
+  gap: 1.15rem;
+  padding-top: 1.55rem;
+}
+.obr.domov .domstred .svety, .domov .domhlavni {
+  margin: 0;
+  width: min(41rem, 96%);
+  gap: clamp(.55rem,1.7vw,1.12rem);
+}
+.domov .domstred .svety .listek {
+  flex: 1 1 0; min-width: 0; width: auto;
+  padding: .48rem; transform: rotate(-1deg);
+}
+.domov .domstred .svety .listek:nth-child(2) { transform: rotate(1deg); }
+.domov .domstred .svety .listek.je { transform: translateY(-.22rem); }
+.domov .domstred .svety .listek:active { transform: scale(.97); }
+.domov .listek .popis { padding: .35rem .18rem .12rem; }
+.domov .listek .popis small { font-size: .79rem; }
+.domov .listek .prouzek { margin-inline: .18rem; height: .37rem; }
+.domov .domhlavni button { min-height: 4.1rem; padding: .28rem .7rem; }
+.domov .domhlavni .tl { flex: 1.25; }
+.domov .domhlavni .dnes {
+  flex: 1; max-width: none; background: var(--papir) var(--list) center / cover;
+  color: var(--ink); box-shadow: var(--stin); justify-content: center;
+}
+.domov .dnes .ik { color: var(--tyrkys2); }
+.domov .dnes small { color: var(--sed); }
+.domov .domstraka { width: min(15vw,9.3rem); height: min(18vw,11.2rem); right: calc(.3rem + var(--p)); bottom: 4.5rem; }
+.domov .spodni { margin-inline: auto; width: min(96%, 49rem); gap: .55rem; }
+.domov .spodni button { flex: 1; justify-content: center; padding-inline: .2rem; }
+.domov .hracBtn b { max-width: 11vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.domov .domlista .aktual { position: static; }
+.domov .aktual button { display: flex; padding: .35rem .6rem; font-size: .9rem; min-height: 3rem; }
+.domov .aktual .ik { width: 1.35rem; height: 1.35rem; }
+.domov .aktual:not([hidden]) + .pocitadloH { display: none; }
+@media (max-aspect-ratio: 19/10) {
+  .domov .valanc { gap: .25rem; }
+  .domov .lampion { width: 2.45rem; height: 3rem; }
+  .domov .domhlavni .tl b { font-size: 1.4rem; }
+  .domov .domhlavni .tl small { font-size: .85rem; }
+  .domov .domlista { gap: .35rem; }
+}
+@media (max-aspect-ratio: 8/5) {
+  .domov .domstred { margin-right: var(--p); }
+  .domov .domstred .svety { width: 94%; }
+  .domov .domhlavni { width: 79%; margin-right: 15%; }
+  .domov .domstraka { bottom: 4.2rem; height: 7rem; }
+  .domov .valanc { transform: translateX(-50%) scale(.8); transform-origin: center top; }
+  .domov .aktual .ik { display: none; }
+}
+@media (max-height: 450px) {
+  .domov .domstred .svety { max-width: 39rem; }
+  .domov .domstred { gap: 1rem; }
+  .domov .listek canvas { aspect-ratio: 16/7; }
+}
