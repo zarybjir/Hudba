@@ -267,19 +267,6 @@ def divadlo():
     arch(ob([(-.75, 0), (.75, 0), (.75, 1), (0, 1.7), (-.75, 1)], 6), '#FFCB6B', 0, y - .14, z, svit=2.4); zaves(-1, -.8, -.1, y - .24, z, z + 1.65, n=5, stah=.8); zaves(1, .8, .1, y - .24, z, z + 1.65, n=5, stah=.8); svetlo('POINT', (0, y - 1, z + .8), 70, '#FFB95C', shadow_soft_size=.3); [okno(x, y - .15, z + 1.2, .17) for x in (-1.72, 1.72)]
     for i in range(3): arch([(-1.4 - i * .25, -.16 * i - .02), (1.4 + i * .25, -.16 * i - .02), (1.4 + i * .25, -.16 * i - .18), (-1.4 - i * .25, -.16 * i - .18)], ['#E9D3B0', '#D9BF98', '#C9AC84'][i], 0, y - .5 - i * .25, z, tl=.12)
     f = kopec(2.7, .05, .16, '#1F6B62', 4, .3); [listnac(x, 2.5, f(x) - .1, v, '#1F6B5E', '#3A8F70', '#4A3040') for x, v in ((-3.6, 1.9), (3.6, 2), (-4.9, 1.5), (5, 1.6))]; lampiony(-3.4, 2.7, 3.4, 2.7, 2, 11, .5, 8); f = kopec(1, -.4, .14, '#2E8A66', 1, .3); zahon(f, .9, 26, ['#F57FB0', '#FFC93C', '#FFF9EC']); kopec(-.8, -.88, .1, '#46A66C', 3, .3); listy(['#123F52', '#174E5C', '#0F3350']); den('#B9C4FF', 1.3, '#6F86E8', .5)
-def jeviste():
-    nebe('#18235A', 9)
-    for i, b in enumerate(['#202E70', '#2A3C88', '#3850A2', '#4C68B8']): arch(kruh(5.2 - i * 1.05, 100), b, 0, 8.7 - i * .3, 3.2, svit=.12)
-    for i in range(21): x = -6.3 + i * .63 + R(-.18, .18); hvezda(x, R(6, 8), R(3.3, 5.2) if abs(x) < 2.2 else R(2.3, 4.8), R(.08, .2), svit=2.2)
-    [arch(kruh(r, 40), '#5B79C8', a, 7.4, c, tl=.01, svit=.1) for a, c, r in ((-.9, 3.6, .3), (.7, 2.7, .42), (.2, 4.1, .2), (-.4, 2.5, .17))]
-    for i, (b, y, z) in enumerate([('#2B3F86', 7, 1.6), ('#24557F', 6, 1.2), ('#1F6B78', 5, .85)]): f = kopec(y, z, .3, b, i * 2); les(f, y, b, 9 - i, v=(.7, 1.1), mez=1.8, sv='#8FA6E8')
-    mrak(-3.7, 6.4, 3.7, .8, ('#4C5EA8', '#6478BE', '#8194D2')); mrak(3.5, 6.6, 4.1, .7, ('#4C5EA8', '#6478BE', '#8194D2')); prkna(-7, 7, -4.5, 4.6, -.14, 21, drevo('#C58248')); arch([(-9, -.6), (9, -.6), (9, -.1), (-9, -.1)], '#2A1712', 0, 4.4); prkna(-9, 9, -4.6, 4.7, -.28, 1, mat('#1E100C'))
-    for i in range(15): x = -4.55 + i * .65; arch(ob([(-.2, 0), (.2, 0), (.17, .17), (0, .23), (-.17, .17)], 5), '#F4B529', x, -2.4, -.09, tl=.03); svetlo('POINT', (x, -2.1, .12), 2.6, '#FFC56B', shadow_soft_size=.05)
-    zaves(-1, -5.6, -2.55, .6, -.1, 6, n=9, stah=.75); zaves(1, 5.6, 2.55, .6, -.1, 6, n=9, stah=.75)
-    for s in (-1, 1): arch(kruh(.12, 24), '#F4B529', s * 4.7, .2, 2.25, tl=.1); arch([(-.9, -.07), (.9, -.07), (.9, .07), (-.9, .07)], '#F4B529', s * 5, .22, 2.25, otoc=s * .25, tl=.08)
-    for i in range(12): x = -5.5 + i; arch(ob([(-.52, 1.2), (.52, 1.2), (.5, .3), (.25, .06), (0, 0), (-.25, .06), (-.5, .3)], 6), ['#C6202E', '#B01B2A'][i % 2], x, .1 - (i % 2) * .1, 3.55, tl=.05, hrana='#F4B529')
-    svetlo('SPOT', (-3, -4, 8), 900, '#FFE3B0', (27, 0, -28), spot_size=.62, spot_blend=.5, shadow_soft_size=.15); svetlo('SPOT', (3, -4, 8), 900, '#FFD3C4', (27, 0, 28), spot_size=.62, spot_blend=.5, shadow_soft_size=.15); svetlo('POINT', (0, 5.8, 3), 130, '#7F9BFF', shadow_soft_size=1); svetlo('AREA', (0, -8, 6), 420, '#FFDDB8', (52, 0, 0), size=5); den('#DCE0FF', 1.5, '#A5B4FF', .75)
-
 def plot(fn, y, b='#FFF6E3', od=-6, do=6, mez=0, v=1):
     """Dřevěný plot podle terénu."""
     x = od
@@ -421,9 +408,10 @@ def tabor():
     for x, r in ((-2, .1), (2, -.12)): arch(obdel(.6, .15), '#8A5834', x, 1.35, f(x) + .1, otoc=r, tl=.13); arch(kruh(.15, 24), '#E0B07A', x - (.6 if x > 0 else -.6), 1.2, f(x) + .1 + (.06 if 1 else 0), tl=.03)
     f = kopec(.4, -.6, .14, '#2F8268', 1, .35); zahon(f, .3, 20, ['#8E9BFF', '#FFF9EC', '#F57FB0']); smrk(-4, .6, f(-4) - .1, 2.5, '#184A56', '#226270'); smrk(4.1, .5, f(4.1) - .1, 2.6, '#184A56', '#226270'); [arch(kruh(.035, 12), '#E8FF8A', R(-4, 4), R(0, 3), R(-.2, 2.2), svit=9, tl=.004) for _ in range(22)]; kopec(-.9, -.98, .1, '#3E9A72', 3, .35); listy(['#0F2F4A', '#143A56', '#0C2540']); den('#AEBBFF', 1.05, '#6F86E8', .45)
 
-VSE = [plaz, molo, majak, koraly, ostrov, nocplaz, louka, haj, houby, podzim, hory, divadlo, jeviste, statek, rybnik, zima, vesnice, hrad, tabor]
+VSE = [plaz, molo, majak, koraly, ostrov, nocplaz, louka, haj, houby, podzim, hory, divadlo, None, statek, rybnik, zima, vesnice, hrad, tabor]
 if __name__ == '__main__':
     kdo, kam = sys.argv[1:3]; w = int(sys.argv[3]) if len(sys.argv) > 3 else 1600; vz = int(sys.argv[4]) if len(sys.argv) > 4 else 56
     for i, f in enumerate(VSE):
+        if not f: continue  # jeviště kreslí podium.py, pořadí ale určuje náhodu ostatních krajin
         if kdo != 'vse' and f.__name__ not in kdo.split(','): continue
         random.seed(11 + i); nova(w, round(w * 9 / 16), vz); f(); kamera((0, -11.5, 2.1), (0, 0, 1.75), 47, 1.1, 12.5); t = time.time(); uloz(f'{kam}/{f.__name__}.png'); print('HOTOVO', f.__name__, round(time.time() - t), 's', flush=True)

@@ -1,0 +1,31 @@
+/* Papírové ovládání: tlačítka, karty a nadpisy jsou vystřižené archy z Blenderu (tools/grafika/ui.py).
+   Arch je border-image: výřez 100 px odpovídá 1,5 rem, 30 px kolem (0,45 rem) je na stín a spodní list. */
+:root { --a-list: url(grafika/ui/a-list.webp); --a-karton: url(grafika/ui/a-karton.webp); --a-rudy: url(grafika/ui/a-rudy.webp); --a-tyrkys: url(grafika/ui/a-tyrkys.webp); --a-modry: url(grafika/ui/a-modry.webp); --a-fialovy: url(grafika/ui/a-fialovy.webp); --a-tmavy: url(grafika/ui/a-tmavy.webp); --a-zlaty: url(grafika/ui/a-zlaty.webp); }
+.karta, .listek, .pisnicka, .dlazdice button, .hracBtn, .pocitadloH, .stitek, .spodni button, .strih, .hracK, .plakat, .oznam, .prazdno, .zavreno, .tl, .velka, .dnes:not(.lampion) { border: .13rem solid transparent; border-image: var(--arch) 100 fill / 1.5rem / .45rem; background: none; box-shadow: none !important; }
+.karta, .listek, .pisnicka, .dlazdice button, .hracBtn, .pocitadloH, .stitek, .spodni button, .strih, .hracK, .plakat, .oznam, .prazdno, .zavreno { --arch: var(--a-list); }
+.tl { --arch: var(--a-karton); } .tl.hlavni, .velka.cervena { --arch: var(--a-rudy); } .velka.zelena { --arch: var(--a-tyrkys); } .velka.modra { --arch: var(--a-modry); } .velka.fialova { --arch: var(--a-fialovy); } .dnes:not(.lampion) { --arch: var(--a-tmavy); }
+.tl:active, .velka:active, .spodni button:active, .dlazdice button:active, .strih:active { transform: translateY(.12rem) rotate(-.6deg); }
+/* Pootočený arch se kreslí do vlastní vrstvy, jinak jsou vidět spoje dílků. */
+.listek, .plakat { will-change: transform; } .strih.zamcen { --arch: var(--a-karton); }
+/* Vybraný nástroj a hráč leží na zlatém archu. */
+.domov .listek.je, .hracK.je { --arch: var(--a-zlaty); }
+.listek { padding: .5rem .5rem .35rem; }
+/* Písnička má barvu obtížnosti jako záložku. */
+.pisnicka { position: relative; padding-left: 1.35rem; } .pisnicka::before { content: ''; position: absolute; left: .32rem; top: .5rem; bottom: .55rem; width: .5rem; border-radius: .12rem .2rem .1rem .18rem; background: var(--zalozka, var(--tyrkys)) var(--zrno); background-blend-mode: soft-light; } .pisnicka.koncept::before { background-color: #d79a2b; } .pisnicka.pridana { filter: drop-shadow(0 0 .5rem #ffcf52); }
+
+/* kulatá tlačítka: vroubkovaná rozeta */
+.kulate { border: 0 solid transparent; border-image: url(grafika/ui/k-list.webp) 0 fill / 0 / .3rem; background: none !important; box-shadow: none !important; } .kulate.velke { border: 0 solid transparent; border-image: url(grafika/ui/k-tyrkys.webp) 0 fill / 0 / .4rem; }
+.kulate:active { transform: scale(.94) rotate(-6deg); }
+
+/* nadpis obrazovky na stuze */
+.lista h1 { flex: 0 1 auto; margin: 0 auto 0 .9rem; padding: .12rem .8rem .2rem; font-size: 1.4rem; color: #fff6e2; text-shadow: 0 .08rem .12rem rgba(90,10,5,.6); border: 1px solid transparent; border-image: url(grafika/ui/a-stuha.webp) 0 112 fill / 0 2.2rem / .3rem 1.05rem .55rem; } .lista h1:has(small) { padding-block: .34rem .3rem; font-size: 1.25rem; line-height: 1; } .lista h1 small { font-size: .78rem; line-height: 1.05; }
+.svet ~ .lista { background: linear-gradient(rgba(16,18,52,.4), rgba(16,18,52,.16) 60%, transparent); }
+
+/* papírové ikony */
+.pik { display: block; width: 2.3rem; height: 2.3rem; object-fit: contain; flex: none; } .kulate .pik { width: 1.95rem; height: 1.95rem; }
+.spodni { gap: .55rem; } .spodni button { flex-direction: column; justify-content: center; gap: 0; min-width: 5.5rem; min-height: 3.9rem; padding: .1rem .7rem .25rem; line-height: 1.1; } .spodni b { font-size: .98rem; }
+.dlazdice .pik { width: 6.2rem; height: 6.2rem; margin-bottom: .2rem; } .velka .pik { width: 3.5rem; height: 3.5rem; } .dnes .pik { width: 2.2rem; height: 2.2rem; }
+.proDeti .velka .pik { width: 2.7rem; height: 2.7rem; } .proDeti .hlavniV .pik { width: 4.6rem; height: 4.6rem; }
+@media (max-width: 700px) { .spodni { gap: .3rem; } .spodni button { min-width: 0; padding-inline: .45rem; } .spodni b { font-size: .9rem; } }
+@media (max-height: 400px) { .spodni button { min-height: 3.5rem; } .spodni .pik { width: 2rem; height: 2rem; } .dlazdice .pik { width: 5rem; height: 5rem; } }
+@media (max-height: 520px) { .proDeti.sVic .velka .pik, .proDeti.sVic .hlavniV .pik { width: 2rem; height: 2rem; } }

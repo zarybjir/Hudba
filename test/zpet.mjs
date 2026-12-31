@@ -13,7 +13,7 @@ await Promise.all([[640, 360], [915, 412], [1180, 820]].map(async ([sirka, vyska
   // První spuštění.
   await p.click('[data-a=zacit]'); await je('.hrac'); await zpet('první hráč', '.uvodni', true); await p.click('[data-a=zacit]'); await je('.hrac'); await p.click('.hrac [type=submit]'); await je('.dotaz'); await zpet('dotaz na mikrofon', '.domov', true);
   await hrac(p); await O('domov');
-  for (const a of ['zpevnik', 'kapela', 'dilna', 'pokrok', 'nastaveni', 'hraci', 'trenink']) { await A(a); await zpet(a, '.domov'); }
+  for (const a of ['zpevnik', 'kapela', 'dilna', 'vystrihovanky', 'pokrok', 'nastaveni', 'hraci', 'trenink']) { await A(a); await zpet(a, '.domov'); }
   await A('hraci'); await A('novy'); await zpet('nový hráč', '.hraci');
   await p.click('.hracO .tuzka'); await je('.hrac'); await zpet('úprava hráče', '.hraci', true); await O('nastaveni'); await A('uprav'); await zpet('úprava z nastavení', '.nastav');
   // Úprava změní jen údaje hráče, postup zůstane a karta v seznamu ji hned ukáže.

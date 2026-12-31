@@ -1,4 +1,4 @@
-"""Hvězdy, rozety, klávesy, dřevo, opona, nápis a pozadí lekcí.  python predmety.py <složka> <font.ttf> [jméno,…]"""
+"""Hvězdy, rozety, klávesy, dřevo, nápis a pozadí lekcí.  python predmety.py <složka> <font.ttf> [jméno,…]"""
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from krajiny import *
@@ -61,11 +61,6 @@ def papir_list():
 @predmet
 def zrno():
     nova(512, 512, 72); arch([(-8, -6), (8, -6), (8, 6), (-8, 6)], '#BDBDBD', zrno=1.6); svetlo('SUN', (0, 0, 0), 2.7, '#FFFFFF', (60, -40, 0), angle=.03); obloha('#FFFFFF', .7); kamera((0, -10, 0), (0, 0, 0), orto=3.4); uloz(f'{KAM}/zrno.png')
-@predmet
-def opona():
-    random.seed(3); nova(1000, 900, 56); zaves(1, -3.6, 3.6, 0, -3.1, 3.6, n=15, stah=0)
-    for i in range(15): x = -3.36 + i * .48; arch(ob([(-.25, .42), (.25, .42), (.24, .12), (0, 0), (-.24, .12)], 5), ['#F4B529', '#FFCB52'][i % 2], x, -.32 - (i % 2) * .08, -2.98, tl=.03)
-    svetlo('SUN', (0, 0, 0), 3, '#FFE3C4', (46, -40, 0), angle=.05); svetlo('SPOT', (0, -9, 4), 900, '#FFD9A8', (66, 0, 0), spot_size=.9, spot_blend=.9); obloha('#8E9FF0', .4); kamera((0, -12, 0), (0, 0, 0), orto=6.6); uloz(f'{KAM}/opona.png')
 @predmet
 def kulisy():
     """Pozadí činností: papírový tunel z mraků s nocí uprostřed."""

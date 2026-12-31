@@ -14,6 +14,9 @@
 /* ── pódium: publikum a vlaječky ── */
 .publikumP { position: absolute; z-index: 5; left: -2%; right: -2%; bottom: -2.6vh; height: 21vh; background: url(grafika/hry/publikum.webp) repeat-x 0 0 / auto 100%; pointer-events: none; } .vlajkyP { position: absolute; z-index: 1; left: 0; right: 0; top: 11vh; height: 25vh; background: url(grafika/hry/vlajky.webp) repeat-x 50% 0 / auto 100%; pointer-events: none; }
 .podium { overflow: clip; } .stala .reflektory { opacity: 0; transition: opacity .6s; } .stala.hrajeK .reflektory { opacity: 1; }
+/* Stupínek má horní desku pod nohama zadní řady, stojí na prknech. Stín drží hudebníky na zemi. */
+.stupinekP { position: absolute; left: 7%; right: 5%; aspect-ratio: 100 / 13; background: url(grafika/hry/stupinek.webp) center / 100% 100%; filter: drop-shadow(0 .5rem .5rem rgba(20,8,20,.5)); pointer-events: none; } .stupinekP.z0 { bottom: calc(37% - 9.3vw); } .stupinekP.tri.z0 { bottom: calc(53% - 9.3vw); left: 11%; right: 9%; } .stupinekP.tri.zm { bottom: calc(34% - 9.3vw); } .stupinekP.tri.z0::after { content: ''; position: absolute; inset: 88% 0 -70%; background: inherit; }
+.hudebnik, .podium .dirigent { isolation: isolate; } .hudebnik::before, .podium .dirigent::before { content: ''; position: absolute; z-index: -1; left: 12%; right: 12%; bottom: -.15rem; height: 1.5rem; border-radius: 50%; background: radial-gradient(closest-side, rgba(38,12,10,.62), rgba(38,12,10,.3) 55%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
   .hrajeK .publikumP { animation: kolebat calc(var(--doba, .55s) * 2) ease-in-out infinite alternate; } .hrajeK .vlajkyP { animation: vlatP 2.6s ease-in-out infinite alternate; }
   .domov .lampion { transform-origin: top; animation: houpani 4.5s ease-in-out infinite alternate; } .domov .lampion:nth-child(even) { animation-delay: -3s; }

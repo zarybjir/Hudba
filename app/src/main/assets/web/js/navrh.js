@@ -8,7 +8,11 @@ export const TAKTY = [[4, 4], [3, 4], [2, 4], [6, 8]], DELKY = [0.25, 0.5, 0.75,
 export const HRATELNE = Object.keys(UKE_AKORDY).filter(a => KLAVIR_AKORDY[a]);
 export const vTaktu = n => n.takt[0] * 4 / n.takt[1];
 export const konec = n => n.noty.reduce((s, x) => Math.max(s, x.t + x.d), 0);
-export const prazdny = () => ({ id: 'v' + Date.now().toString(36), nazev: '', takt: [4, 4], bpm: 90, noty: [], akordy: [] });
+/** Nový návrh. Do zpěvníku patří, až když ho hráč potvrdí (koncept). tempoZ říká, odkud je tempo: odhad, noty, nahravka, rucne. */
+export const prazdny = () => ({ id: 'v' + Date.now().toString(36), nazev: '', takt: [4, 4], bpm: 90, noty: [], akordy: [], koncept: true, tempoZ: 'odhad' });
+export const potvrd = ({ koncept: _, tempoZ: __, ...n }) => n;
+/** Obvyklé tempo podle hustoty tónů: písnička z dlouhých tónů mívá rychlejší doby než písnička z osminek. */
+export function odhadTempa(n) { if (!n.noty.length) return 90; const hust = n.noty.length / Math.max(1, konec(n) - n.noty[0].t); return Math.max(60, Math.min(168, Math.round(59 / hust ** 0.55) * 2)); }
 export const kopie = n => JSON.parse(JSON.stringify(n));
 
 /** Jméno akordu z cizího zápisu (Cmaj7, Db, G/H, Asus4) na tvar, který hra zná. */
@@ -86,12 +90,12 @@ export function naPisen(n) {
     noty: n.noty.map(x => ({ m: x.m, t: x.t, d: x.d, slabika: x.s && html(x.s) })), akordy: ak.map((x, i) => ({ a: x.a, t: x.t, d: (ak[i + 1]?.t ?? delka) - x.t })), slabik: n.noty.filter(x => x.s).length };
 }
 /** Zaregistruje uložené písničky do hry. */
-export function pripojVlastni(seznam) { for (const k of Object.keys(PISNE)) if (PISNE[k].vlastni) delete PISNE[k]; for (const n of seznam) if (n.noty.length) PISNE[n.id] = naPisen(n); }
+export function pripojVlastni(seznam) { for (const k of Object.keys(PISNE)) if (PISNE[k].vlastni) delete PISNE[k]; for (const n of seznam) if (n.noty.length && !n.koncept) PISNE[n.id] = naPisen(n); }
 
 // ── Soubor s písničkou ───────────────────────────────────
 export const doSouboru = n => JSON.stringify({ format: 'papirova-kapela-pisnicka', verze: 1, nazev: n.nazev, takt: n.takt, bpm: n.bpm, noty: n.noty, akordy: n.akordy });
 export function zeSouboru(o) {
   const c = (x, a, b) => typeof x === 'number' && x >= a && x <= b; if (o?.format !== 'papirova-kapela-pisnicka' || !Array.isArray(o.noty) || !Array.isArray(o.akordy)) throw new Error('format');
   const takt = TAKTY.find(t => t.join() === String(o.takt)) || [4, 4];
-  return uklid({ ...prazdny(), nazev: String(o.nazev || '').slice(0, 60), takt, bpm: c(o.bpm, 30, 240) ? Math.round(o.bpm) : 90, noty: o.noty.filter(x => c(x?.m, 24, 108) && c(x.t, 0, 4000) && c(x.d, 0.05, 64)).slice(0, 3000).map(x => ({ m: Math.round(x.m), t: x.t, d: x.d, ...(typeof x.s === 'string' && x.s ? { s: x.s.slice(0, 20) } : {}) })), akordy: o.akordy.filter(x => c(x?.t, 0, 4000) && akordZ(x.a)).slice(0, 1500).map(x => ({ a: akordZ(x.a), t: x.t })) });
+  return uklid({ ...prazdny(), nazev: String(o.nazev || '').slice(0, 60), takt, ...(c(o.bpm, 30, 240) ? { bpm: Math.round(o.bpm), tempoZ: 'noty' } : {}), noty: o.noty.filter(x => c(x?.m, 24, 108) && c(x.t, 0, 4000) && c(x.d, 0.05, 64)).slice(0, 3000).map(x => ({ m: Math.round(x.m), t: x.t, d: x.d, ...(typeof x.s === 'string' && x.s ? { s: x.s.slice(0, 20) } : {}) })), akordy: o.akordy.filter(x => c(x?.t, 0, 4000) && akordZ(x.a)).slice(0, 1500).map(x => ({ a: akordZ(x.a), t: x.t })) });
 }

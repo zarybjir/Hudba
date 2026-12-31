@@ -43,6 +43,8 @@ if (po) {
   over('nahrávání na pozadí', z2.bezi && z2.s > 10 && Math.abs(z2.delka - z2.bajtu / 88200) < 0.1 && z2.mela && !z2.po, JSON.stringify(z2));
   // Zavřený výběr souboru hru nerozbije.
   await js(`const { vyberSoubor } = await import('/js/nahravka.js'); window.V = 'ceka'; vyberSoubor('noty').then(x => { window.V = x; })`); await spi(3000); const okno = adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] || ''; over('systémový výběr souboru', !okno.includes('papirovakapela'), okno); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await spi(2500); over('zrušený výběr', await js(`return window.V === null`));
+  // Vystřihovánka: skutečná stránka PDF dojde až do systémového tisku a po návratu hra běží dál.
+  await js(`const V = await import('/js/vystrihovanky.js'), { platno } = await V.stranka('liska'); window.T = await V.predej('Liška.pdf', await V.pdf([platno]), true)`); await spi(6000); const tisk = adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] || ''; over('systémový tisk', await js(`return window.T`) === 'ok' && tisk.includes('printspooler'), tisk); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await spi(2500); over('návrat z tisku', (adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] || '').includes('papirovakapela'));
   const f = await js(`let n = 0; const t = performance.now(); await new Promise(r => { const k = () => { n++; performance.now() - t < 2000 ? requestAnimationFrame(k) : r(); }; k(); }); return n / 2`); console.log('snímků za sekundu', f);
 }
 over('bez chyb v konzoli', !chyby.length, chyby[0] || ''); ws.close();

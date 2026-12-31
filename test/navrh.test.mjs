@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { PISNE } from '../app/src/main/assets/web/js/pisne.js';
 import { prepis, SR } from '../app/src/main/assets/web/js/prepis.js';
 import * as N from '../app/src/main/assets/web/js/navrh.js';
-import { nactiNoty, zHlasu } from '../app/src/main/assets/web/js/import.js';
+import { nactiNoty, zHlasu, slovoTempa } from '../app/src/main/assets/web/js/import.js';
 
 /** Umělý nástroj s doprovodem podle písně ze zpěvníku. */
 function zvuk(p, pos = 0) {
@@ -26,9 +26,13 @@ test('cizí názvy akordů', () => { for (const [a, b] of [['Cmaj7', 'C'], ['Db'
 const n0 = { ...N.prazdny(), id: 'v1', nazev: '<img src=x>', takt: [4, 4], bpm: 100, noty: [{ m: 61, t: 3, d: 1, s: '<b>' }, { m: 66, t: 4, d: 2 }, { m: 68, t: 6, d: 2.5 }], akordy: [{ a: 'F#', t: 4 }] };
 test('převod návrhu na píseň', () => {
   const p = N.naPisen(n0); assert.equal(p.pred, 1); assert.equal(p.delka, 12); assert.deepEqual(p.akordy, [{ a: 'F#', t: 4, d: 8 }]); assert.ok(!/[<>]/.test(p.nazev + p.noty[0].slabika)); assert.ok(p.uroven >= 1 && p.uroven <= 5);
-  N.pripojVlastni([n0]); assert.equal(PISNE.v1.nazev, p.nazev); N.pripojVlastni([]); assert.equal(PISNE.v1, undefined); assert.ok(PISNE.ovcaci);
+  N.pripojVlastni([n0]); assert.equal(PISNE.v1, undefined, 'rozepsaná písnička ve zpěvníku není'); const h = N.potvrd(n0); assert.ok(!('koncept' in h) && !('tempoZ' in h)); N.pripojVlastni([h]); assert.equal(PISNE.v1.nazev, p.nazev); N.pripojVlastni([]); assert.equal(PISNE.v1, undefined); assert.ok(PISNE.ovcaci);
 });
 test('poloha ke hraní', () => { const o = N.hratelnyPosun(n0), n = N.posun(n0, o); assert.ok(n.noty.every(x => x.m >= 60 && x.m <= 81)); assert.ok(N.HRATELNE.includes(n.akordy[0].a)); assert.equal(N.hratelnyPosun(n), 0); });
+test('tempo se odhadne podle hustoty tónů a přečte ze slovního označení', () => {
+  const rada = d => ({ ...N.prazdny(), noty: Array.from({ length: 16 }, (_, i) => ({ m: 60, t: i * d, d })) }), [a, b, c] = [2, 1, 0.5].map(d => N.odhadTempa(rada(d))); assert.ok(a > b && b > c && c >= 60 && a <= 168, [a, b, c].join()); assert.equal(N.odhadTempa(N.prazdny()), 90);
+  assert.equal(slovoTempa('Allegro moderato'), 132); assert.equal(slovoTempa('Moderato'), 104); assert.equal(slovoTempa('Prestodech'), 0); assert.equal(slovoTempa(''), 0);
+});
 test('melodie zůstane jednohlasá', () => { const n = N.uklid({ ...n0, noty: [{ m: 60, t: 0, d: 4 }, { m: 72, t: 1, d: 1 }, { m: 64, t: 1, d: 1 }] }); assert.deepEqual(n.noty, [{ m: 60, t: 0, d: 1 }, { m: 72, t: 1, d: 1 }]); });
 test('soubor s písničkou', () => {
   const v = N.zeSouboru(JSON.parse(N.doSouboru(n0))); assert.deepEqual([v.noty, v.akordy, v.takt, v.bpm, v.nazev], [n0.noty, n0.akordy, n0.takt, n0.bpm, n0.nazev]); assert.notEqual(v.id, n0.id);

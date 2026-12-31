@@ -1,9 +1,9 @@
 // Vlastní písničky: zdroj (ruční zápis, poslech, soubor, noty), rozpoznání a editor.
 import { $, $$, bus, h, mezi, sklon } from './util.js';
 import { obr, lista, klik, pozadi, oznam, priOdchodu, esc, zpevnik } from './obrazovky.js';
-import { ikona } from './ikony.js';
+import { ikona, pik } from './ikony.js';
 import * as st from './stav.js';
-import { spustZvuk, hrajPisen, ticho, ton, akord, kontext } from './zvuk.js';
+import { spustZvuk, hrajPisen, ticho, ton, akord, kontext, cink } from './zvuk.js';
 import { vypniMikrofon } from './mikrofon.js';
 import { barva, tmava, nazev, nazevAkordu, akordTridy, jeStrunny } from './nauka.js';
 import { vytvorNastroj } from './nastroj.js';
@@ -29,7 +29,7 @@ function pripravNavrh(n) { const o = N.hratelnyPosun(n); return { n: N.uklid(N.p
 
 // ── Odkud písnička vznikne ───────────────────────────────
 export function pridat() {
-  const e = obr(`<canvas class="svet"></canvas>${lista('Přidat písničku')}<div class="dlazdice zdroje">${[['rucne', 'nota', 'Naťukat', 'tóny z klávesnice nebo hmatníku'], ['poslech', 'mikrofon', 'Poslechnout', 'rozpoznat hrající video nebo zpěv'], ['zvuk', 'film', 'Nahrávka', 'rozpoznat soubor se zvukem nebo videem'], ['noty', 'noty', 'Noty', 'PDF, MusicXML, MIDI, MuseScore']].map(([a, i, t, m]) => `<button data-a="${a}">${ikona(i)}<b>${t}</b><small>${m}</small></button>`).join('')}</div>`, 'pridatO');
+  const e = obr(`<canvas class="svet"></canvas>${lista('Přidat písničku')}<div class="dlazdice zdroje">${[['rucne', 'rucne', 'Naťukat', 'tóny z klávesnice nebo hmatníku'], ['poslech', 'poslech', 'Poslechnout', 'rozpoznat hrající video nebo zpěv'], ['zvuk', 'film', 'Nahrávka', 'rozpoznat soubor se zvukem nebo videem'], ['noty', 'noty', 'Noty', 'PDF, MusicXML, MIDI, MuseScore']].map(([a, i, t, m]) => `<button data-a="${a}">${pik(i)}<b>${t}</b><small>${m}</small></button>`).join('')}</div>`, 'pridatO');
   pozadi(e, 'houby'); vykoukniPoprve('pridat'); $('.zpet', e).onclick = () => zpevnik(); let ceka = false;
   klik(e, async a => {
     if (ceka) return; await spustZvuk(); if (a === 'rucne') return editor(N.prazdny()); if (a === 'poslech') return poslech(); ceka = true; e.classList.add('nacita');
@@ -85,7 +85,7 @@ function rozbor(x, jmeno, zpet) {
     if (a === 'hraj') { if (H) return stop(); await spustZvuk(); const c = kontext(), b = c.createBuffer(1, x.length, SR); b.copyToChannel(x, 0); const z = c.createBufferSource(); z.buffer = b; z.connect(c.destination); z.start(0, od, po - od); const t = c.currentTime, q = $('.hlava', e); q.hidden = false; $('[data-a=hraj]', e).innerHTML = ikona('pauza') + 'Zastavit'; const f = () => { if (!H) return; const p = od + c.currentTime - t; if (p >= po) return stop(); q.style.left = p / S * 100 + '%'; H.f = requestAnimationFrame(f); }; H = { z, f: 0 }; f(); return; }
     if (P) { P.zrus(); P = null; return; } stop(); const J = $('.prubeh', e), A = $('[data-a=ano]', e); J.hidden = false; $('i', J).style.width = '3%'; A.innerHTML = ikona('krizek') + 'Zrušit'; $$('input,[data-a=hraj]', e).forEach(q => { q.disabled = true; });
     P = Z.rozpoznej(x.slice(Math.floor(od * SR), Math.ceil(po * SR)), p => { $('i', J).style.width = Math.max(3, p * 100) + '%'; }); let r; try { r = await P.slib; } catch (q) { rekniChybu(q); } P = null; if (!e.isConnected) return;
-    if (r) { const n = { ...N.prazdny(), nazev: jmeno.slice(0, 60), takt: r.takt, bpm: r.bpm, noty: r.noty, akordy: r.akordy }; return otevriNavrh(N.uklid({ ...n, akordy: N.slouc(n.akordy) }), 'Návrh je hotový, některé tóny mohou být špatně. Opraví je klepnutí na notu a pak na správný tón.'); }
+    if (r) { const n = { ...N.prazdny(), nazev: jmeno.slice(0, 60), takt: r.takt, bpm: r.bpm, tempoZ: 'nahravka', noty: r.noty, akordy: r.akordy }; return otevriNavrh(N.uklid({ ...n, akordy: N.slouc(n.akordy) }), 'Návrh je hotový, některé tóny mohou být špatně. Opraví je klepnutí na notu a pak na správný tón.'); }
     J.hidden = true; A.innerHTML = ikona('noty') + 'Rozpoznat'; $$('input,[data-a=hraj]', e).forEach(q => { q.disabled = false; }); if (r === null) oznam('Melodie se nepodařila najít. Pomoci může hlasitější nahrávka nebo jiný úsek.');
   });
 }
@@ -94,7 +94,7 @@ function rozbor(x, jmeno, zpet) {
 const D = [[0.25, '¼'], [0.5, '½'], [1, '1'], [2, '2'], [4, '4']];
 export function editor(n) {
   let vyb = -1, k = n.noty.length ? 0 : 0, d = 1, tecka = false, okt = 0, H = null, raf = 0; const hist = [], nas = st.profil().nastroj, delka = () => d * (tecka ? 1.5 : 1);
-  const e = obr(`<canvas class="svet"></canvas><header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><input class="jmenoP" maxlength="60" placeholder="Název písničky" autocomplete="off" aria-label="Název písničky"><button class="tl" data-a="text">${ikona('text')}Text</button><button class="tl" data-a="vic">${ikona('nastaveni')}Úpravy</button><button class="kulate" data-a="hraj" aria-label="Přehrát">${ikona('hraj')}</button></header>
+  const e = obr(`<canvas class="svet"></canvas><header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><input class="jmenoP" maxlength="60" placeholder="Název písničky" autocomplete="off" aria-label="Název písničky"><button class="tl" data-a="text">${ikona('text')}Text</button><button class="tl" data-a="vic">${ikona('nastaveni')}Úpravy</button><button class="kulate" data-a="hraj" aria-label="Přehrát">${ikona('hraj')}</button><button class="tl hlavni hotovoE" data-a="${n.koncept ? 'pridej' : 'hotovo'}">${ikona('fajfka')}<span>${n.koncept ? 'Přidat' : 'Hotovo'}</span></button></header>
     <div class="papirE"><div class="pasE"></div></div>
     <div class="nastrE"><div class="sk delky">${D.map(([x, t]) => `<button data-a="d:${x}" aria-label="Délka ${t}">${t}</button>`).join('')}<button data-a="tecka" aria-label="S tečkou, o polovinu delší">+½</button></div><div class="sk"><button data-a="pomlka">Pomlka</button><button data-a="smaz" aria-label="Smazat tón">${ikona('smazat')}</button></div><div class="sk posun" title="Posunout zbytek písně"><button data-a="s:-1" aria-label="Zbytek písně dřív">${ikona('zpet')}</button><small>zbytek</small><button data-a="s:1" aria-label="Zbytek písně později">${ikona('dal')}</button></div><div class="sk"><button data-a="krok" aria-label="Vrátit poslední změnu">${ikona('vratit')}</button></div>${nas === 'klavir' ? `<div class="sk"><button data-a="o:-1" aria-label="Klávesnice níž">${ikona('dolu')}</button><button data-a="o:1" aria-label="Klávesnice výš">${ikona('nahoru')}</button></div>` : ''}</div>
     <div class="nastrojPole"></div><div class="vrstva"><div class="karta"></div></div>`, `editO ${nas} ${jeStrunny(nas) ? 'strun' : ''}`);
@@ -131,7 +131,7 @@ export function editor(n) {
     mlc(); H = hrajPisen(cast, { nastroj: 'klavir', clenove: ['plamenak', 'medved'], naKonec: () => stop() }); $('[data-a=hraj]', e).innerHTML = ikona('pauza'); const f = () => { if (!H) return; const q = $('.hraE', e), t = z + Math.max(0, H.pozice()); q.hidden = false; q.style.left = t * S() + 'px'; naMisto(t); raf = requestAnimationFrame(f); }; f();
   }
   // ── Okna ──
-  const okno = (html, trida = '') => { stop(); const K = $('.karta', V); K.className = 'karta oknoE ' + trida; K.innerHTML = html; V.classList.add('je'); return K; }, zavri = () => { V.classList.remove('je'); kresli(); };
+  let TP = null; const okno = (html, trida = '') => { stop(); TP?.stop(); TP = null; const K = $('.karta', V); K.className = 'karta oknoE ' + trida; K.innerHTML = html; V.classList.add('je'); return K; }, zavri = () => { TP?.stop(); TP = null; V.classList.remove('je'); kresli(); };
   V.onclick = x => { if (x.target === V) zavri(); };
   function oknoAkord(b) {
     const bu = bunka(), ted = N.slouc(n.akordy).filter(q => q.t >= b - E && q.t < b + bu - E)[0]?.a;
@@ -145,6 +145,24 @@ export function editor(n) {
       <div class="prep"><span>Tempo <b>${n.bpm}</b></span><div class="sk"><button data-a="bpm:-4">−</button><button data-a="bpm:4">+</button></div></div><div class="prep"><span>Délky všech tónů</span><div class="sk"><button data-a="kr:0.5">poloviční</button><button data-a="kr:2">dvojité</button></div></div><div class="prep"><span>Začátky taktů</span><div class="sk"><button data-a="car:-1">dřív</button><button data-a="car:1">později</button></div></div></div>
       <div><div class="prep"><span>Výška</span><div class="sk"><button data-a="tr:-1">níž</button><button data-a="tr:1">výš</button></div></div><div class="volby"><button class="tl" data-a="poloha">Nejsnazší poloha ke hraní</button><button class="tl" data-a="dopln">Doplnit akordy k melodii</button><button class="tl" data-a="soubor">${ikona('dolu')}Uložit do souboru</button><button class="tl" data-a="smazat">${ikona('smazat')}Smazat písničku</button></div></div></div><button class="tl hlavni" data-a="zavri">Hotovo</button>`, 'svic'); $('.karta', V).scrollTop = y;
   }
+  // ── Potvrzení nové písničky: název, tempo a jedno jasné tlačítko ──
+  const TZ = { odhad: 'Předloha tempo neurčuje, tohle je odhad podle délek tónů. Upřesní ho posuvník nebo vyťukání.', noty: 'Tempo je přečtené z not.', nahravka: 'Tempo je odhadnuté z nahrávky.', rucne: 'Tempo je nastavené ručně.' };
+  function oknoPridat() {
+    if (!n.noty.length) return oznam('Zatím není co přidat. Nejdřív je potřeba aspoň jeden tón.'); if (n.tempoZ === 'odhad') { n.bpm = N.odhadTempa(n); uloz(); }
+    const K = okno(`<h2>Přidat do zpěvníku</h2><label class="poleP"><span>Název</span><input class="jmenoP" maxlength="60" placeholder="Název písničky" autocomplete="off"></label>
+      <div class="poleP"><span>Tempo</span><div class="tempoP"><input type="range" min="40" max="220" aria-label="Tempo"><output></output></div></div><div class="volby radek"><button class="tl" data-a="tpHraj"></button><button class="tl" data-a="tpTuk">${ikona('metronom')}Vyťukat tempo</button></div><small class="zdrojT"></small>
+      <div class="volby radek"><button class="tl" data-a="zavri">Zpět k úpravám</button><button class="tl hlavni" data-a="pridejOk">${ikona('fajfka')}Přidat do zpěvníku</button></div>`, 'spridat'), I = $('input[type=range]', K), M = $('.jmenoP', K);
+    M.value = n.nazev; M.oninput = () => { n.nazev = J.value = M.value.trim(); uloz(); }; M.onkeydown = x => { if (x.key === 'Enter') M.blur(); };
+    ukT = () => { I.value = n.bpm; $('output', K).textContent = `${n.bpm} BPM`; $('.zdrojT', K).textContent = TZ[n.tempoZ] || TZ.rucne; $('[data-a=tpHraj]', K).innerHTML = TP ? ikona('pauza') + 'Zastavit' : ikona('hraj') + 'Poslechnout'; };
+    tuky = []; I.oninput = () => nastavT(+I.value, false); I.onchange = () => nastavT(+I.value); ukT();
+  }
+  let ukT = () => {}, tuky = []; const hrajT = () => { mlc(); const H1 = TP = hrajPisen(N.naPisen(n), { nastroj: 'klavir', clenove: ['plamenak', 'medved'], naKonec: () => { if (TP === H1) { TP = null; ukT(); } } }); ukT(); };
+  /** Změna tempa v okně. Když ukázka hraje, začne znovu v novém tempu. */
+  const nastavT = (b, hned = true) => { n.bpm = mezi(Math.round(b), 40, 220); n.tempoZ = 'rucne'; uloz(); if (TP && hned) { TP.stop(); hrajT(); } else ukT(); };
+  priOdchodu(() => { TP?.stop(); TP = null; });
+  /** Odchod od nepřidané písničky: návrh se neztratí, ale je jasné, že ve zpěvníku ještě není. */
+  const oknoOdchod = () => okno(`<h2>Písnička ještě není ve zpěvníku</h2><p>Rozepsaná zůstane nahoře ve zpěvníku a jde dokončit později.</p><div class="volby radek"><button class="tl" data-a="zahod">${ikona('smazat')}Zahodit</button><button class="tl" data-a="nechat">Nechat rozepsanou</button><button class="tl hlavni" data-a="pridej">${ikona('fajfka')}Přidat</button></div>`, 'sodchod');
+  const jmenuj = () => { if (n.nazev) return; n.nazev = `Písnička ${st.stav().vlastni.findIndex(q => q.id === n.id) + 1}`; uloz(); };
   const oba = f => { zmen(f); oknoVic(); kresli(); };
   const AKCE = {
     d: x => { d = +x; tecka = false; zmenDelku(delka()); kresli(); }, tecka: () => { tecka = !tecka; zmenDelku(delka()); kresli(); }, o: x => { okt = mezi(okt + +x, -1, 1); nastroj(); kresli(); }, hraj, text: oknoText, vic: oknoVic, zavri, ak: b => oknoAkord(+b),
@@ -153,16 +171,20 @@ export function editor(n) {
     s: x => { const t = vyb >= 0 ? n.noty[vyb].t : k, o = +x * (d < 0.5 ? 0.25 : 0.5), i = n.noty.findIndex(q => q.t >= t - E); if (i < 0) return; const pr = n.noty[i - 1]; if (n.noty[i].t + o < (pr ? pr.t + 0.25 : 0) - E) return oznam('Dřív už zbytek písně nejde posunout.'); zmen(() => { for (const q of n.noty) if (q.t >= t - E) q.t += o; if (pr && pr.t + pr.d > n.noty[i].t) pr.d = n.noty[i].t - pr.t; }); kresli(); },
     krok: () => { const p = hist.pop(); if (!p) return; stop(); n = { ...p.n, nazev: n.nazev }; k = p.k; vyb = p.vyb; uloz(); kresli(true); },
     ka: (b, a) => { const bu = bunka(); zmen(() => { n.akordy = n.akordy.filter(q => q.t < +b - E || q.t >= +b + bu - E); if (a) n.akordy.push({ a, t: +b }); }); if (a) akord('klavir', a); zavri(); }, dopln: () => { if (!n.noty.length) return oznam('Akordy se doplňují k melodii, ta je zatím prázdná.'); zmen(() => { n = N.doplnAkordy(n); }); zavri(); oznam('Akordy jsou doplněné podle melodie.'); },
-    textok: () => { const t = $('textarea', V).value; zmen(() => { n = N.nastavText(n, t); }); zavri(); }, takt: x => oba(() => { n.takt = x.split('/').map(Number); }), bpm: x => { n.bpm = mezi(n.bpm + +x, 40, 220); uloz(); oknoVic(); },
+    textok: () => { const t = $('textarea', V).value; zmen(() => { n = N.nastavText(n, t); }); zavri(); }, takt: x => oba(() => { n.takt = x.split('/').map(Number); }), bpm: x => { n.bpm = mezi(n.bpm + +x, 40, 220); if (n.koncept) n.tempoZ = 'rucne'; uloz(); oknoVic(); },
     kr: x => { if (+x < 1 && n.noty.some(q => q.d < 0.2)) return oznam('Tóny už jsou příliš krátké.'); oba(() => { for (const q of n.noty) { q.t *= +x; q.d *= +x; } for (const q of n.akordy) q.t *= +x; k *= +x; }); }, car: x => { const v = N.vTaktu(n), o = -x * (n.takt[1] === 8 ? 0.5 : 1); if (!n.noty.length) return; oba(() => { const p = n.noty[0].t + o < -E ? o + v : o; for (const q of n.noty) q.t += p; for (const q of n.akordy) q.t = Math.max(0, Math.round((q.t + p) / v) * v); n = N.odZacatku(n); k = 0; vyb = -1; }); },
     tr: x => { if (n.noty.some(q => q.m + +x < 36 || q.m + +x > 96)) return; oba(() => { n = N.posun(n, +x); }); if (n.noty.length) ton('klavir', n.noty[0].m); }, poloha: () => { const o = N.hratelnyPosun(n); if (!o) return oznam('Písnička už v nejsnazší poloze je.'); oba(() => { n = N.posun(n, o); }); },
     soubor: async () => { if (!n.noty.length) return oznam('Prázdná písnička se neukládá.'); const s = await Z.ulozSoubor((n.nazev || 'pisnicka').replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.pisnicka.json', N.doSouboru(n)); if (s === 'ok') oznam('Písnička je uložená v souboru. Na jiném zařízení se přidá volbou Noty.'); else if (s === 'chyba') oznam('Soubor se nepodařilo uložit.'); },
     smazat: () => { okno(`<h2>Smazat písničku?</h2><p>Smazání nejde vrátit.</p><div class="volby radek"><button class="tl" data-a="zavri">Ponechat</button><button class="tl hlavni" data-a="smazano">Smazat</button></div>`); }, smazano: () => { smazPisen(n.id); zpevnik(); },
+    pridej: () => oknoPridat(), hotovo: () => { if (n.noty.length) jmenuj(); zpevnik(); }, zahod: () => { smazPisen(n.id); zpevnik(); }, nechat: () => { jmenuj(); zpevnik(); },
+    tpHraj: () => { if (TP) { TP.stop(); TP = null; ukT(); } else hrajT(); },
+    tpTuk: () => { const t = performance.now(); if (TP) { TP.stop(); TP = null; } if (tuky.length && t - tuky.at(-1) > 2200) tuky = []; tuky.push(t); if (tuky.length > 8) tuky.shift(); if (tuky.length > 2) nastavT((n.takt[1] === 8 ? 1.5 : 1) * 60000 * (tuky.length - 1) / (t - tuky[0])); else { ukT(); $('.zdrojT', V).textContent = 'Ťuká se v rytmu písničky, na každou dobu jednou.'; } },
+    pridejOk: () => { jmenuj(); n = N.potvrd(n); if (!ulozPisen(n)) return oznam('Úložiště zařízení je plné, písnička se nepřidala.'); cink(3); zpevnik(); const c = $(`[data-pisen="${n.id}"]`); c?.scrollIntoView({ block: 'center' }); c?.classList.add('pridana'); oznam(`Písnička ${esc(n.nazev)} je ve zpěvníku.`); },
   };
   klik(e, a => { const [q, x, y] = a.split(':'); AKCE[q]?.(x, y); });
   papirE.addEventListener('click', x => { if (x.target.closest('[data-a]')) return; stop(); const b = x.target.closest('[data-n]'); if (b) { const i = +b.dataset.n; if (i === vyb) { k = n.noty[i].t + n.noty[i].d; vyb = -1; } else { vyb = i; k = n.noty[i].t; ton('klavir', n.noty[i].m); } } else { const kr = d < 0.5 ? 0.25 : 0.5; k = Math.max(0, Math.round((x.clientX - pas.getBoundingClientRect().left) / S() / kr) * kr); vyb = -1; } kresli(); });
   J.oninput = () => { n.nazev = J.value.trim(); uloz(); }; J.onkeydown = x => { if (x.key === 'Enter') J.blur(); };
   priOdchodu(bus.na('ton', t => { if (t.zdroj === 'dotyk') vloz(t.m); })); priOdchodu(stop); const zm = () => kresli(); addEventListener('resize', zm); priOdchodu(() => removeEventListener('resize', zm));
-  $('.zpet', e).onclick = () => { if (V.classList.contains('je')) return zavri(); if (n.noty.length && !n.nazev) { n.nazev = `Písnička ${st.stav().vlastni.findIndex(q => q.id === n.id) + 1}`; uloz(); } zpevnik(); };
+  $('.zpet', e).onclick = () => { if (V.classList.contains('je')) return zavri(); if (n.noty.length && n.koncept) return void oknoOdchod(); if (n.noty.length) jmenuj(); zpevnik(); };
   nastroj(); kresli(); return e;
 }

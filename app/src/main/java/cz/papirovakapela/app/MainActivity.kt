@@ -11,10 +11,18 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
 import android.provider.OpenableColumns
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
+import android.util.Base64
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -46,6 +54,7 @@ class MainActivity : Activity() {
     private var vybira = false
     private var cekaNahravani = false
     private var ukladanyText: String? = null
+    private var ukladanePdf: ByteArray? = null
     private val vybrany by lazy { File(cacheDir, "vybrany") }
     private var tts: TextToSpeech? = null
     private var ttsHotovo = false
@@ -161,11 +170,28 @@ class MainActivity : Activity() {
                 ohlas("naSoubor", jmeno, stav)
             }
             ULOZENI -> {
-                val text = ukladanyText.also { ukladanyText = null }
-                if (uri == null) ohlas("naUlozeni", "nic") else thread { ohlas("naUlozeni", if (text != null && runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) } }.isSuccess) "ok" else "chyba") }
+                val data = ukladanyText?.toByteArray() ?: ukladanePdf
+                ukladanyText = null; ukladanePdf = null
+                if (uri == null) ohlas("naUlozeni", "nic") else thread { ohlas("naUlozeni", if (data != null && runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(data) } }.isSuccess) "ok" else "chyba") }
             }
             else -> super.onActivityResult(kod, vysledek, data)
         }
+    }
+
+    // ── tisk ──
+    private fun tiskni(jmeno: String, data: ByteArray) {
+        val dokument = object : PrintDocumentAdapter() {
+            override fun onLayout(stare: PrintAttributes?, nove: PrintAttributes?, zrus: CancellationSignal?, zpet: LayoutResultCallback, extra: Bundle?) {
+                if (zrus?.isCanceled == true) { zpet.onLayoutCancelled(); return }
+                zpet.onLayoutFinished(PrintDocumentInfo.Builder(jmeno).setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(), stare != nove)
+            }
+            override fun onWrite(stranky: Array<out PageRange>?, cil: ParcelFileDescriptor, zrus: CancellationSignal?, zpet: WriteResultCallback) {
+                runCatching { ParcelFileDescriptor.AutoCloseOutputStream(cil).use { it.write(data) } }
+                    .onSuccess { zpet.onWriteFinished(arrayOf(PageRange.ALL_PAGES)) }.onFailure { zpet.onWriteFailed(it.message) }
+            }
+        }
+        val list = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build()
+        (getSystemService(PRINT_SERVICE) as PrintManager).print(jmeno, dokument, list)
     }
 
     // ── soubory hry z assets pod adresou https, aby fungoval mikrofon ──
@@ -228,6 +254,18 @@ class MainActivity : Activity() {
             ukladanyText = text
             val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, jmeno)
             runCatching { startActivityForResult(i, ULOZENI); vybira = true }.onFailure { ukladanyText = null; ohlas("naUlozeni", "chyba") }
+        }
+        /** Vystřihovánka v PDF: systémový tisk, nebo uložení do vybraného souboru. */
+        @Suppress("DEPRECATION")
+        @JavascriptInterface fun pdf(jmeno: String, base64: String, tisk: Boolean) {
+            val data = runCatching { Base64.decode(base64, Base64.DEFAULT) }.getOrNull()
+            if (data == null) { ohlas("naUlozeni", "chyba"); return }
+            runOnUiThread {
+                if (tisk) { ohlas("naUlozeni", if (runCatching { tiskni(jmeno, data) }.isSuccess) "ok" else "chyba"); return@runOnUiThread }
+                ukladanePdf = data
+                val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf").putExtra(Intent.EXTRA_TITLE, jmeno)
+                runCatching { startActivityForResult(i, ULOZENI); vybira = true }.onFailure { ukladanePdf = null; ohlas("naUlozeni", "chyba") }
+            }
         }
         @JavascriptInterface fun rekni(text: String) = runOnUiThread {
             val t = tts

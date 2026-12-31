@@ -1,5 +1,5 @@
 // Import not ze souborů: PDF, MusicXML, MXL, MIDI, ABC, MuseScore a písnička uložená touto hrou.
-import { akordZ, prazdny, uklid, odZacatku, doplnAkordy, zeSouboru, TAKTY, vTaktu, slouc } from './navrh.js';
+import { akordZ, odhadTempa, prazdny, uklid, odZacatku, doplnAkordy, zeSouboru, TAKTY, vTaktu, slouc } from './navrh.js';
 import { trida, akordTridy } from './nauka.js';
 import { tonina, zharmonizuj } from './prepis.js';
 export const PRIPONY = ['musicxml', 'xml', 'mxl', 'mid', 'midi', 'kar', 'abc', 'mscz', 'mscx', 'json', 'pisnicka', 'pdf'];
@@ -78,7 +78,7 @@ function musicxml(d) {
     for (const [k, n] of [...H].sort()) { const s = slozTakty(meta.map((T, i) => ({ ...T, noty: vrchni(n[i] || []) })), v); if (s.akordy.length > spolecne.length) spolecne = s.akordy; hlasy.push({ nazev: jm + (H.size > 1 ? ` (${k.split('/')[0] === '1' ? 'pravá' : 'levá'} ruka${[...H.keys()].filter(q => q[0] === k[0]).length > 1 ? ', hlas ' + k.split('/')[1] : ''})` : ''), noty: s.noty }); }
     if (!H.size) slozTakty(meta.map(T => ({ ...T, noty: [] })), v).akordy.forEach(a => spolecne.push(a));
   }
-  return { nazev, takt: takt || [4, 4], bpm: bpm || 0, hlasy, akordy: spolecne };
+  return { nazev, takt: takt || [4, 4], bpm: bpm || slovoTempa([...d.getElementsByTagName('words')].slice(0, 6).map(x => x.textContent).join(' ')), hlasy, akordy: spolecne };
 }
 
 // ── MuseScore ────────────────────────────────────────────
@@ -214,7 +214,7 @@ export function zNotace(stranky) {
   let takt = sou.flatMap(q => q.osnovy).find(o => o.takt)?.takt; if (!takt) { const h = {}; for (const q of sou) for (const T of q.osnovy[0].takty) { const d = casy({ ...T, tri: [], ud: T.ud.map(u => ({ ...u })) }, 99).delka; h[d] = (h[d] || 0) + 1; } const d = Number(Object.keys(h).sort((a, b) => h[b] - h[a])[0]); takt = { 3: [3, 4], 2: [2, 4], 1.5: [3, 8] }[d] || [4, 4]; }
   const v = takt[0] * 4 / takt[1], n = Math.max(...sou.map(q => q.osnovy.length)), hlasy = [], osnovy = []; let spolecne = [], nejiste = 0, celkem = 0, bpm = 0;
   const horni = sou[0], y0 = horni.osnovy[0].y0, nad = radky(horni.slova.filter(s => !s.ak && s.y < y0 - 30 && /\p{L}/u.test(s.s))).filter(r => r.S.map(s => s.s).join('').length > 1), nazev = nad.filter(r => r.S.some(s => !AK.test(s.s) && !/^[^\p{L}]*$/u.test(s.s)) || r.S.length === 1 && r.S[0].s.length > 3).sort((a, b) => b.v - a.v)[0]?.S.map(s => s.s).join(' ') || '';
-  const te = radky(horni.slova.filter(s => s.y < y0 && s.y > y0 - 200)).map(r => /=\s*(?:ca\.?\s*)?(\d{2,3})/.exec(r.S.map(s => s.s).join(' '))).find(Boolean); if (te) bpm = Number(te[1]);
+  const te = radky(horni.slova.filter(s => s.y < y0 && s.y > y0 - 200)).map(r => /=\s*(?:ca\.?\s*)?(\d{2,3})/.exec(r.S.map(s => s.s).join(' '))).find(Boolean); if (te) bpm = Number(te[1]) * (takt[1] === 8 && te[1] <= 100 ? 1.5 : 1); /* v osminových taktech bývá u tempa čtvrťová s tečkou */ else bpm = slovoTempa(horni.slova.filter(s => s.y < y0 && s.y > y0 - 200).map(s => s.s).join(' '));
   for (let k = 0; k < n; k++) {
     const meta = []; for (const q of sou) { const o = q.osnovy[k]; if (!o) { for (const T of q.osnovy[0].takty) meta.push({ akordy: [], noty: [], od: T.od, zpet: T.zpet, delka: v }); continue; }
       const dal = q.osnovy[k + 1], hran = dal ? (o.y1 + dal.y0) / 2 : o.y1 + 160, vet = q.dalsi ? Math.min(hran, (o.y1 + q.dalsi.osnovy[0].y0) / 2 + 30) : hran, zac = meta.length, B = o.takty.map((T, ti) => {
@@ -242,6 +242,9 @@ export function zNotace(stranky) {
   return { nazev, takt, bpm, hlasy, akordy: spolecne, nejiste, taktu: celkem, obraz: stranky.some(s => s.obraz) && (spolecne.length > 0 || hlasy.some(h => h.noty.some(n => n.s))) };
 }
 
+/** Italské označení tempa v předloze, když v ní není číslo. Vrací 0, když tam žádné není. */
+const SLOVA_TEMPA = { largo: 50, grave: 44, lento: 56, adagio: 68, andantino: 88, andante: 80, moderato: 104, allegretto: 114, allegro: 132, vivace: 152, presto: 176 };
+export const slovoTempa = t => SLOVA_TEMPA[/(?<!\p{L})(largo|grave|lento|adagio|andantino|andante|moderato|allegretto|allegro|vivace|presto)(?!\p{L})/iu.exec(t || '')?.[1].toLowerCase()] || 0;
 /** Přečte soubor. Vrací { nazev, takt, bpm, hlasy, akordy, vyber }, u písničky z této hry rovnou { navrh }. */
 export async function nactiNoty(jmeno, buf, prubeh, zije) {
   if (buf.byteLength > 4e7) chyba('velky'); const u = new Uint8Array(buf), kon = jmeno.toLowerCase().split('.').pop(); let v;
@@ -262,6 +265,6 @@ export async function nactiNoty(jmeno, buf, prubeh, zije) {
 /** Z přečtených not a zvoleného hlasu udělá návrh písně. */
 export function zHlasu(v, i = v.vyber) {
   const [a, b] = v.takt, takt = TAKTY.find(t => t[0] === a && t[1] === b) || (a % 3 === 0 && b === 8 ? (a === 3 ? [3, 8] : [6, 8]) : a === 2 && b === 2 ? [4, 4] : a <= 12 && [2, 4, 8].includes(b) ? [a, b] : [4, 4]);
-  let n = odZacatku(uklid({ ...prazdny(), nazev: (v.nazev || v.jmeno || '').slice(0, 60), takt, bpm: Math.max(40, Math.min(220, Math.round(v.bpm || 96))), noty: v.hlasy[i].noty, akordy: v.akordy.filter(x => akordTridy(x.a)) }));
-  if (!n.akordy.length) n = doplnAkordy(n); else if (n.akordy[0].t > vTaktu(n) + E) n.akordy = slouc([{ a: n.akordy[0].a, t: 0 }, ...n.akordy]); return n;
+  let n = odZacatku(uklid({ ...prazdny(), nazev: (v.nazev || v.jmeno || '').slice(0, 60), takt, bpm: Math.max(40, Math.min(220, Math.round(v.bpm || 96))), tempoZ: v.bpm ? 'noty' : 'odhad', noty: v.hlasy[i].noty, akordy: v.akordy.filter(x => akordTridy(x.a)) }));
+  if (!v.bpm) n.bpm = odhadTempa(n); if (!n.akordy.length) n = doplnAkordy(n); else if (n.akordy[0].t > vTaktu(n) + E) n.akordy = slouc([{ a: n.akordy[0].a, t: 0 }, ...n.akordy]); return n;
 }

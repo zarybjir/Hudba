@@ -17,7 +17,7 @@ import { rekni, mlc } from './hlas.js';
 import { POKYNY, VSECHNY_LEKCE } from './obsah.js';
 import { obrazSceny } from './svet.js';
 import { odezva, nacasovani } from './odezva.js';
-import { ikona } from './ikony.js';
+import { ikona, pik } from './ikony.js';
 
 /** Převede píseň na skupiny současných tónů podle úpravy. */
 export function skupiny(p, nastroj, uprava, deti, rytmus = 'dolu') {
@@ -37,13 +37,13 @@ let zrno = null; if (globalThis.Image) { const i = new Image(); i.onload = () =>
 
 export class Hrani {
   /** Vrací slib s {hvezdy, presnost, rezim} nebo null při odchodu. */
-  constructor(kam, { pisen, nastroj, uprava = 'melodie', koncert = false, scena = 'jeviste', nadpis, rytmus }) {
+  constructor(kam, { pisen, nastroj, uprava = 'melodie', koncert = false, scena = 'jeviste', nadpis, rytmus, naplno = false }) {
     this.efekty = odezva(profil());
     this.zakladP = dejPisen(pisen, nastroj, uprava); this.nastroj = nastroj; this.strunny = STRUNNE[nastroj] || null; this.uprava = uprava; this.koncert = koncert; this.scena = scena; this.deti = dite();
     this.klic = `${nastroj}:${pisen}:${uprava}`; const v = profil()?.vyber || {}; this.umiRytmy = this.dostupneRytmy(rytmus); this.rytmus = [v['y:' + this.klic], rytmus].find(x => this.umiRytmy.includes(x)) || 'dolu'; this.dlouha = false;
     this.hvezd = Math.max(profil()?.pisne[this.klic]?.h || 0, ...Object.values(VSECHNY_LEKCE).filter(l => l.pisen === pisen && l.nastroj === nastroj && (l.uprava || 'melodie') === uprava).map(l => profil()?.hvezdy[l.id] || 0));
     this.napoveda = v['n:' + this.klic] ?? (this.hvezd >= 3 && !this.deti && uprava !== 'doprovod' ? 2 : this.hvezd >= (this.deti ? 3 : 2) ? 1 : 0); // čím líp písnička jde, tím méně nápovědy
-    this.prsty = nastroj === 'klavir' && v.prsty !== 0; this.rezim = 'ceka'; this.tempo = this.deti ? 0.7 : 0.8; this.ukazNoty = !this.deti || this.napoveda > 1; this.priprav();
+    this.prsty = nastroj === 'klavir' && v.prsty !== 0; this.rezim = 'ceka'; this.naplno = naplno; this.tempo = naplno ? (v['t:' + this.klic] || 100) / 100 : this.deti ? 0.7 : 0.8; /* lekce se učí pomaleji, zpěvník hraje v běžném tempu */ this.ukazNoty = !this.deti || this.napoveda > 1; this.priprav();
     this.el = h(`<section class="obr hrani ${nastroj} ${this.strunny ? 'strun' : ''} ${uprava}">
       <canvas class="svet"></canvas><div class="zatmeni"></div>
       <header class="lista"><button class="kulate zpet" aria-label="Zpět">${ikona('zpet')}</button><h1>${nadpis || this.p.nazev}</h1>${this.strunny ? stitekCo(...(uprava === 'doprovod' ? ['vse', nastroj === 'uke' ? 'Všechny struny najednou' : 'Celý akord najednou'] : ['jedna', 'Po jedné struně']), nastroj) : ''}<div class="divak">${loutka('straka')}</div><span class="mikst" title="Mikrofon"></span>${nastroj === 'klavir' ? `<button class="kulate maly prstyB" aria-label="Prsty">${ikona('ruka')}</button>` : ''}<button class="kulate maly odzacatku" aria-label="Od začátku">${ikona('znovu')}</button><button class="kulate maly noty" aria-label="Noty">${ikona('noty')}</button><button class="kulate maly pauza" aria-label="Pauza">${ikona('pauza')}</button></header>
@@ -133,22 +133,23 @@ export class Hrani {
   panelStart(pauza = false, rec = false) {
     if (!rec) mlc(); this.zastav(); this.nabidka = true; this.vPauze = pauza; if (this.usek) { this.priprav(); this.nove(); this._dia = null; pauza = false; }
     const v = $('.vrstva', this.el), p = this.p, dal = pauza && this.rezim === 'ceka' && this.i > 0 && this.i < this.g.length, hlavni = dal || this.hvezd < 2 ? 'ceka' : 'tempo', misto = profil()?.mista?.[this.klic];
-    const R = { ceka: ['zelena', 'snek', dal ? 'Pokračovat' : 'Pomalu', 'hra čeká na každý tón'], spolu: ['fialova', 'kapela', 'Hrát spolu', 'písnička zní nahlas'], tempo: ['cervena', 'metronom', 'V tempu', 's odpočtem'], poslech: ['modra', 'ucho', 'Poslechnout', 'ukázka'] };
+    const R = { ceka: ['zelena', 'snek', dal ? 'Pokračovat' : 'Pomalu', 'hra čeká na každý tón'], spolu: ['fialova', 'spolu', 'Hrát spolu', 'písnička zní nahlas'], tempo: ['cervena', 'metronom', 'V tempu', 's odpočtem'], poslech: ['modra', 'ucho', 'Poslechnout', 'ukázka'] };
     const poradi = this.deti ? [hlavni, ...['ceka', 'tempo', 'spolu', 'poslech'].filter(x => x !== hlavni)] : ['ceka', 'spolu', 'tempo', 'poslech'];
     const vyb = (id, popis, moz, je) => moz.length < 2 ? '' : `<div class="prepinV" role="group" aria-label="${popis}"><small>${popis}</small><span>${moz.map(([k, t]) => `<button data-v="${id}:${k}" class="${String(k) === String(je) ? 'je' : ''}" aria-pressed="${String(k) === String(je)}">${t}</button>`).join('')}</span></div>`;
     v.innerHTML = `<div class="karta start ${this.deti ? 'proDeti' : ''} ${this.vic ? 'sVic' : ''}"><h2>${p.nazev}</h2><p class="puvod">${p.puvod}${this.uprava === 'doprovod' ? ' · akordy' : this.uprava === 'obe' ? ' · obě ruce' : ''}</p>
-      <div class="volby">${poradi.map(k => `<button class="velka ${R[k][0]} ${this.deti && k === hlavni ? 'hlavniV' : ''}" data-r="${k}">${ikona(R[k][1])}<b>${R[k][2]}</b><small>${R[k][3]}</small></button>`).join('')}</div>
+      <div class="volby">${poradi.map(k => `<button class="velka ${R[k][0]} ${this.deti && k === hlavni ? 'hlavniV' : ''}" data-r="${k}">${pik(R[k][1])}<b>${R[k][2]}</b><small>${R[k][3]}</small></button>`).join('')}</div>
       ${this.deti || dal || this.nej ? `<div class="podV">${dal ? `<button class="tl usekB" data-v="odzacatku">${ikona('znovu')}Od začátku</button>` : ''}${this.deti ? `<button class="vicV" data-v="vic" aria-expanded="${!!this.vic}">${ikona('nastaveni')}Další volby</button>` : ''}${this.nej ? `<button class="tl usekB" data-v="dal">${this.koncert ? 'Na pódium' : 'Pokračovat'}${ikona('dal')}</button>` : ''}</div>` : ''}
-      <div class="nastavV" ${this.deti && !this.vic ? 'hidden' : ''}><label class="tempo">${ikona('snek')}<span>Tempo</span><input type="range" min="40" max="120" step="5" value="${Math.round(this.tempo * 100)}"><output>${Math.round(p.bpm * this.tempo)} BPM</output></label>
+      <div class="nastavV" ${this.deti && !this.vic ? 'hidden' : ''}><label class="tempo">${ikona('snek')}<span>Tempo</span><input type="range" min="40" max="120" step="5" value="${Math.round(this.tempo * 100)}"><output>${this.popisTempa()}</output></label>
         ${vyb('rytmus', 'Rytmus', this.umiRytmy.map(k => [k, RYTMY[k]]), this.rytmus)}${maDelsi(this.zakladP) ? vyb('delka', 'Délka', [[0, this.zakladP.slabik ? 'Jedna sloka' : 'Jednou'], [1, this.zakladP.slabik ? 'Celá' : 'Dvakrát']], this.dlouha ? 1 : 0) : ''}
         ${vyb('napoveda', 'Nápověda', this.uprava === 'doprovod' ? [[0, 'Plná'], [1, 'Menší']] : [[0, 'Plná'], [1, 'Menší'], [2, 'Jen noty']], this.napoveda)}${this.nastroj === 'klavir' ? vyb('prsty', 'Prsty', [[1, 'Ukázat'], [0, 'Skrýt']], this.prsty ? 1 : 0) : ''}
         <button class="tl usekB" data-v="usek">${ikona('znovu')}${misto !== undefined ? `Těžké místo: takt ${misto + 1}` : 'Procvičit úsek'}</button></div></div>`;
-    const r = $('input', v); r.oninput = () => { this.tempo = r.value / 100; $('output', v).textContent = Math.round(p.bpm * this.tempo) + ' BPM'; };
+    const r = $('input', v); r.oninput = () => { this.tempo = r.value / 100; $('output', v).innerHTML = this.popisTempa(); }; r.onchange = () => { const P = profil(); if (this.naplno && P) { (P.vyber ||= {})['t:' + this.klic] = +r.value; uloz(); } };
     v.classList.add('je');
     v.onclick = e => {
       const c = e.target.closest('[data-v]')?.dataset.v; if (c) { papir(); this.volba(c, misto); return; }
       const b = e.target.closest('[data-r]'); if (!b) return; papir(); v.classList.remove('je'); v.innerHTML = ''; v.onclick = null; if (b.dataset.r === 'poslech') this.ukazka(); else if (dal && b.dataset.r === 'ceka') { this.hraje = true; this.deni = cas(); this.ukazCil(); } else this.start(b.dataset.r); };
   }
+  popisTempa() { const q = Math.round(this.tempo * 100); return `${Math.round(this.p.bpm * this.tempo)} BPM<small>${q === 100 ? 'běžné tempo' : q + ' %'}</small>`; }
   zavriOkno() { const v = $('.vrstva', this.el); v.classList.remove('je'); v.innerHTML = ''; v.onclick = null; }
   volba(c, misto) {
     const [k, x] = c.split(':'), P = profil(), V = P ? P.vyber ||= {} : {};

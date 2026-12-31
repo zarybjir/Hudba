@@ -69,6 +69,10 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Věta bez nahrávky: přečte ji hlas systému, text je vždy i na obrazovce.
 
 ## Rozhodnutí
+- 31. 12. 2026: Pódium, opona i ovládání jsou vrstvené vystřihované archy s bílým střihem, papírovou krajkou a ikonami z papíru. Řasená látka a skutečné dřevo k vystřihovánkám neseděly.
+- 31. 12. 2026: Zpěvník hraje v běžném tempu písničky, volba tempa se pamatuje. Lekce zůstávají pomalejší. Lidové písně nemají předepsané tempo, hodnoty vycházejí z obvyklého zpěvu a počtu slabik za sekundu.
+- 31. 12. 2026: Nová vlastní písnička se do zpěvníku přidává potvrzením, ve kterém se nastaví název a tempo. Tempo se bere z not nebo nahrávky, jinak se odhadne podle délek tónů. Nepotvrzená zůstane jako rozepsaná.
+- 31. 12. 2026: Vystřihovánky zvířátek se odemykají s hudebníky kapely, straka a vlastní postavička jsou hned. Stránka je A4 v barvě nebo k vybarvení, díly spojují papírové nýtky, PDF vzniká přímo v zařízení.
 - 30. 12. 2026: Úvodní obrazovka, mapa a zpěvník se vrátily k plastickému papíru. Zůstalo hledání, obtížnost a oblíbené ve zpěvníku, potlesk a zvýraznění nástroje, pro který platí dnešní trénink. Nástroje na lístcích, publikum a vlaječky jsou nově vykreslené jako papír.
 - 30. 12. 2026: Odezva při hraní má čtyři volby místo jedenácti. Rada, který tón se hledá, a dirigující straka platí vždy.
 - 30. 12. 2026: Minihry na mapě jsou navíc a kapitolu neblokují, aby nikomu nezmizel dosavadní postup. V tréninku je hra poslední a jde přeskočit.

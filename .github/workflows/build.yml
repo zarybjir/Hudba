@@ -51,6 +51,8 @@ jobs:
         run: node test/pruvodce.mjs
       - name: Editor vlastních písniček
         run: SNIMKY="$RUNNER_TEMP" node test/editor.mjs
+      - name: Vystřihovánky
+        run: node test/vystrihovanky.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

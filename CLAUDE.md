@@ -10,10 +10,11 @@
 - Tlačítko Zpět na každé obrazovce: `node test/zpet.mjs [složka pro snímky]`. Nová obrazovka bez záhlaví dostane `ZPET` z `obrazovky.js`.
 - Trénink: `node test/trenink.mjs` (dva tréninky a otevření další větve, asi 2 minuty), `node test/trenink.mjs cviceni u3 k5-rozklady` odehraje všechny druhy cvičení daných větví nebo technik
 - Minihry: `node test/minihry.mjs [zajic,vez] [složka pro snímky] [šířkaxvýška]` (robot, všechny asi 4 minuty, `MINE=0.5` hraje schválně špatně), skutečným zvukem `node test/mikrofon.mjs minihra`
+- Vystřihovánky (stránky A4, PDF, odemykání): `node test/vystrihovanky.mjs [složka pro snímky]`
 - Lekce dotykem: `node test/lekce.mjs u1 k3-7` (`g2` je kytara, bez parametrů všech 126, asi 8 minut)
 - Namluvení nových vět: `python3 tools/namluv.py` (Gemini TTS, bezplatná vrstva má 10 žádostí denně na model; `--plan` vypíše dávky, zbytek je v hlavičce skriptu)
 - Grafika (Blender z PyPI: `pip install bpy scipy`, Python 3.13, výstupy mimo repozitář):
-  `krajiny.py vse K`, `obrysy.mjs o.json` + `loutky.py o.json L`, `predmety.py V pismo.ttf`, `vyvoz.py K L V`. Obrázky k výkladu: `node zadani.mjs > zadani.json`, `vyklad.py O 0/1` nebo `vyklad.py O drzeni,akordObr:C`, náhled přidá třetí parametr, potom `vyvoz-vyklad.py O` (vše v `tools/grafika/`). Ikona: `node tools/ikona.mjs`.
+  `krajiny.py vse K`, `obrysy.mjs o.json` + `loutky.py o.json L`, `predmety.py V pismo.ttf`, `vyvoz.py K L V`. Obrázky k výkladu: `node zadani.mjs > zadani.json`, `vyklad.py O 0/1` nebo `vyklad.py O drzeni,akordObr:C`, náhled přidá třetí parametr, potom `vyvoz-vyklad.py O` (vše v `tools/grafika/`). Pódium, opona a stupínek: `podium.py P`, archy tlačítek a papírové ikony: `ui.py U`, obojí do aplikace `vyvoz-ui.py U P`. Ikona: `node tools/ikona.mjs`.
 - APK, emulátor a vydání běží v GitHub Actions po pushi do `main`.
 
 # Pravidla
@@ -28,6 +29,9 @@
 - Trénink: co se trénuje určuje `js/trenink.js` (bez obrazovky, jde zkoušet v Node), otázky jsou v `js/teorie.js`, obrazovky v `js/rutina.js`. Místa listů na větvi (`MISTA`) vypisuje `predmety.py`. Nový druh cvičení musí projít testem pro všechny úrovně.
 - Minihry: pravidla a místo v plánu (`PLAN`) drží `js/minihry.js` bez obrazovky, jeviště, poslech a karty `js/arena.js`, samotných deset her `js/hry.js`, výběr `js/herna.js`. Výška jeviště je vždy 100, `Vec` má ve `m` výšku celé předlohy (240 dílků). Čas je `A.t`, kdy tón opravdu zazněl vrací `A.kdy(e)`. Reakce v `hry.css` hýbou jen vnitřkem věci, polohu drží skript.
 - Vzhled: všechno na scéně je vystřižený papír z Blenderu (`loutky-zdroj.js`, `pasy.py`, `predmety.py`). Ploché kresby v SVG, vzory z CSS přechodů a znaky písma (♥, ✿, emoji) do scén nepatří, vedle papíru vypadají cize. Výprava úvodní obrazovky a pódia je v `js/divadlo.js` a `divadlo.css`, volby odezvy při hraní v `js/odezva.js` (nejvýš čtyři).
+- Ovládání je taky vystřižený papír: `vystrihane.css` (načítá se poslední) dává tlačítkům a kartám archy jako `border-image`, nadpisu stuhu a kulatým tlačítkům rozetu. Velká tlačítka mají papírové ikony `pik()`, drobné značky čárové `ikona()`. Pódium má vypadat vystřihovaně: žádné řasené látky ani skutečné dřevo.
+- Vystřihovánky: `js/vystrihovanky.js` skládá stránku a PDF, díly jsou v `js/vystrihovanky-data.js` z `node tools/grafika/vystrihovanky.mjs`. Po změně předlohy loutky je potřeba ho spustit znovu. Tisk a uložení jde v Androidu přes `Android.pdf`.
+- Tempo: `bpm` v `pisne.js` je běžné tempo ve čtvrťových dobách, i u 6/8. Zpěvník hraje na 100 % (`naplno`), lekce na 70 a 80 %. Vlastní písnička má do potvrzení `koncept: true` a do `PISNE` nepatří.
 - Herci a rekvizity jsou `HRY` v `tools/grafika/loutky-zdroj.js` (stejný postup jako loutky, ve výběru hráče se nenabízejí), běžící popředí kreslí `pasy.py`.
 - Jen jedna loutka přerenderovaná: `loutky.py o.json L straka`, potom `vyvoz.py --loutky L`.
 - Po změně textu karty, pokynu nebo věty straky se musí znovu namluvit, jinak selže test. Soubor hlasu se jmenuje podle otisku textu (`hlas.js: otisk`).
