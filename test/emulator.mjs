@@ -11,6 +11,7 @@ ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { ceka.get(d.id)?.
 const posli = (method, params = {}) => new Promise(r => { ceka.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
 const js = async e => { const r = await posli('Runtime.evaluate', { expression: `(async()=>{${e}})()`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'chyba v JS'); return r.result.result.value; };
 const spi = ms => new Promise(r => setTimeout(r, ms)), over = (co, ok, d = '') => { console.log(`${ok ? 'ok   ' : 'CHYBA'} ${co} ${d}`); if (!ok) process.exitCode = 1; };
+setTimeout(() => { console.log('CHYBA zkouška hry trvá příliš dlouho'); process.exit(1); }, 8 * 60000).unref(); // na pozadí by hra čekala na snímek donekonečna
 await posli('Runtime.enable'); console.log(await js('return navigator.userAgent'));
 if (po) {
   const v = await js(`const st = await import('/js/stav.js'); return { verze: Android.verze(), hvezdy: st.stav().profily[0]?.hvezdy, jmeno: st.stav().profily[0]?.jmeno }`);
@@ -44,7 +45,8 @@ if (po) {
   // Zavřený výběr souboru hru nerozbije.
   await js(`const { vyberSoubor } = await import('/js/nahravka.js'); window.V = 'ceka'; vyberSoubor('noty').then(x => { window.V = x; })`); await spi(3000); const okno = adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] || ''; over('systémový výběr souboru', !okno.includes('papirovakapela'), okno); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await spi(2500); over('zrušený výběr', await js(`return window.V === null`));
   // Vystřihovánka: skutečná stránka PDF dojde až do systémového tisku a po návratu hra běží dál.
-  await js(`const V = await import('/js/vystrihovanky.js'), { platno } = await V.stranka('liska'); window.T = await V.predej('Liška.pdf', await V.pdf([platno]), true)`); await spi(6000); const tisk = adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] || ''; over('systémový tisk', await js(`return window.T`) === 'ok' && tisk.includes('printspooler'), tisk); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await spi(2500); over('návrat z tisku', (adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] || '').includes('papirovakapela'));
+  await js(`const V = await import('/js/vystrihovanky.js'), { platno } = await V.stranka('liska'); window.T = await V.predej('Liška.pdf', await V.pdf([platno]), true)`); await spi(6000); const tisk = adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] || ''; over('systémový tisk', await js(`return window.T`) === 'ok' && tisk.includes('printspooler'), tisk); // První Zpět v tisku jen zavře jeho volby, teprve další ho zruší.
+  const popredi = () => adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] || ''; let zpet = 0; while (!popredi().includes('papirovakapela') && zpet < 5) { zpet++; adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await spi(2500); } const doma = popredi(); over('návrat z tisku', doma.includes('papirovakapela'), `Zpět ${zpet}× ${doma}`); if (process.exitCode) process.exit(1);
   const f = await js(`let n = 0; const t = performance.now(); await new Promise(r => { const k = () => { n++; performance.now() - t < 2000 ? requestAnimationFrame(k) : r(); }; k(); }); return n / 2`); console.log('snímků za sekundu', f);
 }
 over('bez chyb v konzoli', !chyby.length, chyby[0] || ''); ws.close();

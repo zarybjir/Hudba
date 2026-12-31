@@ -46,12 +46,13 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var updater: Updater
     private val cekaMikrofon = mutableListOf<PermissionRequest>()
-    /** Instalace aplikaci ukončí, proto nesmí přijít při nahrávání, před rozpoznáním čerstvé nahrávky ani při výběru souboru. */
+    /** Instalace aplikaci ukončí, proto nesmí přijít při nahrávání, před rozpoznáním čerstvé nahrávky, při výběru souboru ani při tisku. */
     private val tiseInstaluj = Runnable {
         val cerstva = System.currentTimeMillis() - Nahravac.soubor(this).lastModified() < 30 * 60_000L
-        if (!Nahravac.bezi && !cerstva && !vybira) updater.instalujTise()
+        if (!Nahravac.bezi && !cerstva && !vybira && !tiskne) updater.instalujTise()
     }
     private var vybira = false
+    private var tiskne = false
     private var cekaNahravani = false
     private var ukladanyText: String? = null
     private var ukladanePdf: ByteArray? = null
@@ -94,7 +95,7 @@ class MainActivity : Activity() {
         web.loadUrl("$DOMOV/index.html")
     }
 
-    override fun onResume() { super.onResume(); web.onResume(); updater.zkontroluj(false) }
+    override fun onResume() { super.onResume(); tiskne = false; web.onResume(); updater.zkontroluj(false) }
     override fun onPause() { web.onPause(); super.onPause() }
     /** Odchod z aplikace je vhodná chvíle na tichou instalaci stažené verze. */
     override fun onStart() { super.onStart(); web.removeCallbacks(tiseInstaluj) }
@@ -192,6 +193,7 @@ class MainActivity : Activity() {
         }
         val list = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build()
         (getSystemService(PRINT_SERVICE) as PrintManager).print(jmeno, dokument, list)
+        tiskne = true
     }
 
     // ── soubory hry z assets pod adresou https, aby fungoval mikrofon ──
