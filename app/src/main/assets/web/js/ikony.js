@@ -20,7 +20,7 @@ const I = {
   hra: s('<path d="M7.500 7h9a5.500 5.500 0 0 1 5.300 7l-.9 3.300a2.300 2.300 0 0 1-4 .800L15 16H9l-1.900 2.100a2.300 2.300 0 0 1-4-.800L2.200 14A5.500 5.500 0 0 1 7.500 7Z"/><path d="M8 9.800v3.400M6.300 11.500h3.400"/><circle cx="15.500" cy="10.300" r="1" fill="currentColor"/><circle cx="17.600" cy="12.600" r="1" fill="currentColor"/>'),
   srdce: f('<path d="M12 20.800C5.500 16.300 2.300 12.800 2.300 8.900a5 5 0 0 1 9.700-1.700 5 5 0 0 1 9.700 1.700c0 3.900-3.200 7.400-9.700 11.900Z"/>'),
   tuzka: s('<path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19Z"/><path d="M14 6.500 17.500 10"/>'), smazat: s('<path d="M4 6.500h16M9 6.500V4h6v2.500M6 6.500 7 20h10l1-13.500M10 10.500v6M14 10.500v6"/>'), vratit: s('<path d="M8 4.500 3.500 9 8 13.500M4 9h9.500a6 6 0 0 1 0 12H8"/>'), text: s('<path d="M4 6h16M4 11h11M4 16h16M4 21h8"/>'), film: s('<rect x="2.500" y="5" width="19" height="14" rx="3.500"/><path d="M10 9v6l5-3Z" fill="currentColor"/>'), stop: f('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
-  nuzky: s('<circle cx="6" cy="6.500" r="3"/><circle cx="6" cy="17.500" r="3"/><path d="M8.500 8.300 20.500 17M8.500 15.700 20.500 7"/>'), tisk: s('<path d="M7 8.500V3.500h10v5M7 17.500H4v-9h16v9h-3M7 14h10v6.500H7Z"/>'),
+  nuzky: s('<circle cx="6" cy="6.500" r="3"/><circle cx="6" cy="17.500" r="3"/><path d="M8.500 8.300 20.500 17M8.500 15.700 20.500 7"/>'),
   zamek: s('<rect x="5" y="11" width="14" height="10" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), dolu: s('<path d="M12 4v15M6 13.500 12 20l6-6.500"/>'), nahoru: s('<path d="M12 20V5M6 10.500 12 4l6 6.500"/>'), plus: s('<path d="M12 5v14M5 12h14"/>'), stazeni: s('<path d="M12 3v11M7 10l5 5 5-5M4 20h16"/>'),
 };
 export const ikona = n => I[n] || '';

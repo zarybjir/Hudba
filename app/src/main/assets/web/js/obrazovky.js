@@ -201,13 +201,13 @@ export function vystrihovanky() {
 }
 function vystrihovanka(id) {
   const p = st.profil(); if (!(p.strihy ||= []).includes(id)) { p.strihy.push(id); st.uloz(); } let barevna = true, S = null, prace = 0;
-  const e = obr(`<canvas class="svet"></canvas>${lista(LOUTKY[id].jmeno)}<div class="strihD"><div class="listA4 nacita"></div><div class="karta strihK"><div class="prepinac"><button data-a="b:1">Barevná</button><button data-a="b:0">K vybarvení</button></div><ol>${VY.NAVOD.map(x => `<li>${x}</li>`).join('')}</ol><div class="volby radek"><button class="tl" data-a="pdf">${ikona('stazeni')}Uložit PDF</button><button class="tl hlavni" data-a="tisk">${ikona('tisk')}Vytisknout</button></div></div></div>`, 'strihDO');
+  const e = obr(`<canvas class="svet"></canvas>${lista(LOUTKY[id].jmeno)}<div class="strihD"><div class="listA4 nacita"></div><div class="karta strihK"><div class="prepinac"><button data-a="b:1">Barevná</button><button data-a="b:0">K vybarvení</button></div><ol>${VY.NAVOD.map(x => `<li>${x}</li>`).join('')}</ol><div class="volby radek"><button class="tl hlavni" data-a="pdf">${ikona('stazeni')}Uložit PDF</button></div></div></div>`, 'strihDO');
   pozadi(e, 'houby'); $('.zpet', e).onclick = () => vystrihovanky(); const L = $('.listA4', e);
   const kresli = async () => { const k = ++prace; $$('.prepinac button', e).forEach(b => b.classList.toggle('je', (b.dataset.a === 'b:1') === barevna)); L.classList.add('nacita'); const s = await VY.stranka(id, barevna); if (k !== prace || !e.isConnected) return; S = s.platno; let n = S; const cil = Math.round(L.clientWidth * Math.min(2.5, devicePixelRatio || 1)); while (n.width > cil) { const m = document.createElement('canvas'), k = Math.max(0.5, cil / n.width); m.width = Math.round(n.width * k); m.height = Math.round(n.height * k); m.getContext('2d').drawImage(n, 0, 0, m.width, m.height); n = m; } /* postupné zmenšení, aby čáry nebyly zubaté */ L.replaceChildren(n); L.classList.remove('nacita'); };
   const chyba = x => { console.warn(x); oznam('Stránku se nepodařilo připravit. Pomoci může nový pokus.'); }; kresli().catch(chyba);
   klik(e, async a => {
-    if (a.startsWith('b:')) { barevna = a === 'b:1'; return kresli().catch(chyba); } if (!S || L.classList.contains('nacita')) return; const tisk = a === 'tisk';
-    try { const v = await VY.predej(`${LOUTKY[id].jmeno}${barevna ? '' : ' k vybarvení'}.pdf`, await VY.pdf([S]), tisk); if (v === 'chyba') oznam(tisk ? 'Tisk v tomto zařízení nejde spustit. Pomůže uložit PDF a vytisknout ho jinde.' : 'Soubor se nepodařilo uložit.'); else if (v === 'ok' && !tisk) oznam('Vystřihovánka je uložená v PDF.'); } catch (x) { chyba(x); }
+    if (a.startsWith('b:')) { barevna = a === 'b:1'; return kresli().catch(chyba); } if (!S || L.classList.contains('nacita')) return;
+    try { const v = await VY.uloz(`${LOUTKY[id].jmeno}${barevna ? '' : ' k vybarvení'}.pdf`, await VY.pdf([S])); if (v === 'chyba') oznam('Soubor se nepodařilo uložit.'); else if (v === 'ok') oznam('Vystřihovánka je uložená v PDF.'); } catch (x) { chyba(x); }
   });
 }
 

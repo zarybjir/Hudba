@@ -68,7 +68,7 @@ adb install dvojice/stara.apk
 adb shell pm grant "$B" android.permission.RECORD_AUDIO
 adb shell pm grant "$B" android.permission.POST_NOTIFICATIONS
 adb shell appops set "$B" REQUEST_INSTALL_PACKAGES allow
-# Jednorázová nápověda Androidu k celé obrazovce by překryla obrazovku tisku a pohltila tlačítko Zpět.
+# Jednorázová nápověda Androidu k celé obrazovce by pohltila tlačítko Zpět.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb shell am start -W -n "$B/.MainActivity"

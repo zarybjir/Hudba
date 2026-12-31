@@ -11,13 +11,6 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.CancellationSignal
-import android.os.ParcelFileDescriptor
-import android.print.PageRange
-import android.print.PrintAttributes
-import android.print.PrintDocumentAdapter
-import android.print.PrintDocumentInfo
-import android.print.PrintManager
 import android.provider.OpenableColumns
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -46,13 +39,12 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var updater: Updater
     private val cekaMikrofon = mutableListOf<PermissionRequest>()
-    /** Instalace aplikaci ukončí, proto nesmí přijít při nahrávání, před rozpoznáním čerstvé nahrávky, při výběru souboru ani při tisku. */
+    /** Instalace aplikaci ukončí, proto nesmí přijít při nahrávání, před rozpoznáním čerstvé nahrávky ani při výběru souboru. */
     private val tiseInstaluj = Runnable {
         val cerstva = System.currentTimeMillis() - Nahravac.soubor(this).lastModified() < 30 * 60_000L
-        if (!Nahravac.bezi && !cerstva && !vybira && !tiskne) updater.instalujTise()
+        if (!Nahravac.bezi && !cerstva && !vybira) updater.instalujTise()
     }
     private var vybira = false
-    private var tiskne = false
     private var cekaNahravani = false
     private var ukladanyText: String? = null
     private var ukladanePdf: ByteArray? = null
@@ -95,7 +87,7 @@ class MainActivity : Activity() {
         web.loadUrl("$DOMOV/index.html")
     }
 
-    override fun onResume() { super.onResume(); tiskne = false; web.onResume(); updater.zkontroluj(false) }
+    override fun onResume() { super.onResume(); web.onResume(); updater.zkontroluj(false) }
     override fun onPause() { web.onPause(); super.onPause() }
     /** Odchod z aplikace je vhodná chvíle na tichou instalaci stažené verze. */
     override fun onStart() { super.onStart(); web.removeCallbacks(tiseInstaluj) }
@@ -179,23 +171,6 @@ class MainActivity : Activity() {
         }
     }
 
-    // ── tisk ──
-    private fun tiskni(jmeno: String, data: ByteArray) {
-        val dokument = object : PrintDocumentAdapter() {
-            override fun onLayout(stare: PrintAttributes?, nove: PrintAttributes?, zrus: CancellationSignal?, zpet: LayoutResultCallback, extra: Bundle?) {
-                if (zrus?.isCanceled == true) { zpet.onLayoutCancelled(); return }
-                zpet.onLayoutFinished(PrintDocumentInfo.Builder(jmeno).setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(), stare != nove)
-            }
-            override fun onWrite(stranky: Array<out PageRange>?, cil: ParcelFileDescriptor, zrus: CancellationSignal?, zpet: WriteResultCallback) {
-                runCatching { ParcelFileDescriptor.AutoCloseOutputStream(cil).use { it.write(data) } }
-                    .onSuccess { zpet.onWriteFinished(arrayOf(PageRange.ALL_PAGES)) }.onFailure { zpet.onWriteFailed(it.message) }
-            }
-        }
-        val list = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build()
-        (getSystemService(PRINT_SERVICE) as PrintManager).print(jmeno, dokument, list)
-        tiskne = true
-    }
-
     // ── soubory hry z assets pod adresou https, aby fungoval mikrofon ──
     private inner class Klient : WebViewClient() {
         override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
@@ -257,13 +232,12 @@ class MainActivity : Activity() {
             val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, jmeno)
             runCatching { startActivityForResult(i, ULOZENI); vybira = true }.onFailure { ukladanyText = null; ohlas("naUlozeni", "chyba") }
         }
-        /** Vystřihovánka v PDF: systémový tisk, nebo uložení do vybraného souboru. */
+        /** Vystřihovánka v PDF se uloží do vybraného souboru. */
         @Suppress("DEPRECATION")
-        @JavascriptInterface fun pdf(jmeno: String, base64: String, tisk: Boolean) {
+        @JavascriptInterface fun pdf(jmeno: String, base64: String) {
             val data = runCatching { Base64.decode(base64, Base64.DEFAULT) }.getOrNull()
             if (data == null) { ohlas("naUlozeni", "chyba"); return }
             runOnUiThread {
-                if (tisk) { ohlas("naUlozeni", if (runCatching { tiskni(jmeno, data) }.isSuccess) "ok" else "chyba"); return@runOnUiThread }
                 ukladanePdf = data
                 val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf").putExtra(Intent.EXTRA_TITLE, jmeno)
                 runCatching { startActivityForResult(i, ULOZENI); vybira = true }.onFailure { ukladanePdf = null; ohlas("naUlozeni", "chyba") }

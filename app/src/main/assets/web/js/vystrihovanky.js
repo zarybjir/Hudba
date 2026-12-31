@@ -98,9 +98,9 @@ export async function pdf(platna) {
   const v = new Uint8Array(delka); let k = 0; for (const b of casti) { v.set(b, k); k += b.length; } return v;
 }
 const base64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
-/** Uloží nebo vytiskne PDF. V telefonu přes systém, v prohlížeči se soubor stáhne nebo otevře. */
-export function predej(jmeno, data, tisk) {
-  const A = window.Android; if (A?.pdf) return new Promise(r => { window.naUlozeni = s => { window.naUlozeni = null; r(s); }; A.pdf(jmeno, base64(data), tisk); });
+/** Uloží PDF. V telefonu do souboru, který uživatel vybere, v prohlížeči se stáhne. */
+export function uloz(jmeno, data) {
+  const A = window.Android; if (A?.pdf) return new Promise(r => { window.naUlozeni = s => { window.naUlozeni = null; r(s); }; A.pdf(jmeno, base64(data)); });
   const u = URL.createObjectURL(new Blob([data], { type: 'application/pdf' })); setTimeout(() => URL.revokeObjectURL(u), 60000);
-  if (tisk) { const f = document.createElement('iframe'); f.hidden = true; f.src = u; f.onload = () => { try { f.contentWindow.print(); } catch { window.open(u); } }; document.body.append(f); setTimeout(() => f.remove(), 60000); } else { const a = document.createElement('a'); a.href = u; a.download = jmeno; a.click(); } return Promise.resolve('ok');
+  const a = document.createElement('a'); a.href = u; a.download = jmeno; a.click(); return Promise.resolve('ok');
 }
