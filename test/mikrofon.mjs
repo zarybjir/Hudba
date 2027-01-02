@@ -24,7 +24,7 @@ async function zahraj(jm, id, nastroj, uprava, max, zisk, sum) {
   else if (uprava === 'doprovod') { const { skupiny } = await import(path.join(KOREN, 'js/hrani.js')); for (const g of skupiny(p0, nastroj, uprava, true)) { hmatAkordu(nastroj, g.akord).forEach((m, i) => ud.push([t + i * 0.02, m])); t += 1.1; } }
   else for (const n of p0.noty) { ud.push([t, n.m]); t += 0.62; }
   const { b, p } = await otevri(wav(jm, ud, t + 0.8, zisk, sum), nastroj);
-  await p.evaluate(async ([id, nastroj, uprava]) => { const { Hrani } = await import('/js/hrani.js'); window.__h = new Hrani(document.querySelector('#app'), { pisen: id, nastroj, uprava }); window.__v = null; window.__h.slib.then(v => { window.__v = v; }); document.querySelector('[data-r=ceka]').click(); await (await import('/js/mikrofon.js')).zapniMikrofon(); }, [id, nastroj, uprava]);
+  await p.evaluate(async ([id, nastroj, uprava]) => { const { Hrani } = await import('/js/hrani.js'), { STRUNNE } = await import('/js/nauka.js'); (await import('/js/mikrofon.js')).mik.dolni = STRUNNE[nastroj]?.dolni ?? 21; window.__h = new Hrani(document.querySelector('#app'), { pisen: id, nastroj, uprava }); window.__v = null; window.__h.slib.then(v => { window.__v = v; }); document.querySelector('[data-r=ceka]').click(); await (await import('/js/mikrofon.js')).zapniMikrofon(); }, [id, nastroj, uprava]);
   let ok = true; await p.waitForSelector('.konec', { timeout: max * 1000 }).catch(() => { ok = false; });
   const v = await p.evaluate(() => ({ i: window.__h.i, n: window.__h.g.length, chyb: window.__h.chyb })); zprava(jm, ok && v.chyb <= v.n * 0.15, `${v.i}/${v.n} tónů, omylů ${v.chyb}`); if (p.chyby.length) zprava(jm + ' konzole', false, p.chyby[0]); await b.close();
 }

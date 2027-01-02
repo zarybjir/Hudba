@@ -38,7 +38,7 @@
 - Po změně textu karty, pokynu nebo věty straky se musí znovu namluvit, jinak selže test. Soubor hlasu se jmenuje podle otisku textu (`hlas.js: otisk`).
 - V datech jsou názvy tónů mezinárodní (B, Bb), na obrazovce české (H, B). Převod dělá jen `nauka.js: nazev`.
 - Mikrofon posílá `ton` a `akord` jen pro nově zahraný zvuk (`posud` v `mikrofon.js`, `novyTon` v `dsp.js`). Na `currentTime` se tam nedá spolehnout, posun mezi snímky se hledá shodou vzorků. `snimek` po záseku dožene zmeškaný zvuk po krátkých krocích, bez toho hra na pomalém telefonu přeslechne až polovinu tónů.
-- Řeč od nástroje odliší stálá výška (`nastroj` v `mikrofon.js`, `drziVysku` a `ustalenost` v `dsp.js`), držený tón to, že po cizím úderu nezesílí (`rust`). Neověřený tón počká v `odlozene`. Událost `uder` řeč neodliší, `brnk` ano, ale přijde o 165 ms později.
+- Řeč od nástroje odliší stálá výška (`nastroj` v `mikrofon.js`, `drziVysku` a `ustalenost` v `dsp.js`), držený tón to, že po cizím úderu nezesílí (`rust`). Neověřený tón počká v `odlozene`. Stáří úderu se počítá ze vzorků (`stari`), ne z hodin. Prohlížeč v testech běží na 44,1 kHz, občasnou ztrátu tónu odhalí až desítky opakování `test/mikrofon.mjs`. Událost `uder` řeč neodliší, `brnk` ano, ale přijde o 165 ms později.
 - Věta, na kterou cvičení čeká, jde přes `r.uvod`, dotyk ji ukončí. Žádné cvičení nesmí čekat jen na konec zvuku.
 - Dotykový nástroj i mikrofon vysílají stejné události (`ton`, `uder`, `akord`), liší se polem `zdroj`.
 - Obrázky k výkladu jsou 3D scény ve `vyklad.py`. Prsty na struny a klávesy umisťuje výpočet v `ruka.py`. Popisky kreslí `js/kresby.js` na místa z `js/kresby-data.js`, která vypočítala scéna, proto se obrázek a data exportují vždy společně.

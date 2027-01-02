@@ -175,10 +175,10 @@ export function drziVysku(x, po, n, d, m, sr, hlubina = false) {
   const f0 = kmitocet(m), S = []; for (let h = 1; h <= 4; h++) { const a = vrchol(x, po, n, f0 * h, sr), b = a && vrchol(x, po - d, n, f0 * h, sr); S.push(b ? { c: Math.abs(1200 * Math.log2(a.f / b.f)), a: a.a, k: a.a / b.a } : null); }
   const max = Math.max(0, ...S.map(s => s?.a || 0)), z = S[0] || (hlubina ? S[1] : null); return !!z && z.c < 6 && z.k > 0.45 && z.k < 1.2 && S.every(s => !s || s.a < max * 0.15 || s.c < 12);
 }
-/** Jaká část silných složek zvuku drží výšku? Nástroje skoro všechny, i když jich zní víc přes sebe, řeč skoro žádné. */
+/** Jaká část silných složek zvuku drží výšku? Nástroje skoro všechny, i když jich zní víc přes sebe, řeč skoro žádné. Hluboké struny spolu dělají rázy a vrcholy se trochu hýbou, proto mají větší toleranci. */
 export function ustalenost(x, po, n, d, sr, fmin = 110) {
   const A = vrcholy(spektrum(x.slice(po, po + n), sr), fmin), B = vrcholy(spektrum(x.slice(po - d, po - d + n), sr), fmin); let e = 0, s = 0;
-  for (const v of A) if (v.a > 0.15) { e += v.a; if (B.some(w => Math.abs(w.m - v.m) < 0.08)) s += v.a; } return e ? s / e : 0;
+  for (const v of A) if (v.a > 0.15) { e += v.a; if (B.some(w => Math.abs(w.m - v.m) < 0.08 || (fmin < 100 && v.f < 400 && Math.abs(w.f - v.f) < 1.5))) s += v.a; } return e ? s / e : 0;
 }
 /**
  * Kolik z tónu m přibylo mezi úsekem před úderem a po něm. Znějící struna kmitá dál ve stejné fázi, takže její
