@@ -186,7 +186,7 @@ export class Hrani {
   stitekUseku() { const u = this.usek, e = $('.usekS', this.el); e.hidden = !u; if (u) e.innerHTML = `<b>Takty ${u.od + 1}–${u.od + u.kolik}</b>${TEMPA.map((t, i) => `<i class="${i < u.krok ? 'ma' : i === u.krok ? 'ted' : ''}"></i>`).join('')}<small>${TEMPA[u.krok] === null ? 'pomalu' : Math.round(this.p.bpm * u.cil * TEMPA[u.krok]) + ' BPM'} · ${u.pruchod}. ze ${NEJVYS}</small><button class="dost">Dost</button>`; if (u) $('.dost', e).onclick = () => { papir(); this.zastav(); mlc(); this.konecUseku(false); }; }
   vysledekUseku() {
     this.hraje = false; mik.cekane = null; const u = this.usek, n = this.g.length, ok = cisty({ n, chyb: this.chyb, trefy: this.trefy, rezim: this.rezim, spatne: u.spatne });
-    if (ok) { u.krok++; u.spatne = 0; this.cilBarva = u.krok / TEMPA.length; cink(1); if (u.krok >= TEMPA.length) return this.konecUseku(); this.hlaska(u.krok === 1 ? 'Čistě. Teď s tikáním.' : 'Čistě. O kousek rychleji.'); }
+    if (ok) { u.krok++; u.spatne = 0; this.cilBarva = u.krok / TEMPA.length; cink(1); if (u.krok >= TEMPA.length) return this.konecUseku(); this.hlaska(u.pruchod >= NEJVYS ? 'Čistě.' : u.krok === 1 ? 'Čistě. Teď s tikáním.' : 'Čistě. O kousek rychleji.'); }
     else { u.spatne++; if (u.pruchod < NEJVYS) { if (u.spatne % 2 === 0 && u.krok > 0) { u.krok--; this.hlaska('Ještě jednou pomaleji.', 'seda'); } else this.hlaska('Ještě jednou.', 'seda'); } }
     if (u.pruchod >= NEJVYS) return this.konecUseku(false); u.pruchod++;
     const pokus = this.pokus; setTimeout(() => { if (this.usek === u && this.pokus === pokus && this.bezi && !$('.vrstva', this.el).classList.contains('je')) this.dalsiPruchod(); }, 1300);

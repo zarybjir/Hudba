@@ -135,23 +135,28 @@ export async function spustLekci(l) {
   const o = await odehraj(l); if (o?.z.vetev) return oslava(o.z.vetev, n); mapa(n, i, !o || byla ? null : poradi);
 }
 /** Odehraje lekci i s koncertem a odměnou. Vrací hvězdy a zápis, nebo null po odchodu. */
-export async function odehraj(l, { dal = 'Vybarvit krajinu' } = {}) {
+export async function odehraj(l, { dal = 'Vybarvit krajinu', znovu = false } = {}) {
   l = { ...VSECHNY_LEKCE[l.id] }; zacni(l.nastroj); const n = l.nastroj, k = OSNOVA[n].find(x => x.id === l.kapitola), cas0 = stopky(); st.profil().nastroj = n;
   const zpet = () => { st.pridejCas(cas0()); return null; };
-  if (await karty(app(), l, n) === null) return zpet();
+  if (!znovu && await karty(app(), l, n) === null) return zpet();
   let hv = 3, presnost = null, odchod = false;
   if (l.typ === 'pisen') { const r = await new Hrani(app(), { pisen: l.pisen, nastroj: n, uprava: l.uprava, rytmus: l.rytmus, koncert: l.koncert, scena: k.scena, nadpis: l.nazev.replace('Koncert: ', '') }).slib; if (!r) return zpet(); hv = Math.max(1, r.hvezdy); presnost = r.presnost; odchod = !!r.odchod; st.zapisPisen(`${n}:${l.pisen}:${l.uprava || 'melodie'}`, r.hvezdy, presnost); }
   else if (l.typ !== 'karty') { hv = await AKTIVITY[l.typ](app(), l, n); if (hv === null) return zpet(); }
   st.pridejCas(cas0()); const z = st.zapisLekci(l.id, hv);
   if (l.koncert && !odchod) { odchod = await podium({ pisen: l.pisen, nastroj: n, uprava: l.uprava, novy: z.clen }); if (z.clen) setTimeout(() => oznam(`Mezi vystřihovánkami přibyla nová: ${LOUTKY[z.clen].jmeno}.`), 900); }
-  if (!odchod) odchod = await odmena(l, hv, z, dal); return { hv, z, odchod };
+  if (!odchod) odchod = await odmena(l, hv, z, dal);
+  // Opakování hned po lekci: co přineslo první hraní (otevřená větev), zůstává.
+  if (odchod === 'znovu') { const o = await odehraj(l, { dal, znovu: true }); return o ? { ...o, hv: Math.max(hv, o.hv), z: { ...o.z, vetev: z.vetev || o.z.vetev } } : { hv, z, odchod: true }; }
+  return { hv, z, odchod };
 }
-/** Vrací true, když se odchází tlačítkem Zpět. */
+/** Věty pro konec lekce. Ty, které vybízejí k dalšímu hraní, patří jen na konec písničky, kde je z čeho vybírat. */
+const poLekci = hv => hv === 1 ? RECI.hvezdy[1].filter(t => !t.includes('to samé')) : hv === 2 ? RECI.hvezdy[2].filter(t => !t.includes('Ještě')) : RECI.hvezdy[hv];
+/** Vrací true, když se odchází tlačítkem Zpět, a 'znovu', když se má cvičení zopakovat. */
 function odmena(l, hv, z, dal) {
   return new Promise(r => {
-    const e = h(`<section class="obr odmena"><div class="paprsky"></div>${ZPET}<div class="karta"><h2>${l.nazev.replace('Koncert: ', '')}</h2><div class="hvezdy">${[1, 2, 3].map(i => `<span class="${i <= hv ? 'ma' : ''}" style="--i:${i}">${ikona('hvezda')}</span>`).join('')}</div><div class="odznakyN">${z.odznaky.slice(0, 4).map(o => `<p class="odznak">${ikona('hvezda')}<span><b>${o.nazev}</b><small>${o.popis}</small></span></p>`).join('')}</div><button class="tl hlavni">${dal}${ikona('dal')}</button></div><div class="strakaV">${loutka('straka', { hraje: true })}</div></section>`);
-    app().replaceChildren(e); cink(hv + 1); const rec = z.odznaky.length ? RECI.odznak : l.typ === 'pisen' ? null : RECI.hvezdy[hv]; if (rec) setTimeout(() => e.isConnected && bublina($('.strakaV', e), rec, 'nad'), 900);
-    let hot = false; const k = pryc => { if (hot) return; hot = true; papir(); mlc(); e.remove(); r(pryc); }; $('.karta .tl', e).onclick = () => k(false); $('.zpet', e).onclick = () => k(true);
+    const e = h(`<section class="obr odmena"><div class="paprsky"></div>${ZPET}<div class="karta"><h2>${l.nazev.replace('Koncert: ', '')}</h2><div class="hvezdy">${[1, 2, 3].map(i => `<span class="${i <= hv ? 'ma' : ''}" style="--i:${i}">${ikona('hvezda')}</span>`).join('')}</div><div class="odznakyN">${z.odznaky.slice(0, 4).map(o => `<p class="odznak">${ikona('hvezda')}<span><b>${o.nazev}</b><small>${o.popis}</small></span></p>`).join('')}</div><div class="volbyO"><button class="tl hlavni">${dal}${ikona('dal')}</button>${hv < 3 && !['pisen', 'karty'].includes(l.typ) ? `<button class="tl" data-a="znovu">${ikona('znovu')}Znovu</button>` : ''}</div></div><div class="strakaV">${loutka('straka', { hraje: true })}</div></section>`);
+    app().replaceChildren(e); cink(hv + 1); const rec = z.odznaky.length ? RECI.odznak : l.typ === 'pisen' ? null : poLekci(hv); if (rec) setTimeout(() => e.isConnected && bublina($('.strakaV', e), rec, 'nad'), 900);
+    let hot = false; const k = pryc => { if (hot) return; hot = true; papir(); mlc(); e.remove(); r(pryc); }; $('.karta .tl', e).onclick = () => k(false); const zn = $('[data-a=znovu]', e); if (zn) zn.onclick = () => k('znovu'); $('.zpet', e).onclick = () => k(true);
   });
 }
 

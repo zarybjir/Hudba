@@ -44,9 +44,9 @@ export function trenink(mluv = true, znovu = false) {
 }
 
 /** Odehraje jeden krok. Vrací hvězdy a růst listu, nebo null po odchodu. */
-async function odehrajKrok(kr, n) {
+async function odehrajKrok(kr, n, posledni = false) {
   const l = { ...kr.l }; zacni(n);
-  if (kr.cast === 'lekce') { const o = await odehraj(l, { dal: 'Pokračovat' }); return o && { odznaky: [], hv: o.hv, vetev: o.z.vetev, lekce: true, odchod: o.odchod }; }
+  if (kr.cast === 'lekce') { const o = await odehraj(l, { dal: posledni ? 'Hotovo' : 'Pokračovat' }); return o && { odznaky: [], hv: o.hv, vetev: o.z.vetev, lekce: true, odchod: o.odchod }; }
   const cas = stopky(); let hv, odchod = false;
   if (kr.cast === 'hra') { const r = await minihra(app(), kr.hra, n, { uroven: kr.u, plan: true }); if (r) { odchod = !!r.odchod; hv = r.hvezdy; } }
   else if (l.typ === 'pisen') { const r = await new Hrani(app(), { pisen: l.pisen, nastroj: n, uprava: l.uprava, scena: OSNOVA[n].find(k => k.id === l.vetev).scena }).slib; if (r) { odchod = !!r.odchod; hv = Math.max(1, r.hvezdy); st.zapisPisen(kr.klic, r.hvezdy, r.presnost); } }
@@ -59,7 +59,7 @@ async function hraj(t) {
   while (t.i < t.kroky.length) {
     const kr = t.kroky[t.i], jde = await predel(t, kr, posl, kr.cast !== cast); if (!jde) return trenink(false); cast = kr.cast;
     if (jde === 'preskocit') { posl = null; odz.push(...st.posunTrenink(t)); continue; }
-    posl = await odehrajKrok(kr, n); if (!posl) return trenink(false);
+    posl = await odehrajKrok(kr, n, t.i === t.kroky.length - 1); if (!posl) return trenink(false);
     posl.kr = kr; if (posl.po > posl.pred) rust[kr.tech] = 1; vet ||= posl.vetev; odz.push(...(posl.odznaky || []), ...st.posunTrenink(t));
     if (posl.odchod && t.i < t.kroky.length) return posl.vetev ? oslava(posl.vetev, n) : trenink(false); // krok se započítal, dál se teď nejde
   }

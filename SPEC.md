@@ -69,6 +69,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Věta bez nahrávky: přečte ji hlas systému, text je vždy i na obrazovce.
 
 ## Rozhodnutí
+- 2. 1. 2027: Hra neslibuje pokračování, které nepřijde. Po lekci s méně než třemi hvězdami nabídne Znovu.
 - 2. 1. 2027: Kalibrace na konkrétní nástroj není. Zapamatovala by si hlasitost, místnost a vzdálenost telefonu a po jejich změně by škodila. Řeč se pozná podle klouzavé výšky.
 - 2. 1. 2027: Rytmus začíná jednou prázdnou dobou na přípravu, samostatné odpočítávací kolo není.
 - 2. 1. 2027: Nástroj se v textech jmenuje piano, ne klavír. V kódu zůstává `klavir`.

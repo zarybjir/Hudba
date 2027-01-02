@@ -139,7 +139,7 @@ export function rytmus(kam, l, nastroj) {
         // V tempu naváže jedna prázdná doba na přípravu. Poslouchá se už před první notou, úder zahraný o chlup dřív platí.
         F.textContent = 'Připravit'; tik(z + v.delka * doba, false); const zh = z + (v.delka + 1) * doba, hity = [], o = r.na('uder', e => { const p = (e.t - zh - (e.zdroj === 'mik' ? stav().posun * 0.5 : 0)) / doba, okno = (dite() ? 0.3 : 0.22) / doba; if (p < -okno) return; hity.push(p); let nej = -1; v.u.forEach((u, k) => { if (!u.p && !U[k].classList.contains('ma') && Math.abs(u.t - p) < okno && (nej < 0 || Math.abs(u.t - p) < Math.abs(v.u[nej].t - p))) nej = k; }); if (nej >= 0) U[nej].classList.add('ma'); });
         await jezdi(zh, 0); if (!r.zije) return; ticho(); F.textContent = 'Teď hrát'; z = zh; await jezdi(z); await cekej(160); o(); const cil = v.u.filter(u => !u.p).length, tref = U.filter(x => x.classList.contains('ma')).length, navic = Math.max(0, hity.filter(p => p > -0.3 && p < v.delka).length - cil);
-        U.forEach((x, k) => { if (!v.u[k].p && !x.classList.contains('ma')) x.classList.add('nema'); }); const s = (tref - navic * 0.5) / cil; ok = s >= (dite() ? 0.6 : 0.74); soucet += ok ? (pokus === 0 ? 1 : pokus === 1 ? 0.6 : 0.3) : 0; F.textContent = ok ? 'Sedí to' : `${tref} z ${cil}, ještě jednou`; if (ok) r.tancuj(); await cekej(ok ? 800 : 1300); r.tancuj(false);
+        U.forEach((x, k) => { if (!v.u[k].p && !x.classList.contains('ma')) x.classList.add('nema'); }); const s = (tref - navic * 0.5) / cil; ok = s >= (dite() ? 0.6 : 0.74); soucet += ok ? (pokus === 0 ? 1 : pokus === 1 ? 0.6 : 0.3) : 0; F.textContent = ok ? 'Sedí to' : `${tref} z ${cil}${pokus < 2 ? ', ještě jednou' : i < vz.length - 1 ? ', teď další rytmus' : ''}`; if (ok) r.tancuj(); await cekej(ok ? 800 : 1300); r.tancuj(false);
       }
       r.krok(i, ok);
     }
@@ -259,7 +259,7 @@ export function dynamika(kam, l, nastroj) {
     const p = await uder(); if (!p) return; ref = p.zdroj === 'dotyk' ? 0.4 : p.sila;
     for (let i = 0; i < N && r.zije; i++) {
       const f = sily[i] === 'f'; $('b', B).textContent = f ? 'f' : 'p'; B.className = 'balon ' + (f ? 'velky' : 'malinky'); await cekej(500); r.rada(f ? POKYNY.nahlas : POKYNY.potichu); await cekej(1300); let ok = false;
-      for (let k = 0; k < 3 && !ok && r.zije; k++) { const u = await uder(); if (!u) return; const rf = u.zdroj === 'dotyk' ? 0.4 : ref; ok = f ? u.sila > rf * 1.15 : u.sila < rf * 0.85; if (!ok) { r.rada(f ? 'Ještě o kousek silněji.' : 'Ještě jemněji.', false); chyb++; } }
+      for (let k = 0; k < 3 && !ok && r.zije; k++) { const u = await uder(); if (!u) return; const rf = u.zdroj === 'dotyk' ? 0.4 : ref; ok = f ? u.sila > rf * 1.15 : u.sila < rf * 0.85; if (!ok) { if (k < 2) r.rada(f ? 'Ještě o kousek silněji.' : 'Ještě jemněji.', false); chyb++; } }
       B.classList.add('ano'); r.krok(i, ok); await cekej(700);
     }
     if (r.zije) konecKola(r, hvezdy(chyb, N * 1.5));
