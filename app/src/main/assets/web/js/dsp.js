@@ -168,22 +168,35 @@ function vrchol(x, od, n, f0, sr) {
   if (j === 0 || j === 4) return null; const l = a[j - 1], c = a[j], p = a[j + 1], f = f0 + (j - 2 + (l - p) / (2 * (l - 2 * c + p) || 1)) * k; return { f, a: c };
 }
 /**
+ * Drží tón m výšku? Struna i klávesa kmitají na setinu půltónu stejně a jen slábnou, hlas pořád klouže.
+ * Porovnají se silné složky ve dvou úsecích o n vzorcích, posunutých o d.
+ */
+export function drziVysku(x, po, n, d, m, sr, hlubina = false) {
+  const f0 = kmitocet(m), S = []; for (let h = 1; h <= 4; h++) { const a = vrchol(x, po, n, f0 * h, sr), b = a && vrchol(x, po - d, n, f0 * h, sr); S.push(b ? { c: Math.abs(1200 * Math.log2(a.f / b.f)), a: a.a, k: a.a / b.a } : null); }
+  const max = Math.max(0, ...S.map(s => s?.a || 0)), z = S[0] || (hlubina ? S[1] : null); return !!z && z.c < 6 && z.k > 0.45 && z.k < 1.2 && S.every(s => !s || s.a < max * 0.15 || s.c < 12);
+}
+/** Jaká část silných složek zvuku drží výšku? Nástroje skoro všechny, i když jich zní víc přes sebe, řeč skoro žádné. */
+export function ustalenost(x, po, n, d, sr, fmin = 110) {
+  const A = vrcholy(spektrum(x.slice(po, po + n), sr), fmin), B = vrcholy(spektrum(x.slice(po - d, po - d + n), sr), fmin); let e = 0, s = 0;
+  for (const v of A) if (v.a > 0.15) { e += v.a; if (B.some(w => Math.abs(w.m - v.m) < 0.08)) s += v.a; } return e ? s / e : 0;
+}
+/**
  * Kolik z tónu m přibylo mezi úsekem před úderem a po něm. Znějící struna kmitá dál ve stejné fázi, takže její
  * pokračování jde předpovědět a odečíst. Znovu rozeznělá struna začne v jiné fázi, i když není hlasitější.
- * pred, po: začátky úseků o n vzorcích ve společné historii x, pred může chybět (null). Vrací { sila, podil, zaklad, a } (a = síla základního tónu) nebo null, když tón nezní.
+ * pred, po: začátky úseků o n vzorcích ve společné historii x, pred může chybět (null). Vrací { sila, podil, zaklad, a, rust } (a = síla základního tónu, rust = kolikrát tón po úderu zesílil, rustS = totéž u složky, která zesílila nejvíc) nebo null, když tón nezní.
  * hlubina: hluboká struna, jejíž základní tón mikrofon telefonu skoro neslyší. Stačí pak druhá a třetí složka.
  */
 export function novyTon(x, pred, po, n, m, sr, hlubina = false) {
-  const f0 = kmitocet(m), mam = []; let E = 0, R = 0, sl = 0, nov = 0, a1 = 0, r1 = 0, max = 0;
+  const f0 = kmitocet(m), mam = [], zes = []; let E = 0, R = 0, E0 = 0, sl = 0, nov = 0, a1 = 0, r1 = 0, max = 0;
   for (let h = 1; h <= 5 && f0 * h < 4200; h++) {
     const t = vrchol(x, po, n, f0 * h, sr); if (!t) { if (h === 1 && !hlubina) return null; continue; } mam[h] = t.a;
     const p = pred === null ? null : vrchol(x, pred, n, f0 * h, sr); let r = t.a;
     if (p) {
-      const [a, b] = slozka(x, pred, n, p.f, sr), [c, d] = slozka(x, po, n, p.f, sr), u = 2 * Math.PI * p.f * (po - pred) / sr, cu = Math.cos(u), su = Math.sin(u), P = a * cu - b * su, Q = a * su + b * cu;
+      E0 += p.a * p.a; zes[h] = t.a / p.a; const [a, b] = slozka(x, pred, n, p.f, sr), [c, d] = slozka(x, po, n, p.f, sr), u = 2 * Math.PI * p.f * (po - pred) / sr, cu = Math.cos(u), su = Math.sin(u), P = a * cu - b * su, Q = a * su + b * cu;
       const k = Math.max(0, Math.min(1, (c * P + d * Q) / (P * P + Q * Q + 1e-20))); r = Math.min(t.a, Math.hypot(c - k * P, d - k * Q));
     }
     if (h === 1) { a1 = t.a; r1 = r; } max = Math.max(max, t.a); E += t.a * t.a; R += r * r; if (t.a > 0.05 * max) { sl++; if (r > 0.35 * t.a) nov++; }
   }
-  return { sila: Math.sqrt(R), podil: Math.sqrt(R / (E || 1)), nove: nov / (sl || 1), zaklad: a1 / (max || 1), zakladNovy: r1 / (a1 || 1), a: a1, slozky: hlubina && mam[2] > 0.06 * max && mam[3] > 0.06 * max };
+  return { rust: Math.sqrt(E / (E0 || 1e-12)), rustS: Math.max(0, ...zes.filter((q, h) => mam[h] > 0.08 * max)), sila: Math.sqrt(R), podil: Math.sqrt(R / (E || 1)), nove: nov / (sl || 1), zaklad: a1 / (max || 1), zakladNovy: r1 / (a1 || 1), a: a1, slozky: hlubina && mam[2] > 0.06 * max && mam[3] > 0.06 * max };
 }
 export { kmitocet };

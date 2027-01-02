@@ -114,5 +114,5 @@ export function kresba(k) {
 /** S číslem jen u jednoho prstu: jen = {prst: popisek}. */
 export function rukaSvg(leva, jen = null) {
   const id = leva ? 'dlanL' : 'dlanP', M = MISTA[id], m = 0.95, x = q => ((q[0] - 320) * m).toFixed(1), y = q => ((q[1] - 232) * m).toFixed(1);
-  return `<image href="grafika/kresby/${id}.webp" x="${-320 * m}" y="${-232 * m}" width="${640 * m}" height="${360 * m}"/>` + [1, 2, 3, 4, 5].map(i => `<g class="prst" data-prst="${i}"><path d="M${x(M['s' + i])} ${y(M['s' + i])}L${x(M['k' + i])} ${y(M['k' + i])}" stroke="transparent" stroke-width="30" stroke-linecap="round" pointer-events="stroke" class="dotek"/>${jen && !(i in jen) ? '' : puntik(+x(M['s' + i]), +y(M['s' + i]), jen ? 24 : 16, BARVY_PRSTU[i], jen ? jen[i] : i)}</g>`).join('');
+  return `<image href="grafika/kresby/${id}.webp" x="${-320 * m}" y="${-232 * m}" width="${640 * m}" height="${360 * m}" pointer-events="none"/>` + [1, 2, 3, 4, 5].map(i => `<g class="prst" data-prst="${i}"><path d="M${x(M['s' + i])} ${y(M['s' + i])}L${x(M['k' + i])} ${y(M['k' + i])}" stroke="transparent" stroke-width="30" stroke-linecap="round" pointer-events="stroke" class="dotek"/>${jen && !(i in jen) ? '' : puntik(+x(M['s' + i]), +y(M['s' + i]), jen ? 24 : 16, BARVY_PRSTU[i], jen ? jen[i] : i)}</g>`).join('');
 }

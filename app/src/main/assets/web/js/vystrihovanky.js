@@ -5,7 +5,7 @@ import { OSNOVA } from './obsah.js';
 
 const DPI = 200, A4 = [Math.round(8.2677 * DPI), Math.round(11.6929 * DPI)], MM = DPI / 25.4, INK = '#2a2440';
 export const PORADI = ['straka', ...[0, 1, 2, 3, 4, 5].flatMap(i => Object.values(OSNOVA).map(k => k[i].clen))];
-const JM = { uke: 'ukulele', kytara: 'kytara', klavir: 'klavír' };
+const JM = { uke: 'ukulele', kytara: 'kytara', klavir: 'piano' };
 /** Straka je k dispozici hned, vlastní postavička taky. Ostatní přijdou s hudebníkem, kterého přivede koncert na konci kapitoly. */
 export const odemcena = (p, id) => id === 'straka' || id === p.tvar || p.clenove.includes(id);
 export const odkud = id => { for (const [n, K] of Object.entries(OSNOVA)) { const i = K.findIndex(k => k.clen === id); if (i >= 0) return `${JM[n]}, ${i + 1}. kapitola`; } return ''; };

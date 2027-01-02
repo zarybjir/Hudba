@@ -76,3 +76,31 @@ test('kytara: každý hmat se pozná a jiný akord ho nezastoupí', async () => 
   for (const a of A) assert.ok((await ces(a, rozlozi(a))).akordy.some(e => e.a === a), `${a} se nepoznal`);
   for (const [chci, hraje] of [['Em', 'Am'], ['Am', 'C'], ['D', 'A7'], ['G', 'Em'], ['C', 'Am'], ['E', 'Am'], ['A7', 'D'], ['F', 'C']]) assert.ok(!(await ces(chci, rozlozi(hraje))).akordy.some(e => e.a === chci), `${hraje} prošel jako ${chci}`);
 });
+
+// ── Řeč a držené tóny ──
+/** Umělá řeč: hlasivkové pulzy s klouzavou výškou přes tři formanty, slabiky s náhodnou délkou a přízvukem. */
+function rec(delka, f0) {
+  let sem = 31; const nah = () => (sem = (sem * 16807) % 2147483647) / 2147483647, x = new Float32Array(delka * SR), SAM = [[730, 1090, 2440], [270, 2290, 3010], [300, 870, 2240], [530, 1840, 2480], [570, 840, 2410]];
+  for (let t = 0.8; t < delka - 0.6;) {
+    const d = 0.13 + nah() * 0.2, F = SAM[nah() * 5 | 0], f = f0 * (0.85 + nah() * 0.4), sklon = (nah() - 0.6) * 0.35, r = F.map((q, i) => { const R = Math.exp(-Math.PI * (70 + i * 30) / SR); return { a: 2 * R * Math.cos(2 * Math.PI * q / SR), b: -R * R, y1: 0, y2: 0 }; }); let fi = 0;
+    for (let i = 0, n = d * SR | 0, o = t * SR | 0; i < n; i++) { const p = i / n; fi += f * (1 + sklon * p + 0.012 * Math.sin(p * 40)) / SR; let v = 0; if (fi >= 1) { fi -= 1; v = 1; } v += (nah() - 0.5) * 0.03; let s = 0; for (const q of r) { const y = v + q.a * q.y1 + q.b * q.y2; q.y2 = q.y1; q.y1 = y; s += y; } x[o + i] += s * 0.02 * Math.min(1, p * 8, (1 - p) * 5); }
+    t += d + (nah() < 0.2 ? 0.25 : 0.03);
+  }
+  return sum(x, 0.0005);
+}
+test('běžná mluva se nebere jako hra', async () => {
+  let volne = 0, uznane = 0; for (const f0 of [115, 205, 290]) { const x = rec(20, f0), C = [60, 64, 67, 69, 62], ceka = t => C[Math.floor(t / 2) % 5]; volne += (await poslech(x)).tony.length; uznane += (await poslech(x, t => ({ tony: [ceka(t)] }))).tony.length; }
+  assert.ok(uznane <= 18, `minuta řeči: ${uznane} tónů při čekání`); assert.ok(volne <= 90, `minuta řeči: ${volne} tónů ve volném hraní`);
+});
+test('držené tóny se v dozvuku místnosti a klapání nepočítají znovu', async () => {
+  // Melodie, při které prsty zůstávají na klávesách nebo strunách o dvě doby déle. Hra čeká vždy na první ještě nepoznaný tón.
+  let sem = 7; const nah = () => (sem = (sem * 16807) % 2147483647) / 2147483647, M = [[60, 62, 60, 64, 60, 62, 60, 67, 64, 60, 64, 62, 60, 65, 60, 65], [67, 64, 67, 64, 60, 64, 67, 72, 67, 64, 60, 72, 60, 72], [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62]]; let drive = 0, ok = 0, N = 0;
+  const tuk = (x, t, z) => { const o = Math.round(t * SR); let v = 0; for (let i = 0; i < 3000 && o + i < x.length; i++) { v += ((nah() - 0.5) * 2 - v) * 0.06; x[o + i] += v * z * Math.exp(-i / 500); } };
+  for (const m of M) for (const drz of [0.8, 1.5]) {
+    const ud = m.map((q, i) => { const j = m.indexOf(q, i + 1); return [1 + i * 0.5 + (nah() - 0.5) * 0.06, q, Math.min(drz, j < 0 ? 9 : (j - i) * 0.5 - 0.08)]; }), x = new Float32Array(Math.round((m.length * 0.5 + 2) * SR));
+    for (const [t, q, d] of ud) { const s = new Float32Array(SR * 3), o = Math.round(t * SR), z = 0.12 + nah() * 0.12; struna(s, SR, kmitocet(q), { jas: 0.5, utlum: 0.998, misto: 0.2 }); for (let k = 0; k < s.length && o + k < x.length; k++) x[o + k] += s[k] * z * (k > d * SR ? Math.exp(-(k - d * SR) / 2400) : 1); tuk(x, t, 0.25); tuk(x, t + d, 0.3); }
+    const y = x.slice(); for (let r = 0; r < 40; r++) { const d = Math.round((0.008 + nah() * 0.28) * SR), g = (nah() < 0.5 ? -1 : 1) * 0.16 * Math.exp(-r / 16); for (let k = d; k < x.length; k++) y[k] += x[k - d] * g; }
+    let i = 0, cas = 0; const o = bus.na('ton', e => { if (e.m !== ud[i]?.[1]) return; if (cas < ud[i][0]) drive++; else ok++; i++; }); await poslech(sum(y, 0.0005), t => { cas = t; while (ud[i + 1] && t > ud[i + 1][0] + 0.03) i++; return ud[i] ? { tony: [ud[i][1]] } : null; }); o(); N += ud.length;
+  }
+  assert.ok(drive <= N * 0.08, `předčasně ${drive} z ${N}`); assert.ok(ok >= N * 0.9, `poznáno ${ok} z ${N}`);
+});

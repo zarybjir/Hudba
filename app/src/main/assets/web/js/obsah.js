@@ -154,7 +154,7 @@ const kytara = [
 
 const klavir = [
   { id: 'k1', nazev: 'Seznámení s klávesami', scena: 'louka', clen: 'jezek', lekce: [
-    { nazev: 'Jak sedět u klavíru', karty: [
+    { nazev: 'Jak sedět u piana', karty: [
       K('Záda jsou rovná, nohy pevně na zemi nebo na stoličce.', 'sezeni', 'Sedí se na přední polovině židle uprostřed klaviatury. Loket je o kousek výš než klávesy.'),
       K('Ruka je kulatá, jako by držela míček. Klávesy se dotýkají bříška prstů.', 'ruka', 'Zápěstí je volné a v rovině s předloktím. Palec leží na své vnější hraně.'),
       K('Prsty mají čísla. Palec je 1 a malíček 5, na obou rukách.', 'prstyP', 'Čísla nad notami se jmenují prstoklad. Dobrý prstoklad ušetří zbytečné skoky.') ] },

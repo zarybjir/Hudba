@@ -26,6 +26,6 @@ export async function rekni(t, vzdy = false, nahrada = '') {
     if (me !== poradi) return;
     const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); g.gain.value = 1.15 * zvuk.hlasitost; s.connect(g); g.connect(c.destination); s.start(); hraje = s; hybej(s, c, s);
     zvuk.hrajeDo = Math.max(zvuk.hrajeDo, c.currentTime + b.duration + 0.1);
-    await new Promise(r => { s.onended = r; }); if (hraje === s) hraje = null;
+    await new Promise(r => { s.onended = r; setTimeout(r, b.duration * 1000 + 1500); }); if (hraje === s) hraje = null; // přerušený zvuk konec nehlásí, hra na něj nesmí čekat napořád
   } catch { /* bez hlasu, text je na obrazovce */ }
 }

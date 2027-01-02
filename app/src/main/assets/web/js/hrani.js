@@ -80,7 +80,7 @@ export class Hrani {
     } else {
       const v = this.g.flatMap(s => s.tony).map(m => mistoTonu(this.nastroj, m, this.p.otevrena)?.prazec || 0), max = Math.max(...v, 0);
       if (this.uprava === 'doprovod') { this.el.classList.add('sakordy'); this.n = null; this.akt = this.g[0].akord; }
-      else { const sAk = !!this.p.struny; if (sAk) this.el.classList.add('vybrnk'); this.n = vytvorNastroj(this.nastroj, $('.levak', this.el), { prazcu: Math.max(4, max), volnaG: this.p.otevrena }); }
+      else { const sAk = !!this.p.struny; if (sAk) this.el.classList.add('vybrnk'); $('.levak', this.el).style.setProperty('--pr', Math.max(4, max)); this.n = vytvorNastroj(this.nastroj, $('.levak', this.el), { prazcu: Math.max(4, max), volnaG: this.p.otevrena }); }
       if (this.uprava === 'doprovod') plochaBrnkani($('.draha', this.el), nah => this.brnkni(nah));
     }
   }

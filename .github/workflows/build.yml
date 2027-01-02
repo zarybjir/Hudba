@@ -49,6 +49,8 @@ jobs:
           node test/ozvena.mjs
       - name: Průvodkyně straka
         run: node test/pruvodce.mjs
+      - name: Dotyky během pokynů a uspaný zvuk
+        run: node test/dotyk.mjs
       - name: Editor vlastních písniček
         run: SNIMKY="$RUNNER_TEMP" node test/editor.mjs
       - name: Vystřihovánky
@@ -78,7 +80,7 @@ jobs:
       - name: Minihry
         run: SOUBEZNE=3 node test/minihry.mjs
       - name: Průchod lekcemi
-        run: SNIMKY="$RUNNER_TEMP" SOUBEZNE=4 node test/lekce.mjs u1 k1 u3-7 u5-7 k4-1 k4-7 k6-7
+        run: SNIMKY="$RUNNER_TEMP" SOUBEZNE=4 VELIKOST=640x360 node test/lekce.mjs u1 k1 u3-7 u5-7 u6-7 g4-2 k4-1 k4-2 k4-7 k6-7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

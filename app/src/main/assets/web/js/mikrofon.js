@@ -1,6 +1,6 @@
 // Mikrofon: z nahrávaného zvuku dělá události tónů, úderů a akordů. Zvuk neopouští zařízení.
 import { mlc } from './hlas.js';
-import { vyska, spektrum, vrcholy, zni, jeAkord, novyTon, rms, radaAkordu } from './dsp.js';
+import { vyska, spektrum, vrcholy, zni, jeAkord, novyTon, drziVysku, ustalenost, rms, radaAkordu } from './dsp.js';
 import { kontext, zvuk, spustZvuk } from './zvuk.js';
 import { akordTridy, kmitocet, STRUNNE, tonyStrun } from './nauka.js';
 import { bus } from './util.js';
@@ -8,7 +8,7 @@ import { bus } from './util.js';
 const N = 8192, NV = 32768, NT = 2048, NL = 4096;
 /** Kytara sahá o oktávu a půl níž než ukulele, proto potřebuje delší periody i hlubší pásmo. */
 const hluboko = () => mik.dolni === STRUNNE.kytara.dolni, fVyska = () => hluboko() ? 72 : 118, fSpektrum = () => hluboko() ? 72 : 110;
-let an, anL, filtry, bL, zdroj, proud, krokL = 0, zvukKdy = 0, bezUprav = false, b, bez = false, posl = 0, pozadi = 0.002, uderCas = -9, uderSila = 0, stab = 0, stabM = null, vyslano = null, vyslanoCas = -9;
+let an, anL, filtry, bL, zdroj, proud, krokL = 0, zvukKdy = 0, bezUprav = false, b, bez = false, posl = 0, pozadi = 0.002, uderCas = -9, uderSila = 0, stab = 0, stabM = null, stabOd = 0, stabDo = 0, stabJ = 0, vyslano = null, vyslanoCas = -9;
 /** cekane.strun: strunný nástroj, u kterého se má poradit s hmatem. */
 export const mik = { zapnuty: false, stav: 'vypnuty', hladina: 0, vyska: null, cekane: null, prah: 1, dolni: 21, ladi: false, ladeni: null, mrtvy: false };
 
@@ -88,16 +88,24 @@ export function snimek(b, sr, t) {
 }
 /** Začátek úderu: odtud se počítá, co zaznělo nově. */
 function novyUder(pred = 0) { vyslano = null; stab = 0; hotovo = false; vysl = []; poslK = 0; uderH = hKon - Math.round(pred) - 1200; }
-const NP = 4096; let uderH = 0, hotovo = true, poslK = 0, sily = [], slaby = null, vysl = [];
+const NP = 4096; const OVERENI = 0.165; let odlozene = new Map(), ustal = 0, ustalK = -1, brnkH = 0, jiste = [], uderH = 0, hotovo = true, poslK = 0, sily = [], slaby = null, vysl = [];
 /** Posoudí tón po úderu: opravdu nově zazněl, nebo jen doznívá? Vrací sílu nového zvuku, jinak 0. */
 function posud(m, sr, n = NP) {
   const po = DH - n, z = DH - (hKon - uderH) - n, pred = z < 0 || uderH - n < hOd ? null : z; if (hKon - n < uderH - 400 || z < 0) return 0; // bez navazující historie stačí, že tón zní
   return nove(m, sr, pred, po, n)?.sila || 0;
 }
+/** Drží celý zvuk výšku jako nástroj? Událost brnk takhle ověří úder tam, kde nezáleží na rychlosti, a slabiky nepočítá. */
+function jeNastroj(sr) { if (ustalK !== hKon) { ustalK = hKon; ustal = ustalenost(H, DH - NP, NP, 2400, sr, fSpektrum()); } return ustal > 0.5; }
+/** Je to tón nástroje, nebo hlas? Jeden čistý tón to prozradí hned, souzvuk až po chvíli. */
+function nastroj(m, sr, t, u = uderCas) {
+  if (stab >= 3 && stabM === m && stabJ > 0.93 && stabDo - stabOd < 0.2) return true;
+  const n = NP, d = 2400; /* úsek i jeho posun musí ležet celé za úderem */ if (t - u < OVERENI || DH - n - d < DH - (hKon - hOd)) return false;
+  return jeNastroj(sr) || drziVysku(H, DH - n, n, d, m, sr, hluboko() && m < 53);
+}
 /** Obvyklá síla posledních zahraných tónů. */
 const obvykle = () => sily.length ? [...sily].sort((a, b) => a - b)[sily.length >> 1] : 0;
 function nove(m, sr, pred, po, n) {
-  const hl = hluboko() && m < 53, v = novyTon(H, pred, po, n, m, sr, hl); if (!v) return null; if (hl && v.slozky && v.podil > 0.45 && v.nove >= 0.6) return v; if (v.zaklad <= 0.1) return null;
+  const hl = hluboko() && m < 53, v = novyTon(H, pred, po, n, m, sr, hl); if (!v || (v.rust < 1.15 && (v.rustS < 1.3 || v.podil < 0.5))) return null; /* držený tón po cizím úderu nezesílí */ if (hl && v.slozky && v.podil > 0.45 && v.nove >= 0.6) return v; if (v.zaklad <= 0.1) return null;
   if (v.podil > 0.4 && v.nove >= 0.6 && v.zakladNovy > 0.3) return v;
   if (v.podil > 0.7 && v.nove >= 0.5 && v.zakladNovy > 0.7) return v; // nový tón se slabými vyššími složkami
   const o = obvykle(); return o && v.nove > 0.65 && v.podil > 0.25 && v.sila > o * 0.2 ? v : null; // stejná struna se občas rozezní náhodou v téměř stejné fázi, prozradí ji vyšší složky
@@ -119,23 +127,29 @@ function zavadeni(m, sila, t) {
   slaby = null; sily.push(sila); if (sily.length > 5) sily.shift(); return false;
 }
 /** Akord platí, když po úderu nově zazněly aspoň dva jeho různé tóny. Zavadění o jednu strunu nestačí. */
-function novyAkord(tridy, sr) { const nove = new Set(); for (let m = Math.max(52, mik.dolni); m < 80 && nove.size < 2; m++) if (tridy.includes(m % 12) && !nove.has(m % 12) && posud(m, sr)) nove.add(m % 12); return nove.size > 1; }
+function novyAkord(tridy, sr, t) { const nove = new Set(); for (let m = Math.max(52, mik.dolni); m < 80 && nove.size < 2; m++) if (tridy.includes(m % 12) && !nove.has(m % 12) && posud(m, sr) && nastroj(m, sr, t)) nove.add(m % 12); return nove.size > 1; }
 /** Zní právě tenhle tón (nebo jeho vyšší složka) z reproduktoru po dotyku? */
 const ozvena = (m, t) => zvuk.vlastni?.some(v => t < v.do && [0, 12, 19, 24, -12].includes(m - v.m));
-function posli(m, t) { vyslano = m; vysl.push(m); if (ozvena(m, t)) return; bus.vysli('ton', { m, t: Math.min(t - 0.05, Math.max(uderCas, t - 0.12)), sila: uderSila, uder: uderCas, zdroj: 'mik' }); }
+function posli(m, t, u = uderCas, sila = uderSila) { odlozene.delete(m); if (u === uderCas) { vyslano = m; vysl.push(m); } if (ozvena(m, t)) return; bus.vysli('ton', { m, t: Math.min(t - 0.05, Math.max(u, t - 0.12)), sila, uder: u, zdroj: 'mik' }); }
+/** Nový tón, u kterého ještě není jisté, že je z nástroje. Když ho předběhne další úder (klapnutí klávesy, jiná struna), ověří se i tak. */
+const odloz = (m, s) => { if (!odlozene.has(m)) odlozene.set(m, { s, u: uderCas, sila: uderSila }); };
+function dover(sr, t) {
+  for (const [m, q] of odlozene) { if (t - q.u < OVERENI) continue; if (q.u === uderCas && t - q.u < 0.75) continue; odlozene.delete(m); if (t - q.u < 0.3 && (!mik.cekane || mik.cekane.tony?.includes(m)) && nastroj(m, sr, t, q.u) && !zavadeni(m, q.s, t)) posli(m, t, q.u, q.sila); }
+}
 /** Nic konkrétního se nečeká: jeden jasný tón se ohlásí hned, souzvuk strun po krátkém odstupu. */
 function volne(sr, t, od) {
   if (od > 0.4) { hotovo = true; return; }
-  if (!vysl.length && od > 0.045 && od < 0.1 && stab >= 3 && stabM >= mik.dolni && !(hluboko() && stabM < 53) && !ozvena(stabM, t)) { const s = posud(stabM, sr, 2048); if (s) { if (zavadeni(stabM, s, t)) { hotovo = true; return; } posli(stabM, t); } }
+  if (!vysl.length && od > 0.045 && od < 0.1 && stab >= 3 && stabM >= mik.dolni && !(hluboko() && stabM < 53) && !ozvena(stabM, t) && nastroj(stabM, sr, t)) { const s = posud(stabM, sr, 2048); if (s) { if (zavadeni(stabM, s, t)) { hotovo = true; return; } posli(stabM, t); } }
   if (od < (mik.dolni < 60 ? 0.15 : 0.1) || t - poslK < 0.05) return; poslK = t;
-  const N = vsechnyNove(sr); if (!N.length) return; const nej = N.reduce((a, b) => b.sila > a.sila ? b : a);
+  // Kdo právě prokazatelně hraje, tomu se při rychlém drnkání věří i souzvuk, který se nestihne ověřit.
+  jiste = jiste.filter(x => t - x.t < 4).slice(-8); const verit = jiste.length > 2 && jiste.filter(x => x.ano).length >= jiste.length * 0.7, N = vsechnyNove(sr).filter(q => { const j = nastroj(q.m, sr, t) && (ustal > 0.5 || stabM === q.m); if (!j && !verit) odloz(q.m, q.sila); return j || verit; }); if (!N.length) return; const nej = N.reduce((a, b) => b.sila > a.sila ? b : a);
   if (!vysl.length && zavadeni(nej.m, nej.sila, t)) { hotovo = true; return; }
   for (const q of N) if (!vysl.includes(q.m) && !vysl.some(v => slozkou(q.m, v, q.a, N.find(x => x.m === v)?.a ?? 1e9))) posli(q.m, t);
 }
 /** Vybere tón, který po posledním úderu nově zazněl. Čekaný tón má přednost, omyl se hlásí až s odstupem. */
 function rozhodni(sr, t) {
   if (hotovo) return; const od = t - uderCas; if (!mik.cekane) return volne(sr, t, od); if (od > 0.75) { hotovo = true; return; }
-  const c = mik.cekane?.tony?.length === 1 ? mik.cekane.tony[0] : null, mpm = stab >= 3 && stabM >= mik.dolni ? stabM : null, zkus = (m, n) => { const s = posud(m, sr, n); if (!s) return false; if (zavadeni(m, s, t)) { hotovo = true; return false; } posli(m, t); if (c !== null) hotovo = true; return true; };
+  const c = mik.cekane?.tony?.length === 1 ? mik.cekane.tony[0] : null, mpm = stab >= 3 && stabM >= mik.dolni ? stabM : null, zkus = (m, n) => { const s = posud(m, sr, n); if (!s) return false; if (!nastroj(m, sr, t)) { if (m === c) odloz(m, s); return false; } if (zavadeni(m, s, t)) { hotovo = true; return false; } posli(m, t); if (c !== null) hotovo = true; return true; };
   if (c === null) { if (mpm !== null && !vysl.includes(mpm)) zkus(mpm); return; }
   if (c !== null) {
     if (mpm === c && od > 0.045 && od < 0.09 && !(hluboko() && c < 53)) { if (zkus(c, 2048) || hotovo) return; }
@@ -151,7 +165,7 @@ export function krokRozboru(b, sr, t) {
   pripis(b);
   const D = b.length, kratky = rms(b, D - 768), pred = nejtissi(b, D), os = ostrost(b, D - 768, D), osP = obvykla(b, D);
   mik.hladina = kratky;
-  if (t < zvuk.hrajeDo) { vyslano = null; stab = 0; hotovo = true; mik.vyska = null; return; }
+  if (t < zvuk.hrajeDo) { vyslano = null; stab = 0; hotovo = true; odlozene.clear(); mik.vyska = null; return; }
   // Dolů se šum místnosti sleduje rychle, nahoru pomalu, aby se za něj nezačala považovat tichá hra.
   if (kratky < pozadi * 2) pozadi += (kratky - pozadi) * (kratky < pozadi ? 0.05 : 0.002); else pozadi *= 1.0004;
   pozadi = Math.min(0.01, Math.max(0.0002, pozadi)); prizpusob(b, sr, t, kratky, pred);
@@ -168,8 +182,9 @@ export function krokRozboru(b, sr, t) {
   if (mik.vyska) {
     const m = Math.round(v.midi);
     if (m === stabM && Math.abs(v.midi - m) < 0.42) stab++; else { stabM = m; stab = 1; }
+    if (stab <= 1) stabOd = stabDo = v.midi; else { stabOd = Math.min(stabOd, v.midi); stabDo = Math.max(stabDo, v.midi); } stabJ = v.jistota;
   }
-  rozhodni(sr, t);
+  rozhodni(sr, t); dover(sr, t); if (brnkH !== uderH && t - uderCas > OVERENI) { brnkH = uderH; const ano = jeNastroj(sr); jiste.push({ t, ano }); if (ano) bus.vysli('brnk', { t: uderCas, zdroj: 'mik' }); }
   // Víc tónů najednou: ověřuje se jen to, na co se čeká.
   const od = t - uderCas;
   // Rada k hmatu na strunách: posuzuje se akord, který se čekal při úderu, až když doběhly všechny struny.
@@ -180,8 +195,8 @@ export function krokRozboru(b, sr, t) {
     const ted = Math.floor(od / 0.07);
     if (ted !== mik._k) {
       mik._k = ted; const sp = spektrum(b, sr);
-      if (mik.cekane.akord) { const T = tridyHmatu(mik.cekane), r = jeAkord(sp, T, (mik.cekane.ostatni || []).map(akordTridy), fSpektrum()); if (r.ano && !T.every(x => zvuk.vlastni?.some(v => t < v.do && v.m % 12 === x)) && novyAkord(T, sr)) { uznany = uderCas; bus.vysli('akord', { a: mik.cekane.akord, t: uderCas, zdroj: 'mik', uder: uderCas }); } }
-      else if (mik.cekane.tony?.length > 1) { const w = vrcholy(sp, fSpektrum()); for (const m of mik.cekane.tony) if (zni(w, m) > 0.62 && !vysl.includes(m) && posud(m, sr) && vysl.push(m) && !ozvena(m, t)) bus.vysli('ton', { m, t: uderCas, sila: uderSila, zdroj: 'mik', soucasne: true }); }
+      if (mik.cekane.akord) { const T = tridyHmatu(mik.cekane), r = jeAkord(sp, T, (mik.cekane.ostatni || []).map(akordTridy), fSpektrum()); if (r.ano && !T.every(x => zvuk.vlastni?.some(v => t < v.do && v.m % 12 === x)) && novyAkord(T, sr, t)) { uznany = uderCas; bus.vysli('akord', { a: mik.cekane.akord, t: uderCas, zdroj: 'mik', uder: uderCas }); } }
+      else if (mik.cekane.tony?.length > 1) { const w = vrcholy(sp, fSpektrum()); for (const m of mik.cekane.tony) if (zni(w, m) > 0.62 && !vysl.includes(m) && posud(m, sr) && nastroj(m, sr, t) && vysl.push(m) && !ozvena(m, t)) bus.vysli('ton', { m, t: uderCas, sila: uderSila, zdroj: 'mik', soucasne: true }); }
     }
   } else mik._k = -1;
 }

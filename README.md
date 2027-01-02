@@ -1,6 +1,6 @@
 # Papírová kapela
 
-Hra, která učí hrát na ukulele, na kytaru a na klavír. Pro děti od 6 let i pro dospělé. Android 8.0 a novější.
+Hra, která učí hrát na ukulele, na kytaru a na piano. Pro děti od 6 let i pro dospělé. Android 8.0 a novější.
 
 ## Instalace
 1. V telefonu otevřít [poslední vydání](https://github.com/zarybjir/Hudba/releases/latest) a stáhnout `papirova-kapela.apk`.
@@ -37,7 +37,7 @@ Bez nich vznikne jen ladicí APK a nic se nevydá.
 Zvuk z mikrofonu zůstává v zařízení. Při hraní se neukládá, nahrávka písničky se po rozpoznání smaže. Vlastní písničky zůstávají v zařízení. Aplikace nemá účty, reklamy ani měření. K internetu se připojuje jen kvůli nové verzi.
 
 ## Zdroje a licence
-- Vzorky klavíru: [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html), Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), zkrácené a převedené do formátu Opus.
+- Vzorky piana: [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html), Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), zkrácené a převedené do formátu Opus.
 - Hlas straky: Gemini TTS, Google, přednastavený hlas služby (nenapodobuje konkrétního člověka). Nahrávky jsou rozstříhané na věty. Aplikace službu za běhu nevolá.
 - Písma: Bagel Fat One (doplněné háčky a kroužky), Andika, Noto Music, SIL Open Font License 1.1, texty licencí jsou u písem.
 - Čtení PDF: [pdf.js](https://github.com/mozilla/pdf.js) 4.10.38, Mozilla, licence Apache 2.0, text je v `js/cizi`.

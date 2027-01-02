@@ -1,7 +1,7 @@
 # Papírová kapela
 
 ## Účel
-Aplikace učí hrát na ukulele, na kytaru a na klavír formou hry. Je pro děti od 6 let i pro dospělé začátečníky, kteří mají skutečný nástroj. Učí držení nástroje, techniku, rytmus, noty, akordy, sluch a písničky.
+Aplikace učí hrát na ukulele, na kytaru a na piano formou hry. Je pro děti od 6 let i pro dospělé začátečníky, kteří mají skutečný nástroj. Učí držení nástroje, techniku, rytmus, noty, akordy, sluch a písničky.
 
 Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí kousek krajiny do barev a koncert na konci kapitoly přivede do kapely dalšího hudebníka.
 
@@ -17,7 +17,7 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Žádné účty, reklamy ani měření.
 
 ## První verze
-- Tři světy (ukulele, kytara, klavír), v každém 6 kapitol po 7 lekcích, celkem 126 lekcí. Každá kapitola končí koncertem.
+- Tři světy (ukulele, kytara, piano), v každém 6 kapitol po 7 lekcích, celkem 126 lekcí. Každá kapitola končí koncertem.
 - Druhy lekcí: názorné karty, ladění, ozvěna, rytmus, sluch, hledání tónů, čtení not, akordy a jejich výměny, dynamika, prstoklad, vázaná a krátká hra, písničky.
 - 40 skladeb: lidové a volné písně a vlastní cvičení, podle nástroje melodie, akordy nebo obě ruce.
 - Hra poslouchá skutečný nástroj mikrofonem. Bez mikrofonu se hraje na nástroj na obrazovce.
@@ -69,6 +69,9 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - Věta bez nahrávky: přečte ji hlas systému, text je vždy i na obrazovce.
 
 ## Rozhodnutí
+- 2. 1. 2027: Kalibrace na konkrétní nástroj není. Zapamatovala by si hlasitost, místnost a vzdálenost telefonu a po jejich změně by škodila. Řeč se pozná podle klouzavé výšky.
+- 2. 1. 2027: Rytmus začíná jednou prázdnou dobou na přípravu, samostatné odpočítávací kolo není.
+- 2. 1. 2027: Nástroj se v textech jmenuje piano, ne klavír. V kódu zůstává `klavir`.
 - 31. 12. 2026: Pódium, opona i ovládání jsou vrstvené vystřihované archy s bílým střihem, papírovou krajkou a ikonami z papíru. Řasená látka a skutečné dřevo k vystřihovánkám neseděly.
 - 31. 12. 2026: Zpěvník hraje v běžném tempu písničky, volba tempa se pamatuje. Lekce zůstávají pomalejší. Lidové písně nemají předepsané tempo, hodnoty vycházejí z obvyklého zpěvu a počtu slabik za sekundu.
 - 31. 12. 2026: Nová vlastní písnička se do zpěvníku přidává potvrzením, ve kterém se nastaví název a tempo. Tempo se bere z not nebo nahrávky, jinak se odhadne podle délek tónů. Nepotvrzená zůstane jako rozepsaná.
@@ -79,9 +82,9 @@ Příběh: svět papírového divadla zešedl. Každá dokončená lekce vrátí
 - 30. 12. 2026: Minihra vždy dojde do konce, chyba jen něco shodí nebo zdrží. Výjimkou jsou Noční hlídka a Dračí hrad, kde pět chyb hru ukončí dřív.
 - 30. 12. 2026: Když hra slyší přes mikrofon a hráč nemá sluchátka, hudba na pozadí mlčí, protože by ji mikrofon považoval za hru.
 - 30. 12. 2026: Snadná úroveň používá na ukulele a kytaře prázdné struny, dokud hráč nezná tóny na pražcích.
-- 29. 12. 2026: Pedál u klavíru se nepředpokládá. Lekce a otázky o něm se ukážou až po zapnutí v nastavení hráče.
+- 29. 12. 2026: Pedál u piana se nepředpokládá. Lekce a otázky o něm se ukážou až po zapnutí v nastavení hráče.
 - 29. 12. 2026: Procvičovaný úsek má aspoň 8 dob, 6 tónů a 3 různé tóny (2 akordy). Opakuje se nejvýš šestkrát, tlačítko Dost ho ukončí hned.
-- 29. 12. 2026: Prsty na klavír jsou zapnuté, dokud je hráč nevypne, volba se pamatuje. Čísla dopočítá výpočet pro všechny písničky včetně vlastních. Ukulele prst levé ruky ukazuje na hmatníku vždy.
+- 29. 12. 2026: Prsty na piano jsou zapnuté, dokud je hráč nevypne, volba se pamatuje. Čísla dopočítá výpočet pro všechny písničky včetně vlastních. Ukulele prst levé ruky ukazuje na hmatníku vždy.
 - 29. 12. 2026: Zpět při hraní vrací do nabídky písničky, teprve z ní do zpěvníku nebo na mapu.
 - 29. 12. 2026: Kytara je třetí samostatný nástroj se šesti kapitolami. Melodie začínají na prázdných strunách v první poloze, první akordy jsou E moll a A moll, protože stačí dva a tři prsty bez barré. F je až v šesté kapitole ve zkrácené podobě na čtyřech strunách.
 - 29. 12. 2026: Doprovod na kytaru se sám přeloží do tóniny s nejsnazšími hmaty. Noty jsou psané o oktávu výš, než kytara zní, jak je u kytary zvykem.
